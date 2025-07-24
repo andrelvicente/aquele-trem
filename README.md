@@ -1,7 +1,6 @@
 # Proposta Executiva para Edital Científico
 
-## Título do Projeto
-**Aquele Trem**: Plataforma Aberta de Inteligência Agroclimática para Agricultura Familiar e Pesquisa Aplicada
+**Aquele Trem**: Plataforma de Inteligência Agroclimática pública e gratuita.
 
 ---
 
