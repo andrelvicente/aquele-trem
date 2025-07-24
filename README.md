@@ -131,27 +131,5 @@ A agricultura familiar representa a base da produção de alimentos no Brasil, m
 
 ---
 
-## 12. Recursos Estimados
-
-| Item                         | Valor (R$) |
-|------------------------------|------------|
-| Bolsas (IC, extensão)        | 24.000,00  |
-| Infraestrutura cloud         | 8.000,00   |
-| Oficinas e materiais didáticos | 5.000,00 |
-| Equipamentos e divulgação    | 3.000,00   |
-| **Total estimado**           | **R$ 40.000,00** |
-
----
-
-## 13. Anexos (sugeridos)
-
-- Modelo de banco de dados em camadas (Bronze, Silver, Gold)
-- Diagrama da arquitetura de dados
-- Mockup do dashboard e da identidade visual
-- Cartas de apoio de agricultores e instituições parceiras
-- Currículos Lattes da equipe técnica
-
----
-
 *Documento elaborado por: André Luiz Vicente Silva*  
 *Ano-base: 2025*
