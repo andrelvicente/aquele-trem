@@ -1,5 +1,5 @@
 # **Aquele Trem**
-## Plataforma de Inteligência Agroclimática pública e gratuita.
+## Plataforma digital e gratuita de Inteligência Agroclimática
 
 ---
 
