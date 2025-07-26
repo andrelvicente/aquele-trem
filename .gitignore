@@ -1,0 +1,47 @@
+# Byte-compiled / cache / logs
+__pycache__/
+*.py[cod]
+*.log
+
+# Virtual environments (para múltiplos projetos)
+.env/
+.venv/
+env/
+venv/
+*/.env/
+*/.venv/
+*/env/
+*/venv/
+
+# VSCode / IDEs / Jupyter
+.vscode/
+.idea/
+*.code-workspace
+*.ipynb_checkpoints/
+
+# Data and outputs
+*.csv
+*.json
+*.xlsx
+*.parquet
+*.h5
+*.sqlite3
+*.db
+.DS_Store
+
+# Result folders
+data/
+output/
+results/
+power_output/
+
+# Environment files / credentials
+.env.*
+*.env
+secrets.*
+credentials.*
+
+# OS-specific
+Thumbs.db
+ehthumbs.db
+desktop.ini
