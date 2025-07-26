@@ -79,6 +79,7 @@ if __name__ == "__main__":
         longitude=-48.2769,
         start_date="20250719",
         end_date="20250726",
-        parameters=["T2M", "PRECTOTCORR", "WS10M"]
+        parameters=["T2M", "PRECTOTCORR", "WS10M"],
+        temporal="hourly",
     )
     result = fetcher.fetch()
