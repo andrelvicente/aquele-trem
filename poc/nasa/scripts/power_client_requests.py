@@ -77,8 +77,8 @@ if __name__ == "__main__":
     fetcher = PowerDataFetcher(
         latitude=-18.9189,
         longitude=-48.2769,
-        start_date="20250719",
-        end_date="20250726",
+        start_date="20200722",
+        end_date="20250722",
         parameters=["T2M", "PRECTOTCORR", "WS10M"],
         temporal="hourly",
     )
