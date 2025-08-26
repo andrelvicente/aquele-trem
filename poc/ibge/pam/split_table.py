@@ -90,5 +90,5 @@ def split_csv(csv_path: str, out_dir: str = "subtabelas_csv"):
         print(f"Exportado: {fname}.csv  (linhas: {len(sub)})")
 
 if __name__ == "__main__":
-    year = 2023
+    year = 2013
     split_csv(f"dataset/{year}.csv", out_dir=f"pam/{year}")
