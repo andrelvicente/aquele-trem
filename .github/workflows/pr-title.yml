@@ -1,0 +1,40 @@
+name: PR Title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  validate:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Check PR title
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Types allowed — matches git-conventions.mdc
+          types: |
+            feat
+            fix
+            refact
+            docs
+            test
+            chore
+          # Scopes allowed — matches project layers
+          scopes: |
+            etl
+            db
+            ml
+            rag
+            api
+            frontend
+            poc
+          requireScope: false
+          subjectPattern: ^[A-Za-záàâãéèêíïóôõöúçñÁÀÂÃÉÈÊÍÏÓÔÕÖÚÇÑ].+$
+          subjectPatternError: |
+            O título do PR deve começar com letra maiúscula ou minúscula.
+            Exemplo: feat(etl): add SIDRA 1612 extractor
