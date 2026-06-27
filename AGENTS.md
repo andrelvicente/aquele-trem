@@ -13,14 +13,15 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 - **IBGE PAM only** — SIDRA table 5457 (`data/ibge_pam_raw_dataset.csv`)
 - Single wide-format CSV unifying temporary and permanent crops (no split between 1612/1613 needed)
 - `poc/nasa/` exists but is **out of scope** — never reference NASA, climate, or external APIs
-- Region: Minas Gerais (`31xxxxx` IBGE codes)
-- Period: 2001–2024
-- Crops: soy, corn, sugarcane, coffee
+- Region: Sudeste — MG, SP, RJ, ES (analytical focus: Minas Gerais)
+- Period: 2000–2024
+- Crops: soy, corn, sugarcane, coffee (total, arábica, canephora)
 
 ## Tech Stack
 
 | Layer | Technologies |
 |-------|-------------|
+| Language | Python 3.12 |
 | Data | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
@@ -53,7 +54,7 @@ aquele-trem/
 
 - **Commits:** Conventional Commits — `feat(etl):`, `fix(api):`, `docs:`, etc.
 - **Branches:** `feature/cp{N}-{short-description}`
-- **Python:** 3.12+, type hints, `pathlib.Path`, `logging`, ruff + mypy
+- **Python:** 3.12, type hints, `pathlib.Path`, `logging`, ruff + mypy
 - **Config:** 12-factor via environment variables
 - **Reproducibility:** `RANDOM_STATE = 42` in `ml/constants.py`
 - **Data:** `data/ibge_pam_raw_dataset.csv` is immutable; large files stay out of Git
@@ -63,7 +64,7 @@ aquele-trem/
 | CP | Name | Status |
 |----|------|--------|
 | CP0 | Foundation | done |
-| CP1 | ETL | pending |
+| CP1 | ETL | done |
 | CP2 | Database | pending |
 | CP3 | Feature Engineering | pending |
 | CP4 | Clustering | pending |
@@ -93,6 +94,6 @@ Each CP closes only when its DoD is met. See `README.md` for full definitions.
 ## Key Reference
 
 - Raw data: `data/ibge_pam_raw_dataset.csv` — SIDRA 5457 wide-format export
-- Legacy splitter (reference only): `poc/ibge/pam/split_table.py`
-- Analysis patterns: `poc/ibge/pam/notebooks/raw.ipynb`
+- Legacy splitter (reference only): `poc/ibge/deprecated_first_poc/split_table.py`
+- Analysis patterns: `poc/ibge/deprecated_first_poc/notebooks/raw.ipynb`
 - Full project spec: `README.md`

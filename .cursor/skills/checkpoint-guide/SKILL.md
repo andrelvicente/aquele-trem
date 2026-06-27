@@ -23,12 +23,12 @@ When the user mentions a checkpoint (CP0–CP9):
 
 **Tasks:**
 - [x] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `api/`, `app/`, `tests/`, `data/processed/`)
-- [x] Add `pyproject.toml` (Python 3.12+)
-- [x] Add `docker-compose.yml` (PostgreSQL + pgvector)
+- [x] Add `pyproject.toml` (Python 3.12, `requires-python = ">=3.12"`)
+- [x] Add `docker-compose.yml` (PostgreSQL 16 + pgvector)
 - [x] Add `.env.example`
-- [x] Configure `ruff`, `mypy`, `pre-commit`
+- [x] Configure `ruff` (`target-version = "py312"`), `mypy` (`python_version = "3.12"`), `pre-commit`
 
-**DoD:** `docker compose up` starts DB; lint and hooks pass.
+**DoD:** `docker compose up` starts DB; lint and hooks pass. ✅
 
 **Reference:** None.
 
@@ -36,19 +36,20 @@ When the user mentions a checkpoint (CP0–CP9):
 
 ### CP1 — ETL
 
-**Objective:** Extract and normalize IBGE PAM data for MG.
+**Objective:** Extract and normalize IBGE PAM data for Sudeste (analytical focus: MG).
 
 **Tasks:**
-- [ ] Build SIDRA 1612 + 1613 extractors in `etl/`
-- [ ] Filter MG (`31xxxxx`); harmonize area variables
-- [ ] Handle sentinels: `-`, `..`, `...`
-- [ ] Output Parquet to `data/processed/`
-- [ ] Generate quality report
-- [ ] Add tests in `tests/etl/`
+- [x] Build SIDRA 5457 extractor in `etl/extractors/sidra_5457.py` (single wide-format CSV, sections `Variável -`)
+- [x] Filter Sudeste (MG, SP, RJ, ES) via `etl/transformers/region_filter.py`
+- [x] Handle sentinels: `-` → `0.0`, `..` → `None`, `...` → `NaN` (`etl/transformers/sentinels.py`)
+- [x] Pivot wide-to-long with 5 variables (`etl/transformers/pivot.py`)
+- [x] Output Parquet to `data/processed/pam_sudeste.parquet` via `etl/loaders/parquet_writer.py`
+- [x] Generate quality report `data/processed/quality_report.json`
+- [x] Add 13 tests in `tests/etl/` (all passing)
 
-**DoD:** Dataset 2001–2024, 4 crops, MG only; transformation tests pass.
+**DoD:** Dataset 2000–2024, 6 crops (soja, milho, cana-de-açúcar, café total/arábica/canephora), Sudeste (4 UFs: ES, MG, RJ, SP), 249.300 rows, 0 duplicate keys; transformation tests pass. ✅
 
-**Reference:** `poc/ibge/pam/split_table.py`, `poc/ibge/pam/notebooks/raw.ipynb`
+**Reference:** `poc/ibge/deprecated_first_poc/split_table.py`, `poc/ibge/deprecated_first_poc/notebooks/raw.ipynb`
 
 ---
 

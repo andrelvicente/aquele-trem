@@ -70,6 +70,7 @@ flowchart TD
 
 | Camada | Tecnologias |
 |--------|-------------|
+| Linguagem | Python 3.12 |
 | Dados | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
@@ -120,18 +121,18 @@ flowchart LR
 
 ### CP0 — Fundação `[x]`
 
-- [x] Estrutura de diretórios, `pyproject.toml`, Python 3.12+
-- [x] `docker-compose.yml` (PostgreSQL + pgvector)
+- [x] Estrutura de diretórios, `pyproject.toml`, Python 3.12
+- [x] `docker-compose.yml` (PostgreSQL 16 + pgvector)
 - [x] `.env.example`, `.gitignore`
 - [x] `ruff`, `mypy`, `pre-commit`
 
-**DoD:** `docker compose up` sobe o banco; lint e hooks passam.
+**DoD:** `docker compose up` sobe o banco; lint e hooks passam. ✅
 
 ---
 
 ## Setup (CP0)
 
-**Requisitos:** Python 3.12+, Docker.
+**Requisitos:** Python 3.12, Docker.
 
 ```bash
 # 1. Ambiente Python
@@ -157,11 +158,14 @@ streamlit run app/main.py
 
 ### CP1 — ETL `[x]`
 
-- [x] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo
-- [x] Filtro Sudeste (MG, SP, RJ, ES); seleção de 5 variáveis relevantes; tratamento de sentinelas `-`, `..`, `...`
-- [x] Saída Parquet em `data/processed/pam_sudeste.parquet`; relatório de qualidade
+- [x] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo (`etl/extractors/sidra_5457.py`)
+- [x] Filtro Sudeste (MG, SP, RJ, ES): `etl/transformers/region_filter.py`
+- [x] 5 variáveis: `area_plantada`, `area_colhida`, `quantidade_produzida`, `rendimento_medio`, `valor_producao`
+- [x] Tratamento de sentinelas `-` → `0.0`, `..` → `None`, `...` → `NaN` (`etl/transformers/sentinels.py`)
+- [x] Saída Parquet em `data/processed/pam_sudeste.parquet` (249.300 linhas); relatório de qualidade JSON
+- [x] 13 testes passando em `tests/etl/`
 
-**DoD:** dataset 2000–2024, 6 culturas (café total + arábica + canephora), Sudeste (4 UFs), coluna `estado`; testes nas transformações.
+**DoD:** dataset 2000–2024, 6 culturas (soja, milho, cana-de-açúcar, café total, arábica, canephora), Sudeste (4 UFs: ES, MG, RJ, SP), colunas `estado`/`municipio`/`ano`/`cultura`; sem duplicatas; testes passando. ✅
 
 ```bash
 python -m etl.pipeline
@@ -249,7 +253,7 @@ python -m etl.pipeline
 
 ## Convenções
 
-- Conventional Commits; branches por feature
-- `ruff` + `mypy` (Python); `pytest` em ETL/API/ML
-- Camada `raw` imutável; config via ambiente (12-factor); `random_state` centralizado
-- Datasets grandes fora do Git
+- Python 3.12; `ruff` + `mypy` (strict); `pytest` em ETL/API/ML
+- Conventional Commits; branches por feature (`feature/cp{N}-{descrição}`)
+- Camada `raw` imutável; config via ambiente (12-factor); `random_state = 42` centralizado em `ml/constants.py`
+- Datasets grandes fora do Git (`*.csv`, `*.parquet`, `data/`)

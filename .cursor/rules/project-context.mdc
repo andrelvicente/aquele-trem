@@ -18,15 +18,16 @@ TCC project: agricultural analytics platform for Minas Gerais municipalities usi
 
 | Dimension | Value |
 |-----------|-------|
-| Region | Minas Gerais only — IBGE codes `31xxxxx` |
-| Period | 2001–2024 |
-| Crops | Soy, corn, sugarcane, coffee |
-| Variables | Production, planted area, productivity, production value |
+| Region | Sudeste — MG, SP, RJ, ES (analytical focus: Minas Gerais) |
+| Period | 2000–2024 |
+| Crops | Soy, corn, sugarcane, coffee (total, arábica, canephora) |
+| Variables | Planted area, harvested area, production, mean yield, production value |
 
 ## Stack
 
 | Layer | Technologies |
 |-------|-------------|
+| Language | Python 3.12 |
 | Data | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
@@ -46,9 +47,9 @@ aquele-trem/
 
 ## Checkpoints
 
-CP0–CP9 all pending. Each CP closes only when its DoD is met. See `README.md` for details.
+CP0 ✅ done · CP1 ✅ done · CP2–CP9 pending. Each CP closes only when its DoD is met. See `README.md` for details.
 
 ## PoC Reference
 
-- `poc/ibge/pam/split_table.py` — legacy SIDRA splitter (reference only; not the ETL base)
-- `poc/ibge/pam/notebooks/raw.ipynb` — exploratory analysis patterns
+- `poc/ibge/deprecated_first_poc/split_table.py` — legacy SIDRA splitter (reference only; not the ETL base)
+- `poc/ibge/deprecated_first_poc/notebooks/raw.ipynb` — exploratory analysis patterns
