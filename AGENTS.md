@@ -40,6 +40,7 @@ aquele-trem/
 ├── etl/              # Extraction and transformation
 ├── db/               # SQLAlchemy models, Alembic, loaders
 ├── ml/clustering/    # K-Means, DBSCAN
+├── ml/features/      # Feature engineering (CP3)
 ├── ml/prediction/    # Linear Regression, XGBoost
 ├── rag/              # LlamaIndex + pgvector
 ├── api/              # FastAPI (optional — routes → services → repositories)
@@ -66,7 +67,7 @@ aquele-trem/
 | CP0 | Foundation | done |
 | CP1 | ETL | done |
 | CP2 | Database | done |
-| CP3 | Feature Engineering | pending |
+| CP3 | Feature Engineering | done |
 | CP4 | Clustering | pending |
 | CP5 | Prediction | pending |
 | CP6 | RAG | pending |
@@ -97,3 +98,4 @@ Each CP closes only when its DoD is met. See `README.md` for full definitions.
 - Legacy splitter (reference only): `poc/ibge/deprecated_first_poc/split_table.py`
 - Analysis patterns: `poc/ibge/deprecated_first_poc/notebooks/raw.ipynb`
 - Full project spec: `README.md`
+- Feature engineering: `python -m ml.features` (requires `producao_agricola` loaded)

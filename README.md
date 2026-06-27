@@ -186,12 +186,27 @@ python -m db.loaders
 
 ---
 
-### CP3 — Feature Engineering `[ ]`
+### CP3 — Feature Engineering `[x]`
 
-- [ ] Features por município/cultura: produtividade média, CAGR, volatilidade, estabilidade (CV), área e valor médios
-- [ ] Persistência em `features_ml`
+- [x] Features por município/cultura: produtividade média, CAGR, volatilidade, estabilidade (CV), área e valor médios (`ml/features/compute.py`)
+- [x] Persistência em `features_ml` (`ml/features/loader.py`)
 
-**DoD:** `features_ml` populada; fórmulas documentadas.
+**Fórmulas** (agregação 2000–2024, ignorando nulos):
+
+| Coluna | Fonte | Fórmula |
+|--------|-------|---------|
+| `produtividade_media` | `rendimento_medio` | média aritmética |
+| `cagr` | `quantidade_produzida` | `(V_último / V_primeiro)^(1 / Δanos) − 1` (primeiro/último não nulo e ≠ 0) |
+| `volatilidade` | `quantidade_produzida` | desvio-padrão amostral (ddof=1) |
+| `cv` | `quantidade_produzida` | `std / média` (ddof=1) |
+| `area_media` | `area_plantada` | média aritmética |
+| `valor_medio` | `valor_producao` | média aritmética |
+
+**DoD:** `features_ml` populada (~9.972 linhas); fórmulas documentadas. ✅
+
+```bash
+python -m ml.features
+```
 
 ---
 
