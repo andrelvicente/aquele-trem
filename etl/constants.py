@@ -26,10 +26,15 @@ YEAR_MAX: Final = 2024
 
 CROP_SIDRA_TO_SLUG: Final[dict[str, str]] = {
     "Café (em grão) Total": "cafe",
+    "Café (em grão) Arábica": "cafe_arabica",
+    "Café (em grão) Canephora": "cafe_canephora",
     "Cana-de-açúcar": "cana_de_acucar",
     "Milho (em grão)": "milho",
     "Soja (em grão)": "soja",
 }
+
+COFFEE_CROPS: Final[frozenset[str]] = frozenset({"cafe", "cafe_arabica", "cafe_canephora"})
+COFFEE_AGGREGATION_TOLERANCE: Final = 0.01
 
 TARGET_CROPS: Final[frozenset[str]] = frozenset(CROP_SIDRA_TO_SLUG.values())
 

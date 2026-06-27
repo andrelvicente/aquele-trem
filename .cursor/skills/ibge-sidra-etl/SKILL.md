@@ -116,10 +116,27 @@ df_long = wide_to_long(df, variable_name="area_plantada")
 
 ## Target Crops
 
-Filter to: soy (`Soja (em grão)`), corn (`Milho (em grão)`), sugarcane (`Cana-de-açúcar`), coffee (`Café (em grão) Total`).
-Drop sub-varieties (`Café Arábica`, `Café Canephora`).
+Six crop slugs in the Parquet output:
 
-Internal slugs: `soja`, `milho`, `cana_de_acucar`, `cafe`.
+| SIDRA label | Slug |
+|---|---|
+| Soja (em grão) | `soja` |
+| Milho (em grão) | `milho` |
+| Cana-de-açúcar | `cana_de_acucar` |
+| Café (em grão) Total | `cafe` |
+| Café (em grão) Arábica | `cafe_arabica` |
+| Café (em grão) Canephora | `cafe_canephora` |
+
+### Coffee aggregation rule
+
+When breakdown is available, IBGE reports: **Total = Arábica + Canephora** (treating `-` as zero).
+When only Total is reported, sub-varieties are `NaN` in the output (~14k municipality-years).
+
+### Analytical usage
+
+- Coffee composition → use `cafe_arabica` + `cafe_canephora`
+- Aggregate coffee view / municipalities without breakdown → use `cafe`
+- ML features (CP4/CP5): use sub-varieties **or** total, never both in the same feature vector
 
 ## Period
 
@@ -131,7 +148,7 @@ Internal slugs: `soja`, `milho`, `cana_de_acucar`, `cafe`.
 - Quality report: `data/processed/quality_report.json`
 - Natural key: `(estado, municipio, ano, cultura)`
 - Pipeline must be idempotent
-- Quality report: row counts, null rates, year coverage, per-state breakdown
+- Quality report: row counts, null rates, year coverage, per-state breakdown, coffee aggregation metrics
 
 ## Production Module Layout
 

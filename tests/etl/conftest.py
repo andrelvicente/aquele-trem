@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -57,10 +58,12 @@ def _build_section_rows(
 
 def build_mini_sidra_csv(path: Path) -> Path:
     """Write a minimal multi-state SIDRA CSV fixture with all 5 target variables."""
+    municipio_a = ["100", "60", "40", "20", "30", "40", "10", "..", "...", "20", "30", "40"]
+    municipio_b = ["50", "...", "...", "300", "400", "500", "-", "100", "200", "300", "400", "500"]
     locations = {
-        "Minas Gerais": ["100"] * 12,
-        "Municipio A (MG)": ["10", "..", "...", "20", "30", "40"] * 2,
-        "Municipio B (SP)": ["-", "100", "200", "300", "400", "500"] * 2,
+        "Minas Gerais": ["100", "60", "40", "20", "30", "40"] * 2,
+        "Municipio A (MG)": municipio_a,
+        "Municipio B (SP)": municipio_b,
         "Outro Estado (BA)": ["1"] * 12,
     }
 
@@ -102,6 +105,9 @@ def wide_section_df() -> pd.DataFrame:
             "municipio": ["Municipio A", "Municipio B"],
             "2000__soja": [100.0, 0.0],
             "2000__milho": [200.0, 300.0],
+            "2000__cafe": [100.0, 50.0],
+            "2000__cafe_arabica": [60.0, np.nan],
+            "2000__cafe_canephora": [40.0, np.nan],
             "2001__soja": [150.0, 250.0],
             "2001__cafe": [50.0, 60.0],
         }

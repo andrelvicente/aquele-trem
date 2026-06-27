@@ -10,7 +10,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from etl.constants import OUTPUT_COLUMNS, TARGET_CROPS, YEAR_MAX, YEAR_MIN
+from etl.constants import (
+    COFFEE_AGGREGATION_TOLERANCE,
+    COFFEE_CROPS,
+    OUTPUT_COLUMNS,
+    TARGET_CROPS,
+    YEAR_MAX,
+    YEAR_MIN,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +28,8 @@ VALUE_COLUMNS = [
     "rendimento_medio",
     "valor_producao",
 ]
+
+COFFEE_QUALITY_VARIABLES = ("area_plantada", "quantidade_produzida")
 
 
 def write_parquet(df: pd.DataFrame, path: Path) -> None:
@@ -42,6 +51,76 @@ def _null_rate_pct(df: pd.DataFrame, columns: list[str]) -> float:
     return round(null_count / total * 100, 2)
 
 
+def _pivot_coffee_variable(df: pd.DataFrame, variable: str) -> pd.DataFrame:
+    """Pivot long coffee rows to wide columns per cultura for one variable."""
+    coffee = df[df["cultura"].isin(COFFEE_CROPS)]
+    if coffee.empty:
+        return pd.DataFrame()
+
+    return coffee.pivot_table(
+        index=["estado", "municipio", "ano"],
+        columns="cultura",
+        values=variable,
+        aggfunc="first",
+    )
+
+
+def build_coffee_quality_metrics(df: pd.DataFrame) -> dict[str, int]:
+    """Compute coffee aggregation and coverage metrics for the quality report."""
+    metrics = {
+        "aggregation_checks": 0,
+        "aggregation_mismatches": 0,
+        "only_total_rows": 0,
+        "arabica_rows": 0,
+        "canephora_rows": 0,
+    }
+    if df.empty:
+        return metrics
+
+    coffee_df = df[df["cultura"].isin(COFFEE_CROPS)]
+    metrics["arabica_rows"] = int(
+        coffee_df.loc[
+            coffee_df["cultura"] == "cafe_arabica", "quantidade_produzida"
+        ].notna().sum()
+    )
+    metrics["canephora_rows"] = int(
+        coffee_df.loc[
+            coffee_df["cultura"] == "cafe_canephora", "quantidade_produzida"
+        ].notna().sum()
+    )
+
+    checked_keys: set[tuple[str, str, int]] = set()
+    for variable in COFFEE_QUALITY_VARIABLES:
+        wide = _pivot_coffee_variable(df, variable)
+        if wide.empty:
+            continue
+
+        for key, row in wide.iterrows():
+            estado, municipio, ano = key
+            key_tuple = (str(estado), str(municipio), int(ano))
+
+            total = row.get("cafe")
+            arabica = row.get("cafe_arabica")
+            canephora = row.get("cafe_canephora")
+
+            has_total = pd.notna(total)
+            has_arabica = pd.notna(arabica)
+            has_canephora = pd.notna(canephora)
+
+            if has_arabica or has_canephora:
+                if has_total and has_arabica and has_canephora:
+                    metrics["aggregation_checks"] += 1
+                    expected = float(arabica) + float(canephora)
+                    if abs(float(total) - expected) > COFFEE_AGGREGATION_TOLERANCE:
+                        metrics["aggregation_mismatches"] += 1
+            elif has_total and float(total) > 0 and key_tuple not in checked_keys:
+                metrics["only_total_rows"] += 1
+
+            checked_keys.add(key_tuple)
+
+    return metrics
+
+
 def build_quality_report(df: pd.DataFrame) -> dict[str, Any]:
     """Build a quality report dict with global and per-state breakdown."""
     report: dict[str, Any] = {
@@ -52,6 +131,7 @@ def build_quality_report(df: pd.DataFrame) -> dict[str, Any]:
     }
 
     if df.empty:
+        report["coffee"] = build_coffee_quality_metrics(df)
         return report
 
     for estado, group in df.groupby("estado", sort=True):
@@ -71,6 +151,7 @@ def build_quality_report(df: pd.DataFrame) -> dict[str, Any]:
     years_present = sorted(df["ano"].unique().tolist())
     report["years_present"] = years_present
     report["years_complete"] = years_present == list(range(YEAR_MIN, YEAR_MAX + 1))
+    report["coffee"] = build_coffee_quality_metrics(df)
 
     return report
 

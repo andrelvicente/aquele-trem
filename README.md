@@ -30,7 +30,7 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 |----------|-----------|
 | Região | Sudeste — MG, SP, RJ, ES |
 | Período | 2000–2024 |
-| Culturas | Soja, milho, cana-de-açúcar, café |
+| Culturas | Soja, milho, cana-de-açúcar, café (total, arábica, canephora) |
 | Variáveis | Produção, área plantada, produtividade, valor da produção |
 | Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`) |
 
@@ -161,7 +161,7 @@ streamlit run app/main.py
 - [x] Filtro Sudeste (MG, SP, RJ, ES); seleção de 5 variáveis relevantes; tratamento de sentinelas `-`, `..`, `...`
 - [x] Saída Parquet em `data/processed/pam_sudeste.parquet`; relatório de qualidade
 
-**DoD:** dataset 2000–2024, 4 culturas, Sudeste (4 UFs), coluna `estado`; testes nas transformações.
+**DoD:** dataset 2000–2024, 6 culturas (café total + arábica + canephora), Sudeste (4 UFs), coluna `estado`; testes nas transformações.
 
 ```bash
 python -m etl.pipeline
