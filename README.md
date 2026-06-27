@@ -173,13 +173,20 @@ python -m etl.pipeline
 
 ---
 
-### CP2 — Banco de Dados `[ ]`
+### CP2 — Banco de Dados `[x]`
 
-- [ ] Modelos SQLAlchemy + migrações Alembic
-- [ ] Tabelas: `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
-- [ ] Carga idempotente; índice vetorial em `documentos_rag.embedding`
+- [x] Modelos SQLAlchemy + migrações Alembic
+- [x] Tabelas: `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
+- [x] Carga idempotente; índice vetorial HNSW em `documentos_rag.embedding`
+- [x] 8 testes passando em `tests/db/`
 
-**DoD:** `alembic upgrade head` + carga com contagens validadas.
+**DoD:** `alembic upgrade head` + carga com contagens validadas (6 culturas, 1.662 municípios, 249.300 linhas). ✅
+
+```bash
+make dev
+alembic upgrade head
+python -m db.loaders
+```
 
 ---
 

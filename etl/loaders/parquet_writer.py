@@ -48,7 +48,7 @@ def _null_rate_pct(df: pd.DataFrame, columns: list[str]) -> float:
     if total == 0:
         return 0.0
     null_count = int(subset.isna().sum().sum())
-    return round(null_count / total * 100, 2)
+    return float(round(null_count / total * 100, 2))
 
 
 def _pivot_coffee_variable(df: pd.DataFrame, variable: str) -> pd.DataFrame:
@@ -79,14 +79,12 @@ def build_coffee_quality_metrics(df: pd.DataFrame) -> dict[str, int]:
 
     coffee_df = df[df["cultura"].isin(COFFEE_CROPS)]
     metrics["arabica_rows"] = int(
-        coffee_df.loc[
-            coffee_df["cultura"] == "cafe_arabica", "quantidade_produzida"
-        ].notna().sum()
+        coffee_df.loc[coffee_df["cultura"] == "cafe_arabica", "quantidade_produzida"].notna().sum()
     )
     metrics["canephora_rows"] = int(
-        coffee_df.loc[
-            coffee_df["cultura"] == "cafe_canephora", "quantidade_produzida"
-        ].notna().sum()
+        coffee_df.loc[coffee_df["cultura"] == "cafe_canephora", "quantidade_produzida"]
+        .notna()
+        .sum()
     )
 
     checked_keys: set[tuple[str, str, int]] = set()
@@ -161,7 +159,7 @@ def write_quality_report(df: pd.DataFrame, path: Path) -> dict[str, Any]:
     report = build_quality_report(df)
 
     def _json_default(obj: object) -> object:
-        if isinstance(obj, (np.integer, np.floating)):
+        if isinstance(obj, np.integer | np.floating):
             return obj.item()
         if isinstance(obj, np.ndarray):
             return obj.tolist()

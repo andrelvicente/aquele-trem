@@ -65,7 +65,7 @@ aquele-trem/
 |----|------|--------|
 | CP0 | Foundation | done |
 | CP1 | ETL | done |
-| CP2 | Database | pending |
+| CP2 | Database | done |
 | CP3 | Feature Engineering | pending |
 | CP4 | Clustering | pending |
 | CP5 | Prediction | pending |

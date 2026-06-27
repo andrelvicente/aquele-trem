@@ -58,14 +58,15 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** SQLAlchemy models, Alembic migrations, idempotent load.
 
 **Tasks:**
-- [ ] Define models in `db/models/`
-- [ ] Create Alembic migrations for all tables
-- [ ] Implement load scripts in `db/load/`
-- [ ] Add pgvector index on `documentos_rag.embedding`
+- [x] Define models in `db/models/`
+- [x] Create Alembic migrations for all tables
+- [x] Implement load scripts in `db/loaders/`
+- [x] Add pgvector HNSW index on `documentos_rag.embedding`
+- [x] Add 8 tests in `tests/db/` (all passing)
 
 **Tables:** `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
 
-**DoD:** `alembic upgrade head` + load with validated row counts.
+**DoD:** `alembic upgrade head` + load with validated row counts (6 culturas, 1,662 municipios, 249,300 producao rows). ✅
 
 **Reference:** None.
 

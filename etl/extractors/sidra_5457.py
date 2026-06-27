@@ -51,12 +51,12 @@ def _slugify_variable(label: str) -> str | None:
 
 def _find_section_starts(df: pd.DataFrame) -> list[int]:
     col0 = df.iloc[:, 0].fillna("").astype(str)
-    return col0[col0.str.match(r"^\s*Variável\s*-", case=False, na=False)].index.tolist()
+    return [int(i) for i in col0[col0.str.match(r"^\s*Variável\s*-", case=False, na=False)].index]
 
 
 def _trim_data_end(df: pd.DataFrame, data_start: int, data_end: int) -> int:
     col0 = df.iloc[data_start:data_end, 0].fillna("").astype(str)
-    fonte_pos = col0[col0.str.startswith("Fonte:", na=False)].index.tolist()
+    fonte_pos = [int(i) for i in col0[col0.str.startswith("Fonte:", na=False)].index]
     if fonte_pos:
         return min(fonte_pos)
     return data_end
