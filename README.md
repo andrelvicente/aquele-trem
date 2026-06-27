@@ -1,134 +1,219 @@
-# **Aquele Trem**
-## Plataforma digital e gratuita de Inteligência Agroclimática
+# Aquele Trem
+
+Plataforma inteligente para análise, agrupamento, predição e consulta da produção agrícola municipal de Minas Gerais utilizando clustering, modelos preditivos e RAG.
+
+> TCC — modelo híbrido (60% científico / 40% sistema). Autor: André Luiz Vicente Silva.
 
 ---
 
-## 1. Resumo Executivo
+## Problema e Objetivos
 
-O projeto **Aquele Trem** propõe o desenvolvimento de uma plataforma digital gratuita, aberta e escalável, voltada à **comunidade acadêmica** e à **agricultura familiar**, para integrar dados meteorológicos, agrícolas e econômicos de fontes públicas. A plataforma utilizará tecnologias modernas como Python, Apache Hudi, PySpark e S3, fornecendo painéis interativos, alertas climáticos e relatórios analíticos que apoiem a tomada de decisão, o ensino técnico e a pesquisa aplicada.
+**Problema:** Como agrupamento, modelos preditivos e RAG podem auxiliar na análise da produção agrícola municipal de Minas Gerais?
 
----
+**Hipótese:** Municípios mineiros podem ser agrupados em perfis agrícolas distintos a partir de séries históricas, permitindo previsões e consultas em linguagem natural.
 
-## 2. Objetivos
+**Objetivo geral:** Desenvolver plataforma para analisar, agrupar, prever e consultar dados históricos da PAM/IBGE.
 
-### Objetivo Geral
-Criar uma infraestrutura pública e escalável de dados agroclimáticos com acesso simplificado, promovendo a autonomia técnica e científica de agricultores familiares, técnicos de extensão e instituições de ensino.
-
-### Objetivos Específicos
-- Integrar dados de fontes públicas como INMET, IBGE, CONAB, CEASA e ZARC/MAPA.
-- Criar pipelines robustos de ingestão, processamento e agregação com Apache Hudi.
-- Armazenar dados versionados e acessíveis via API e dashboards.
-- Gerar indicadores e alertas baseados em séries históricas e previsões climáticas.
-- Apoiar projetos de extensão, TCCs, iniciações científicas e produção acadêmica.
+| Objetivo específico | Entrega |
+|---------------------|---------|
+| Engenharia de dados | ETL, normalização 2001–2024, banco analítico |
+| Agrupamento | Clustering de municípios por perfil produtivo |
+| Predição | Modelos de regressão com avaliação de desempenho |
+| RAG | Consulta em linguagem natural com recuperação semântica |
+| Plataforma web | Dashboard + chat integrados ao backend |
 
 ---
 
-## 3. Justificativa
+## Escopo
 
-A agricultura familiar representa a base da produção de alimentos no Brasil, mas enfrenta desafios como acesso à informação climática, riscos de produtividade e baixa digitalização. Simultaneamente, universidades e institutos federais carecem de repositórios acessíveis de dados públicos para fins de pesquisa e ensino. O projeto "Aquele Trem" atua como ponte entre o campo e a academia, democratizando o uso estratégico de dados.
+| Dimensão | Definição |
+|----------|-----------|
+| Região | Minas Gerais (IBGE `31xxxxx`) |
+| Período | 2001–2024 |
+| Culturas | Soja, milho, cana-de-açúcar, café |
+| Variáveis | Produção, área plantada, produtividade, valor da produção |
+| Fonte | IBGE PAM — SIDRA **1612** (temporárias) e **1613** (permanentes/café) |
 
----
+**Fora do escopo:** clima, mercado/preços, visão computacional, IoT, fine-tuning de LLM, deep learning avançado, escopo nacional, mobile.
 
-## 4. Público-Alvo
-
-- Agricultores familiares e cooperativas locais
-- Estudantes, docentes e pesquisadores de cursos técnicos e superiores
-- Técnicos de extensão rural e órgãos municipais de agricultura
-
----
-
-## 5. Metodologia
-
-- Coleta automatizada de dados públicos (INMET, IBGE, CONAB, etc.)
-- Armazenamento em S3 com Apache Hudi, em formato particionado
-- Processamento com PySpark, estrutura de camadas (Bronze, Silver, Gold)
-- Desenvolvimento de API RESTful com FastAPI
-- Visualização com Superset, Dash ou Grafana
-- Treinamentos e oficinas com agricultores e estudantes
+A ETL deve harmonizar *área plantada* (1612) com *área destinada à colheita* (1613). A PoC em [`poc/ibge/pam/split_table.py`](poc/ibge/pam/split_table.py) cobre só 1613 (2013–2023) e serve de base para o extractor.
 
 ---
 
-## 6. Arquitetura de Dados
+## Arquitetura
 
-- **Bronze:** dados brutos (JSON, CSV, XLSX)
-- **Silver:** dados tratados, normalizados e integrados
-- **Gold:** indicadores agregados, análises e previsões
+```mermaid
+flowchart TD
+    IBGE["IBGE SIDRA\n1612 + 1613"]
+    ETL["ETL"]
+    PG[("PostgreSQL + pgvector")]
+    FEAT["Features"]
+    CLU["Clustering"]
+    PRED["Predição"]
+    RAG["RAG"]
+    API["FastAPI"]
+    FE["React"]
 
----
-
-## 7. Fontes de Dados Utilizadas
-
-| Fonte      | Dados coletados                          | Frequência         |
-|------------|-------------------------------------------|--------------------|
-| INMET/BDMEP| Clima diário/histórico                    | Diária ou 6h       |
-| CPTEC/INPE | Previsões meteorológicas                  | 2x por dia         |
-| IBGE       | Produção agrícola e pecuária              | Anual / mensal     |
-| CONAB      | Safras, preços, custos de produção        | Mensal             |
-| CEASA      | Preços hortifrutigranjeiros               | Semanal / quinzenal|
-| MAPA/ZARC  | Zoneamento agrícola de risco climático    | Anual              |
-
----
-
-## 8. Requisitos do Sistema
-
-### Requisitos Funcionais (RF)
-
-- RF01: Coletar dados de clima, produção e preços de fontes públicas.
-- RF02: Armazenar dados brutos na camada Bronze com versionamento.
-- RF03: Normalizar e enriquecer dados na camada Silver.
-- RF04: Gerar indicadores e agregações na camada Gold.
-- RF05: Expor API RESTful para consumo de dados.
-- RF06: Exibir dashboards com mapas e gráficos interativos.
-- RF07: Emitir alertas climáticos baseados em séries históricas.
-- RF08: Permitir download de relatórios CSV e Excel.
-- RF09: Autenticar usuários e controlar permissões por perfil.
-
-### Requisitos Não Funcionais (RNF)
-
-- RNF01: Suportar milhões de registros/mês com desempenho consistente.
-- RNF02: API com tempo de resposta < 1 segundo para consultas comuns.
-- RNF03: Armazenamento em Parquet com compressão (Snappy).
-- RNF04: Processamento distribuído com PySpark.
-- RNF05: Contêineres Docker para portabilidade.
-- RNF06: Disponibilidade mínima de 99,5%.
-- RNF07: Dados versionados e auditáveis.
-- RNF08: Interface responsiva para dispositivos móveis.
-- RNF09: Documentação técnica completa e cobertura de testes > 70%.
+    IBGE --> ETL --> PG
+    PG --> FEAT --> PG
+    PG --> CLU --> PG
+    PG --> PRED --> PG
+    PG --> RAG --> API
+    CLU --> API
+    PRED --> API
+    API --> FE
+```
 
 ---
 
-## 9. Resultados Esperados
+## Stack
 
-- Plataforma funcional e aberta com dados confiáveis e atualizados
-- Relatórios e visualizações acessíveis para agricultores e estudantes
-- Base de dados para pesquisas científicas e políticas públicas
-- Oficinas e materiais educativos distribuídos em formato digital
-- Publicações acadêmicas, artigos e projetos derivados
-
----
-
-## 10. Alinhamento com Políticas Públicas
-
-- Apoio aos programas PRONAF, PNAE e ZARC
-- Contribuição aos ODS da ONU:  
-  - ODS 2: Fome Zero e Agricultura Sustentável  
-  - ODS 4: Educação de Qualidade  
-  - ODS 13: Ação Climática
+| Camada | Tecnologias |
+|--------|-------------|
+| Dados | Pandas, Polars, PostgreSQL |
+| ML | Scikit-learn, XGBoost |
+| RAG | LlamaIndex, pgvector |
+| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
+| Frontend | React, TypeScript |
 
 ---
 
-## 11. Cronograma (12 meses)
+## Estrutura do Repositório
 
-| Mês | Atividade |
-|-----|-----------|
-| 1–2 | Modelagem e estruturação do banco de dados |
-| 3–5 | Desenvolvimento dos pipelines de ingestão |
-| 6–7 | Implementação de API e dashboards |
-| 8–9 | Validação com agricultores e docentes |
-| 10–11 | Produção de relatórios e publicações |
-| 12 | Lançamento oficial e apresentação pública |
+```
+aquele-trem/
+├── poc/              # PoCs de referência (não evoluir)
+├── data/raw/         # CSVs brutos IBGE (imutáveis)
+├── data/processed/   # Parquet normalizado
+├── etl/
+├── db/
+├── ml/clustering/
+├── ml/prediction/
+├── rag/
+├── api/
+├── frontend/
+└── tests/
+```
 
 ---
 
-*Documento elaborado por: André Luiz Vicente Silva*  
-*Ano-base: 2025*
+## Checkpoints
+
+Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluído.
+
+Cada CP só fecha quando o **DoD** for atendido.
+
+```mermaid
+flowchart LR
+    CP0["CP0"] --> CP1["CP1"] --> CP2["CP2"] --> CP3["CP3"]
+    CP3 --> CP4["CP4"]
+    CP3 --> CP5["CP5"]
+    CP4 --> CP6["CP6"]
+    CP5 --> CP6
+    CP6 --> CP7["CP7"] --> CP8["CP8"] --> CP9["CP9"]
+```
+
+### CP0 — Fundação `[ ]`
+
+- [ ] Estrutura de diretórios, `pyproject.toml`, Python 3.11+
+- [ ] `docker-compose.yml` (PostgreSQL + pgvector)
+- [ ] `.env.example`, `.gitignore`
+- [ ] `ruff`, `mypy`, `pre-commit`
+
+**DoD:** `docker compose up` sobe o banco; lint e hooks passam.
+
+---
+
+### CP1 — ETL `[ ]`
+
+- [ ] Extractor SIDRA 1612 + 1613 (base: [`split_table.py`](poc/ibge/pam/split_table.py))
+- [ ] Filtro MG; harmonização de variáveis; tratamento de `-`, `..`, `...`
+- [ ] Saída Parquet em `data/processed/`; relatório de qualidade
+
+**DoD:** dataset 2001–2024, 4 culturas, MG; testes nas transformações.
+
+---
+
+### CP2 — Banco de Dados `[ ]`
+
+- [ ] Modelos SQLAlchemy + migrações Alembic
+- [ ] Tabelas: `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
+- [ ] Carga idempotente; índice vetorial em `documentos_rag.embedding`
+
+**DoD:** `alembic upgrade head` + carga com contagens validadas.
+
+---
+
+### CP3 — Feature Engineering `[ ]`
+
+- [ ] Features por município/cultura: produtividade média, CAGR, volatilidade, estabilidade (CV), área e valor médios
+- [ ] Persistência em `features_ml`
+
+**DoD:** `features_ml` populada; fórmulas documentadas.
+
+---
+
+### CP4 — Clustering `[ ]`
+
+- [ ] K-Means (K via cotovelo + Silhouette) e DBSCAN (comparação)
+- [ ] Métricas: Silhouette, Davies-Bouldin; por cultura; persistência em `clusters`
+
+**DoD:** clusters nomeados; relatório com métricas e visualização (PCA/t-SNE).
+
+---
+
+### CP5 — Predição `[ ]`
+
+- [ ] Regressão Linear + XGBoost; features temporais (lags, médias móveis)
+- [ ] Validação temporal (treino ≤2019, teste 2020–2024)
+- [ ] Métricas: MAE, RMSE, R²; persistência em `predicoes`
+
+**DoD:** previsões persistidas; comparativo de modelos por cultura.
+
+---
+
+### CP6 — RAG `[ ]`
+
+- [ ] Documentos analíticos por (município, cultura): produção, tendência, cluster, estabilidade
+- [ ] Embeddings em pgvector; orquestração LlamaIndex (sem fine-tuning)
+- [ ] Fluxo: pergunta → embedding → busca → contexto → resposta com citação de fontes
+
+**DoD:** perguntas de referência retornam respostas coerentes e rastreáveis.
+
+---
+
+### CP7 — API `[ ]`
+
+- [ ] Rotas: `/municipios`, `/municipios/{id}/producao`, `/cluster`, `/predicao`, `/clusters`, `POST /chat`
+- [ ] Pydantic, OpenAPI, CORS, camadas rota/serviço/repositório
+
+**DoD:** `/docs` funcional; testes de integração passando.
+
+---
+
+### CP8 — Frontend `[ ]`
+
+- [ ] Dashboard (mapa MG por cluster, filtros cultura/ano)
+- [ ] Análise municipal (série histórica + previsão)
+- [ ] Clusters e chat (`POST /chat`)
+
+**DoD:** quatro telas integradas; build sem erros.
+
+---
+
+### CP9 — Integração `[ ]`
+
+- [ ] Teste ponta a ponta (raw → chat)
+- [ ] Reprodutibilidade (seeds, versões, instruções de execução)
+- [ ] Resultados documentados para o TCC
+
+**DoD:** sistema executável do zero seguindo este README.
+
+---
+
+## Convenções
+
+- Conventional Commits; branches por feature
+- `ruff` + `mypy` (Python); ESLint + Prettier (frontend); `pytest` em ETL/API/ML
+- Camada `raw` imutável; config via ambiente (12-factor); `random_state` centralizado
+- Datasets grandes fora do Git
