@@ -7,8 +7,6 @@ setup:
 	@echo "==> Instalando dependências..."
 	.venv/bin/pip install --upgrade pip
 	.venv/bin/pip install -e ".[dev]"
-	@echo "==> Configurando pre-commit..."
-	.venv/bin/pre-commit install
 	@echo "==> Copiando .env.example para .env (se ainda não existir)..."
 	@[ -f .env ] || cp .env.example .env
 	@echo "==> Subindo serviços com Docker..."
@@ -20,15 +18,13 @@ setup:
 	done
 	@echo "==> Ambiente pronto."
 
-## Cria o venv, instala dependências e configura pre-commit
+## Cria o venv e instala dependências
 venv:
 	@[ -d .venv ] || python3.12 -m venv .venv
 	@echo "==> Atualizando pip..."
 	@.venv/bin/pip install --quiet --upgrade pip
 	@echo "==> Instalando dependências..."
 	@.venv/bin/pip install -e ".[dev]"
-	@echo "==> Configurando pre-commit..."
-	@.venv/bin/pre-commit install
 	@echo ""
 	@echo "==> Ambiente virtual pronto. Para ativar, execute:"
 	@echo ""

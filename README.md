@@ -124,9 +124,9 @@ flowchart LR
 - [x] Estrutura de diretórios, `pyproject.toml`, Python 3.12
 - [x] `docker-compose.yml` (PostgreSQL 16 + pgvector)
 - [x] `.env.example`, `.gitignore`
-- [x] `ruff`, `mypy`, `pre-commit`
+- [x] `ruff`, `mypy`, CI no GitHub Actions
 
-**DoD:** `docker compose up` sobe o banco; lint e hooks passam. ✅
+**DoD:** `docker compose up` sobe o banco; CI passa (lint, typecheck, test). ✅
 
 ---
 
@@ -146,11 +146,7 @@ cp .env.example .env
 # 3. Banco de dados
 docker compose up -d
 
-# 4. Qualidade de código
-pre-commit install
-pre-commit run --all-files
-
-# 5. App (stub — evolui no CP8)
+# 4. App (stub — evolui no CP8)
 streamlit run app/main.py
 ```
 

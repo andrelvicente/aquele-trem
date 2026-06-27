@@ -26,7 +26,7 @@ When the user mentions a checkpoint (CP0–CP9):
 - [x] Add `pyproject.toml` (Python 3.12, `requires-python = ">=3.12"`)
 - [x] Add `docker-compose.yml` (PostgreSQL 16 + pgvector)
 - [x] Add `.env.example`
-- [x] Configure `ruff` (`target-version = "py312"`), `mypy` (`python_version = "3.12"`), `pre-commit`
+- [x] Configure `ruff` (`target-version = "py312"`), `mypy` (`python_version = "3.12"`), CI no GitHub Actions
 
 **DoD:** `docker compose up` starts DB; lint and hooks pass. ✅
 

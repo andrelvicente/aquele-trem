@@ -27,7 +27,7 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 | RAG | LlamaIndex, pgvector |
 | Backend | SQLAlchemy, Alembic, Pydantic; FastAPI (optional, CP7) |
 | Interface | Streamlit, Plotly, Folium |
-| Tooling | ruff, mypy, pre-commit, pytest |
+| Tooling | ruff, mypy, pytest (CI no GitHub Actions) |
 
 ## Directory Layout
 
