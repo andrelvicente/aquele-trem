@@ -1,0 +1,71 @@
+---
+description: Python coding standards for Aquele Trem
+globs: "**/*.py"
+alwaysApply: false
+---
+
+# Python Standards
+
+## Version and Tooling
+
+- Python 3.11+
+- Lint: `ruff`
+- Type check: `mypy` (strict)
+- Test: `pytest`
+
+## Type Hints
+
+All public functions must have type hints:
+
+```python
+# BAD
+def load_municipalities(path):
+    ...
+
+# GOOD
+def load_municipalities(path: Path) -> pd.DataFrame:
+    ...
+```
+
+## Paths
+
+Use `pathlib.Path` — never `os.path`:
+
+```python
+from pathlib import Path
+
+data_dir = Path("data/processed")
+output = data_dir / "pam_mg.parquet"
+```
+
+## Logging
+
+Use `logging` — never `print` in production code:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+logger.info("Loaded %d rows", len(df))
+```
+
+## Docstrings
+
+Public functions require docstrings:
+
+```python
+def filter_mg(df: pd.DataFrame, code_col: str = "municipio_code") -> pd.DataFrame:
+    """Filter DataFrame to Minas Gerais municipalities (IBGE codes starting with 31)."""
+    return df[df[code_col].str.startswith("31")]
+```
+
+## Tests
+
+- Mirror source structure under `tests/`
+- Name files `test_<module>.py`
+- Use fixtures for shared data; never commit large datasets
+
+## Config
+
+- 12-factor: all config via environment variables
+- Never hardcode absolute paths or secrets

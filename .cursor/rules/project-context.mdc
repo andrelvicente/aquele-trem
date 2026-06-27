@@ -1,0 +1,52 @@
+---
+description: Core project context, scope, stack, and checkpoint status for Aquele Trem
+alwaysApply: true
+---
+
+# Aquele Trem — Project Context
+
+TCC project: agricultural analytics platform for Minas Gerais municipalities using clustering, predictive models, and RAG.
+
+## Data Source (strict)
+
+- **Sole source: IBGE PAM — SIDRA tables 1612 (temporary crops) and 1613 (permanent crops/coffee).**
+- No other data sources. Do not reference or integrate climate, NASA, market, or external APIs.
+- `poc/nasa/` exists in the repo but is **out of scope** — never reference it.
+
+## Scope
+
+| Dimension | Value |
+|-----------|-------|
+| Region | Minas Gerais only — IBGE codes `31xxxxx` |
+| Period | 2001–2024 |
+| Crops | Soy, corn, sugarcane, coffee |
+| Variables | Production, planted area, productivity, production value |
+
+## Stack
+
+| Layer | Technologies |
+|-------|-------------|
+| Data | Pandas, Polars, PostgreSQL |
+| ML | Scikit-learn, XGBoost |
+| RAG | LlamaIndex, pgvector |
+| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
+| Frontend | React, TypeScript |
+
+## Repository Layout
+
+```
+aquele-trem/
+├── poc/ibge/pam/     # Reference PoC only — do not evolve
+├── data/raw/         # Immutable IBGE CSVs
+├── data/processed/   # Normalized Parquet
+├── etl/ db/ ml/ rag/ api/ frontend/ tests/
+```
+
+## Checkpoints
+
+CP0–CP9 all pending. Each CP closes only when its DoD is met. See `README.md` for details.
+
+## PoC Reference
+
+- `poc/ibge/pam/split_table.py` — SIDRA 1613 CSV splitter (base for CP1 ETL)
+- `poc/ibge/pam/notebooks/raw.ipynb` — exploratory analysis patterns

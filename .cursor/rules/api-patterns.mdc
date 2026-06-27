@@ -1,0 +1,52 @@
+---
+description: FastAPI patterns for routes, services, and repositories
+globs: "api/**/*.py"
+alwaysApply: false
+---
+
+# API Patterns
+
+## Architecture
+
+Three layers — routes never access the database directly:
+
+```
+routes/  →  services/  →  repositories/
+```
+
+## Canonical Routes
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/municipios` | List MG municipalities |
+| GET | `/municipios/{id}/producao` | Production time series |
+| GET | `/cluster` | Cluster for municipality/crop |
+| GET | `/predicao` | Prediction for municipality/crop |
+| GET | `/clusters` | All clusters summary |
+| POST | `/chat` | RAG natural-language query |
+
+## Schemas
+
+- Pydantic models for all request/response bodies
+- Separate `schemas/` from `models/` (DB) and `routes/`
+
+## OpenAPI
+
+- Auto-generated docs at `/docs`
+- Add descriptions to all endpoints and schema fields
+
+## CORS
+
+Configure allowed origins via environment variable — do not hardcode.
+
+## Error Handling
+
+```python
+from fastapi import HTTPException
+
+raise HTTPException(status_code=404, detail="Municipality not found")
+```
+
+## Tests
+
+Integration tests under `tests/api/` using `TestClient`. Mock external services (LLM, DB) in unit tests.

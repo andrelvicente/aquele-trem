@@ -1,0 +1,48 @@
+---
+description: Database patterns for SQLAlchemy models, Alembic migrations, and pgvector
+globs: "db/**/*.py"
+alwaysApply: false
+---
+
+# Database Patterns
+
+## ORM
+
+- SQLAlchemy declarative models with type annotations
+- All schema changes via Alembic migrations — never alter tables manually
+
+## Canonical Tables
+
+| Table | Purpose |
+|-------|---------|
+| `municipios` | MG municipalities (IBGE codes) |
+| `culturas` | Crop reference (soy, corn, sugarcane, coffee) |
+| `producao_agricola` | Normalized production time series |
+| `features_ml` | Engineered features per municipality/crop |
+| `clusters` | Clustering results |
+| `predicoes` | Prediction outputs |
+| `documentos_rag` | RAG documents with vector embeddings |
+
+## pgvector
+
+- `documentos_rag.embedding` stores vector embeddings
+- Create an index on the embedding column for similarity search
+
+## Idempotent Loads
+
+Use upsert pattern — safe to re-run without duplicates:
+
+```python
+from sqlalchemy.dialects.postgresql import insert
+
+stmt = insert(Model).values(records).on_conflict_do_update(
+    index_elements=["municipio_id", "cultura_id", "ano"],
+    set_={c.name: c for c in insert(Model).excluded if c.name not in ("municipio_id", "cultura_id", "ano")},
+)
+session.execute(stmt)
+```
+
+## Config
+
+- Connection string via `DATABASE_URL` environment variable
+- Never hardcode credentials

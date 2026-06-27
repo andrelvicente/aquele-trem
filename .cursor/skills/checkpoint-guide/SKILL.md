@@ -1,0 +1,190 @@
+---
+name: checkpoint-guide
+description: Navigate Aquele Trem checkpoints (CP0–CP9) with objectives, DoD, file targets, and task checklists. Use when implementing a checkpoint, starting CP work, or asking what is needed to close a CP.
+---
+
+# Checkpoint Guide
+
+## Instructions
+
+When the user mentions a checkpoint (CP0–CP9):
+
+1. Read `README.md` for the official CP definition
+2. State the CP objective and Definition of Done (DoD)
+3. List files/modules to create with their target paths
+4. Identify PoC reference code (if any)
+5. Output a task checklist to close the CP
+
+## Checkpoint Reference
+
+### CP0 — Foundation
+
+**Objective:** Project scaffolding, tooling, database container.
+
+**Tasks:**
+- [ ] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `api/`, `frontend/`, `tests/`, `data/raw/`, `data/processed/`)
+- [ ] Add `pyproject.toml` (Python 3.11+)
+- [ ] Add `docker-compose.yml` (PostgreSQL + pgvector)
+- [ ] Add `.env.example`
+- [ ] Configure `ruff`, `mypy`, `pre-commit`
+
+**DoD:** `docker compose up` starts DB; lint and hooks pass.
+
+**Reference:** None.
+
+---
+
+### CP1 — ETL
+
+**Objective:** Extract and normalize IBGE PAM data for MG.
+
+**Tasks:**
+- [ ] Build SIDRA 1612 + 1613 extractors in `etl/`
+- [ ] Filter MG (`31xxxxx`); harmonize area variables
+- [ ] Handle sentinels: `-`, `..`, `...`
+- [ ] Output Parquet to `data/processed/`
+- [ ] Generate quality report
+- [ ] Add tests in `tests/etl/`
+
+**DoD:** Dataset 2001–2024, 4 crops, MG only; transformation tests pass.
+
+**Reference:** `poc/ibge/pam/split_table.py`, `poc/ibge/pam/notebooks/raw.ipynb`
+
+---
+
+### CP2 — Database
+
+**Objective:** SQLAlchemy models, Alembic migrations, idempotent load.
+
+**Tasks:**
+- [ ] Define models in `db/models/`
+- [ ] Create Alembic migrations for all tables
+- [ ] Implement load scripts in `db/load/`
+- [ ] Add pgvector index on `documentos_rag.embedding`
+
+**Tables:** `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
+
+**DoD:** `alembic upgrade head` + load with validated row counts.
+
+**Reference:** None.
+
+---
+
+### CP3 — Feature Engineering
+
+**Objective:** Compute ML features per municipality/crop.
+
+**Tasks:**
+- [ ] Implement features in `ml/features/`: mean productivity, CAGR, volatility, CV, mean area, mean value
+- [ ] Persist to `features_ml`
+- [ ] Document formulas
+
+**DoD:** `features_ml` populated; formulas documented.
+
+**Reference:** None.
+
+---
+
+### CP4 — Clustering
+
+**Objective:** Group municipalities by agricultural profile.
+
+**Tasks:**
+- [ ] K-Means with elbow + Silhouette for K selection
+- [ ] DBSCAN for comparison
+- [ ] Compute Silhouette and Davies-Bouldin per crop
+- [ ] Persist to `clusters`; generate PCA/t-SNE visualization
+
+**DoD:** Named clusters; metrics report with visualization.
+
+**Reference:** `ml/constants.py` for `RANDOM_STATE`
+
+---
+
+### CP5 — Prediction
+
+**Objective:** Forecast production with regression models.
+
+**Tasks:**
+- [ ] Linear Regression + XGBoost in `ml/prediction/`
+- [ ] Temporal features: lags, moving averages
+- [ ] Train ≤2019, test 2020–2024
+- [ ] Metrics: MAE, RMSE, R²; persist to `predicoes`
+
+**DoD:** Predictions persisted; model comparison per crop.
+
+**Reference:** `ml/constants.py` for `RANDOM_STATE`
+
+---
+
+### CP6 — RAG
+
+**Objective:** Natural-language queries over agricultural data.
+
+**Tasks:**
+- [ ] Generate analytical documents per (municipality, crop) in `rag/documents/`
+- [ ] Embed and store in pgvector via `rag/`
+- [ ] LlamaIndex orchestration (no fine-tuning)
+- [ ] Implement query → embed → search → context → response with citations
+
+**DoD:** Reference questions return coherent, traceable answers.
+
+**Reference:** None.
+
+---
+
+### CP7 — API
+
+**Objective:** FastAPI backend exposing all data and chat.
+
+**Tasks:**
+- [ ] Implement routes in `api/routes/`
+- [ ] Services in `api/services/`, repositories in `api/repositories/`
+- [ ] Pydantic schemas; CORS; OpenAPI at `/docs`
+- [ ] Integration tests in `tests/api/`
+
+**Routes:** `GET /municipios`, `GET /municipios/{id}/producao`, `GET /cluster`, `GET /predicao`, `GET /clusters`, `POST /chat`
+
+**DoD:** `/docs` functional; integration tests pass.
+
+**Reference:** None.
+
+---
+
+### CP8 — Frontend
+
+**Objective:** React dashboard with four integrated screens.
+
+**Tasks:**
+- [ ] Dashboard: MG map by cluster, crop/year filters
+- [ ] Municipal analysis: historical series + prediction
+- [ ] Clusters view
+- [ ] Chat screen (`POST /chat`)
+
+**DoD:** Four screens integrated; build passes with zero errors.
+
+**Reference:** None.
+
+---
+
+### CP9 — Integration
+
+**Objective:** End-to-end system from raw data to chat.
+
+**Tasks:**
+- [ ] E2E test: raw → ETL → DB → ML → RAG → API → frontend
+- [ ] Document reproducibility (seeds, versions, run instructions)
+- [ ] Document TCC results
+
+**DoD:** System runnable from zero following README.
+
+**Reference:** All prior CPs.
+
+## Dependency Graph
+
+```
+CP0 → CP1 → CP2 → CP3 → CP4 → CP6 → CP7 → CP8 → CP9
+                  CP3 → CP5 ↗
+```
+
+CP4 and CP5 can run in parallel after CP3. CP6 requires both CP4 and CP5.

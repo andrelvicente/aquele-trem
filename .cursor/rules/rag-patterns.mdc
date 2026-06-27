@@ -1,0 +1,44 @@
+---
+description: RAG patterns for LlamaIndex orchestration and pgvector retrieval
+globs: "rag/**/*.py"
+alwaysApply: false
+---
+
+# RAG Patterns
+
+## Stack
+
+- Orchestration: LlamaIndex
+- Vector store: pgvector (`documentos_rag.embedding`)
+- No LLM fine-tuning
+
+## Document Structure
+
+One analytical document per (municipality, crop) covering:
+- Production history and trend
+- Cluster assignment
+- Stability metrics
+
+## Retrieval Flow
+
+```
+query → embed → vector search (pgvector) → context assembly → LLM response
+```
+
+## Response Requirements
+
+- Every response must cite source documents
+- Include municipality name, crop, and year range in citations
+- Return traceable references (document ID or metadata)
+
+## Example Citation Format
+
+```
+Based on [municipio: Uberlândia, cultura: soja, period: 2001-2024]:
+production grew at CAGR 3.2%, assigned to cluster "High-productivity grain belt".
+```
+
+## Config
+
+- LLM and embedding API keys via environment variables
+- Never hardcode API keys or model endpoints

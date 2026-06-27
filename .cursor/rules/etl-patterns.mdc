@@ -1,0 +1,57 @@
+---
+description: ETL patterns for IBGE PAM data extraction and transformation
+globs: "etl/**/*.py"
+alwaysApply: false
+---
+
+# ETL Patterns
+
+## Data Layers
+
+| Layer | Path | Rule |
+|-------|------|------|
+| Raw | `data/raw/` | **Immutable** — never write after download |
+| Processed | `data/processed/` | Normalized Parquet output |
+
+## IBGE Sentinel Values
+
+Define as constants — no magic strings:
+
+```python
+SENTINEL_ZERO = "-"       # absolute zero → 0.0
+SENTINEL_NA = ".."        # not applicable → None
+SENTINEL_MISSING = "..."  # not available → np.nan
+
+SENTINEL_MAP = {
+    SENTINEL_ZERO: 0.0,
+    SENTINEL_NA: None,
+    SENTINEL_MISSING: np.nan,
+}
+```
+
+## MG Filter
+
+Always filter to Minas Gerais:
+
+```python
+df = df[df["municipio_code"].str.startswith("31")]
+```
+
+## SIDRA Tables
+
+| Table | Content | Area variable |
+|-------|---------|---------------|
+| 1612 | Temporary crops | `area_plantada` |
+| 1613 | Permanent crops/coffee | `area_destinada_colheita` |
+
+Harmonize area variable names across tables before merging.
+
+## Output
+
+- Format: Parquet in `data/processed/`
+- Pipelines must be **idempotent** (safe to re-run)
+- Generate a quality report (row counts, null rates, year coverage)
+
+## Reference
+
+Base extractor logic: `poc/ibge/pam/split_table.py`

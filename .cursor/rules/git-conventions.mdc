@@ -1,0 +1,49 @@
+---
+description: Git commit and branch conventions for Aquele Trem
+alwaysApply: true
+---
+
+# Git Conventions
+
+## Conventional Commits
+
+Format: `<type>(<scope>): <description>`
+
+### Types
+
+| Type | Use |
+|------|-----|
+| `feat` | New feature |
+| `fix` | Bug fix |
+| `refact` | Refactoring (no behavior change) |
+| `docs` | Documentation only |
+| `test` | Tests only |
+| `chore` | Tooling, deps, config |
+
+### Scopes
+
+Match project layers: `etl`, `db`, `ml`, `rag`, `api`, `frontend`, `poc`
+
+### Examples
+
+```
+feat(etl): add SIDRA 1612 extractor for temporary crops
+fix(api): correct municipality filter for MG codes
+docs: update CP1 DoD in README
+test(ml): add temporal split validation for prediction
+```
+
+## Branches
+
+Pattern: `feature/cp{N}-{short-description}`
+
+Examples:
+- `feature/cp0-foundation`
+- `feature/cp1-sidra-etl`
+- `feature/cp4-kmeans-clustering`
+
+## Rules
+
+- One feature per branch; merge when CP DoD is met
+- Do not commit large datasets (`*.csv`, `*.parquet`, `data/`)
+- Keep `poc/ibge/pam/` as reference — do not evolve it in feature branches

@@ -1,0 +1,54 @@
+---
+description: Machine learning patterns for clustering and prediction
+globs: "ml/**/*.py"
+alwaysApply: false
+---
+
+# ML Patterns
+
+## Reproducibility
+
+Single constant imported everywhere:
+
+```python
+# ml/constants.py
+RANDOM_STATE = 42
+```
+
+Pass `random_state=RANDOM_STATE` to all sklearn/XGBoost estimators.
+
+## Temporal Split
+
+Never shuffle time-series data:
+
+| Split | Years |
+|-------|-------|
+| Train | ≤ 2019 |
+| Test | 2020–2024 |
+
+```python
+train = df[df["ano"] <= 2019]
+test = df[df["ano"] >= 2020]
+```
+
+## Clustering (CP4)
+
+| Algorithm | Selection |
+|-----------|-----------|
+| K-Means | K via elbow + Silhouette |
+| DBSCAN | Comparison baseline |
+
+Metrics: Silhouette Score, Davies-Bouldin Index. Run per crop. Persist to `clusters` table.
+
+## Prediction (CP5)
+
+| Model | Use |
+|-------|-----|
+| Linear Regression | Baseline |
+| XGBoost | Primary |
+
+Features: lags, moving averages. Metrics: MAE, RMSE, R². Persist to `predicoes` table.
+
+## Feature Engineering (CP3)
+
+Per municipality/crop: mean productivity, CAGR, volatility, stability (CV), mean area, mean value. Store in `features_ml`.
