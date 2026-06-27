@@ -1,9 +1,15 @@
 # Byte-compiled / cache / logs
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *.log
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
 
-# Virtual environments (para múltiplos projetos)
+# Virtual environments
 .env/
 .venv/
 env/
@@ -30,14 +36,16 @@ venv/
 .DS_Store
 
 # Result folders
-data/
+data/*
+!data/processed/
+!data/processed/.gitkeep
 output/
 results/
 power_output/
 
 # Environment files / credentials
-.env.*
-*.env
+.env
+!.env.example
 secrets.*
 credentials.*
 

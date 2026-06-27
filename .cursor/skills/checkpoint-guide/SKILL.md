@@ -22,11 +22,11 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** Project scaffolding, tooling, database container.
 
 **Tasks:**
-- [ ] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `api/`, `frontend/`, `tests/`, `data/raw/`, `data/processed/`)
-- [ ] Add `pyproject.toml` (Python 3.11+)
-- [ ] Add `docker-compose.yml` (PostgreSQL + pgvector)
-- [ ] Add `.env.example`
-- [ ] Configure `ruff`, `mypy`, `pre-commit`
+- [x] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `api/`, `app/`, `tests/`, `data/processed/`)
+- [x] Add `pyproject.toml` (Python 3.12+)
+- [x] Add `docker-compose.yml` (PostgreSQL + pgvector)
+- [x] Add `.env.example`
+- [x] Configure `ruff`, `mypy`, `pre-commit`
 
 **DoD:** `docker compose up` starts DB; lint and hooks pass.
 
@@ -133,9 +133,9 @@ When the user mentions a checkpoint (CP0–CP9):
 
 ---
 
-### CP7 — API
+### CP7 — API (optional)
 
-**Objective:** FastAPI backend exposing all data and chat.
+**Objective:** FastAPI backend exposing all data and chat. *Streamlit may call Python services directly without this layer.*
 
 **Tasks:**
 - [ ] Implement routes in `api/routes/`
@@ -151,19 +151,19 @@ When the user mentions a checkpoint (CP0–CP9):
 
 ---
 
-### CP8 — Frontend
+### CP8 — Streamlit UI
 
-**Objective:** React dashboard with four integrated screens.
+**Objective:** Streamlit dashboard with four integrated screens.
 
 **Tasks:**
-- [ ] Dashboard: MG map by cluster, crop/year filters
-- [ ] Municipal analysis: historical series + prediction
-- [ ] Clusters view
-- [ ] Chat screen (`POST /chat`)
+- [ ] Dashboard: MG map by cluster (folium), crop/year filters
+- [ ] Municipal analysis: historical series + prediction (Plotly)
+- [ ] Clusters view (`st.dataframe`)
+- [ ] Chat RAG (`st.chat_message` / `st.chat_input`)
 
-**DoD:** Four screens integrated; build passes with zero errors.
+**DoD:** Four screens integrated; `streamlit run app/main.py` runs without errors.
 
-**Reference:** None.
+**Reference:** `app/main.py`
 
 ---
 
@@ -172,7 +172,7 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** End-to-end system from raw data to chat.
 
 **Tasks:**
-- [ ] E2E test: raw → ETL → DB → ML → RAG → API → frontend
+- [ ] E2E test: raw → ETL → DB → ML → RAG → Streamlit
 - [ ] Document reproducibility (seeds, versions, run instructions)
 - [ ] Document TCC results
 
@@ -183,8 +183,9 @@ When the user mentions a checkpoint (CP0–CP9):
 ## Dependency Graph
 
 ```
-CP0 → CP1 → CP2 → CP3 → CP4 → CP6 → CP7 → CP8 → CP9
+CP0 → CP1 → CP2 → CP3 → CP4 → CP6 → CP8 → CP9
                   CP3 → CP5 ↗
+                  CP6 → CP7 (optional)
 ```
 
-CP4 and CP5 can run in parallel after CP3. CP6 requires both CP4 and CP5.
+CP4 and CP5 can run in parallel after CP3. CP6 requires both CP4 and CP5. CP7 is optional.

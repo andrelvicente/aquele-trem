@@ -6,7 +6,7 @@ Guidance for AI coding agents working on this repository.
 
 TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais municipalities. Hybrid model — 60% scientific / 40% system.
 
-**Capabilities:** ETL, clustering, prediction, RAG natural-language queries, web dashboard.
+**Capabilities:** ETL, clustering, prediction, RAG natural-language queries, Streamlit dashboard.
 
 ## Data Source (strict boundary)
 
@@ -24,9 +24,9 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 | Data | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
-| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
-| Frontend | React, TypeScript |
-| Tooling | ruff, mypy, pre-commit, pytest, ESLint, Prettier |
+| Backend | SQLAlchemy, Alembic, Pydantic; FastAPI (optional, CP7) |
+| Interface | Streamlit, Plotly, Folium |
+| Tooling | ruff, mypy, pre-commit, pytest |
 
 ## Directory Layout
 
@@ -41,8 +41,8 @@ aquele-trem/
 ├── ml/clustering/    # K-Means, DBSCAN
 ├── ml/prediction/    # Linear Regression, XGBoost
 ├── rag/              # LlamaIndex + pgvector
-├── api/              # FastAPI (routes → services → repositories)
-├── frontend/         # React + TypeScript
+├── api/              # FastAPI (optional — routes → services → repositories)
+├── app/              # Streamlit dashboard (CP8)
 ├── tests/            # pytest (mirrors source structure)
 └── .cursor/
     ├── rules/        # Cursor rules (layer-specific conventions)
@@ -53,8 +53,7 @@ aquele-trem/
 
 - **Commits:** Conventional Commits — `feat(etl):`, `fix(api):`, `docs:`, etc.
 - **Branches:** `feature/cp{N}-{short-description}`
-- **Python:** 3.11+, type hints, `pathlib.Path`, `logging`, ruff + mypy
-- **Frontend:** functional components, TypeScript strict, no `any`
+- **Python:** 3.12+, type hints, `pathlib.Path`, `logging`, ruff + mypy
 - **Config:** 12-factor via environment variables
 - **Reproducibility:** `RANDOM_STATE = 42` in `ml/constants.py`
 - **Data:** `data/ibge_pam_raw_dataset.csv` is immutable; large files stay out of Git
@@ -63,15 +62,15 @@ aquele-trem/
 
 | CP | Name | Status |
 |----|------|--------|
-| CP0 | Foundation | pending |
+| CP0 | Foundation | done |
 | CP1 | ETL | pending |
 | CP2 | Database | pending |
 | CP3 | Feature Engineering | pending |
 | CP4 | Clustering | pending |
 | CP5 | Prediction | pending |
 | CP6 | RAG | pending |
-| CP7 | API | pending |
-| CP8 | Frontend | pending |
+| CP7 | API (optional) | pending |
+| CP8 | Streamlit UI | pending |
 | CP9 | Integration | pending |
 
 Each CP closes only when its DoD is met. See `README.md` for full definitions.

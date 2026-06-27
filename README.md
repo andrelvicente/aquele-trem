@@ -51,17 +51,17 @@ flowchart TD
     CLU["Clustering"]
     PRED["Predição"]
     RAG["RAG"]
-    API["FastAPI"]
-    FE["React"]
+    APP["Streamlit"]
+    API["FastAPI (opcional)"]
 
     IBGE --> ETL --> PG
     PG --> FEAT --> PG
     PG --> CLU --> PG
     PG --> PRED --> PG
-    PG --> RAG --> API
-    CLU --> API
-    PRED --> API
-    API --> FE
+    PG --> RAG --> APP
+    CLU --> APP
+    PRED --> APP
+    RAG -.-> API
 ```
 
 ---
@@ -73,8 +73,8 @@ flowchart TD
 | Dados | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
-| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
-| Frontend | React, TypeScript |
+| Backend | SQLAlchemy, Alembic, Pydantic; FastAPI (opcional) |
+| Interface | Streamlit, Plotly, Folium |
 
 ---
 
@@ -83,6 +83,8 @@ flowchart TD
 ```
 aquele-trem/
 ├── poc/                         # PoCs de referência (não evoluir)
+├── pyproject.toml               # Monorepo Python (deps + tooling)
+├── docker-compose.yml           # PostgreSQL + pgvector
 ├── data/
 │   ├── ibge_pam_raw_dataset.csv # CSV bruto IBGE SIDRA 5457 (imutável)
 │   └── processed/               # Parquet normalizado
@@ -90,9 +92,10 @@ aquele-trem/
 ├── db/
 ├── ml/clustering/
 ├── ml/prediction/
+├── ml/features/
 ├── rag/
-├── api/
-├── frontend/
+├── api/                         # FastAPI (opcional; CP7)
+├── app/                         # Streamlit (CP8)
 └── tests/
 ```
 
@@ -111,17 +114,44 @@ flowchart LR
     CP3 --> CP5["CP5"]
     CP4 --> CP6["CP6"]
     CP5 --> CP6
-    CP6 --> CP7["CP7"] --> CP8["CP8"] --> CP9["CP9"]
+    CP6 --> CP8["CP8"] --> CP9["CP9"]
+    CP6 -.-> CP7["CP7 (opcional)"]
 ```
 
-### CP0 — Fundação `[ ]`
+### CP0 — Fundação `[x]`
 
-- [ ] Estrutura de diretórios, `pyproject.toml`, Python 3.11+
-- [ ] `docker-compose.yml` (PostgreSQL + pgvector)
-- [ ] `.env.example`, `.gitignore`
-- [ ] `ruff`, `mypy`, `pre-commit`
+- [x] Estrutura de diretórios, `pyproject.toml`, Python 3.12+
+- [x] `docker-compose.yml` (PostgreSQL + pgvector)
+- [x] `.env.example`, `.gitignore`
+- [x] `ruff`, `mypy`, `pre-commit`
 
 **DoD:** `docker compose up` sobe o banco; lint e hooks passam.
+
+---
+
+## Setup (CP0)
+
+**Requisitos:** Python 3.12+, Docker.
+
+```bash
+# 1. Ambiente Python
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 2. Variáveis de ambiente
+cp .env.example .env
+# Se a porta 5432 já estiver em uso, use POSTGRES_PORT=5433 no .env
+
+# 3. Banco de dados
+docker compose up -d
+
+# 4. Qualidade de código
+pre-commit install
+pre-commit run --all-files
+
+# 5. App (stub — evolui no CP8)
+streamlit run app/main.py
+```
 
 ---
 
@@ -183,22 +213,23 @@ flowchart LR
 
 ---
 
-### CP7 — API `[ ]`
+### CP7 — API (opcional) `[ ]`
 
-- [ ] Rotas: `/municipios`, `/municipios/{id}/producao`, `/cluster`, `/predicao`, `/clusters`, `POST /chat`
+- [ ] Rotas REST: `/municipios`, `/municipios/{id}/producao`, `/cluster`, `/predicao`, `/clusters`, `POST /chat`
 - [ ] Pydantic, OpenAPI, CORS, camadas rota/serviço/repositório
 
-**DoD:** `/docs` funcional; testes de integração passando.
+**DoD:** `/docs` funcional; testes de integração passando. *O Streamlit pode consumir serviços Python diretamente sem esta camada.*
 
 ---
 
-### CP8 — Frontend `[ ]`
+### CP8 — Interface Streamlit `[ ]`
 
-- [ ] Dashboard (mapa MG por cluster, filtros cultura/ano)
-- [ ] Análise municipal (série histórica + previsão)
-- [ ] Clusters e chat (`POST /chat`)
+- [ ] Dashboard: mapa MG por cluster (folium), filtros cultura/ano
+- [ ] Análise municipal: série histórica + previsão (Plotly)
+- [ ] Tabelas de clusters (`st.dataframe`)
+- [ ] Chat RAG (`st.chat_message` / `st.chat_input`)
 
-**DoD:** quatro telas integradas; build sem erros.
+**DoD:** quatro telas integradas; `streamlit run app/main.py` sem erros.
 
 ---
 
@@ -215,6 +246,6 @@ flowchart LR
 ## Convenções
 
 - Conventional Commits; branches por feature
-- `ruff` + `mypy` (Python); ESLint + Prettier (frontend); `pytest` em ETL/API/ML
+- `ruff` + `mypy` (Python); `pytest` em ETL/API/ML
 - Camada `raw` imutável; config via ambiente (12-factor); `random_state` centralizado
 - Datasets grandes fora do Git

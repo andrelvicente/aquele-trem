@@ -30,8 +30,8 @@ TCC project: agricultural analytics platform for Minas Gerais municipalities usi
 | Data | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
-| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
-| Frontend | React, TypeScript |
+| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic (API opcional) |
+| Interface | Streamlit, Plotly, Folium |
 
 ## Repository Layout
 
@@ -41,7 +41,7 @@ aquele-trem/
 ├── data/
 │   ├── ibge_pam_raw_dataset.csv  # Immutable IBGE SIDRA 5457 export
 │   └── processed/                # Normalized Parquet
-├── etl/ db/ ml/ rag/ api/ frontend/ tests/
+├── etl/ db/ ml/ rag/ api/ app/ tests/
 ```
 
 ## Checkpoints

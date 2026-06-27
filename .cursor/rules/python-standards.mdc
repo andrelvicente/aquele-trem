@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Version and Tooling
 
-- Python 3.11+
+- Python 3.12+
 - Lint: `ruff`
 - Type check: `mypy` (strict)
 - Test: `pytest`
