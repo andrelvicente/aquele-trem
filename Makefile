@@ -1,9 +1,9 @@
-.PHONY: setup dev stop
+.PHONY: setup venv dev stop
 
 ## Cria o ambiente virtual, instala dependências e sobe os serviços
 setup:
 	@echo "==> Criando ambiente virtual..."
-	python3 -m venv .venv
+	python3.12 -m venv .venv
 	@echo "==> Instalando dependências..."
 	.venv/bin/pip install --upgrade pip
 	.venv/bin/pip install -e ".[dev]"
@@ -19,6 +19,21 @@ setup:
 		sleep 2; \
 	done
 	@echo "==> Ambiente pronto."
+
+## Cria o venv, instala dependências e configura pre-commit
+venv:
+	@[ -d .venv ] || python3.12 -m venv .venv
+	@echo "==> Atualizando pip..."
+	@.venv/bin/pip install --quiet --upgrade pip
+	@echo "==> Instalando dependências..."
+	@.venv/bin/pip install -e ".[dev]"
+	@echo "==> Configurando pre-commit..."
+	@.venv/bin/pre-commit install
+	@echo ""
+	@echo "==> Ambiente virtual pronto. Para ativar, execute:"
+	@echo ""
+	@echo "    source .venv/bin/activate"
+	@echo ""
 
 ## Sobe os serviços (ambiente já criado)
 dev:
