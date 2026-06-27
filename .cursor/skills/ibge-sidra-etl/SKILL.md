@@ -9,6 +9,7 @@ description: Extract and transform IBGE PAM data from SIDRA CSV export (table 54
 
 - **IBGE PAM only** — SIDRA table 5457, file `data/ibge_pam_raw_dataset.csv`
 - Single export unifying temporary and permanent crops — no split between tables 1612/1613
+- Dataset contains **Southeast Brazil** (MG, SP, RJ, ES) municipalities
 - Do not use `poc/nasa/` or any external climate/API data
 
 ## File Structure
@@ -43,7 +44,7 @@ Row 2: variable name ("Variável - <name>")
 Row 3: outer header ("Unidade da Federação e Município" ; "Ano x Produto ...")
 Row 4: year row  (each year repeated 6 times: 2000, 2000, ..., 2024, 2024, ...)
 Row 5: crop row  (Café Total, Café Arábica, Café Canephora, Cana-de-açúcar, Milho, Soja — repeated per year)
-Row 6+: data     (state and municipality rows, one per line)
+Row 6+: data     (state aggregates and municipality rows)
 ```
 
 Columns per variable section = 1 (location) + 25 years × 6 crops = 151 columns.
@@ -87,19 +88,20 @@ Algorithm:
 
 ```python
 SENTINEL_ZERO = "-"       # → 0.0
-SENTINEL_NA = ".."        # → None
+SENTINEL_NA = ".."        # → None (NaN in output)
 SENTINEL_MISSING = "..."  # → np.nan
 ```
 
-## MG Filter
+## Sudeste Region Filter
+
+Municipality rows use the pattern `"Nome do Município (UF)"`. State aggregate rows (no suffix) are discarded.
 
 ```python
-# Municipality names have the state suffix, e.g. "Abadia dos Dourados (MG)"
-# Keep only rows whose name ends with "(MG)" — also include "Minas Gerais" state row if needed
-df = df[df["municipio"].str.contains(r"\(MG\)")]
+SUDESTE_UFS = frozenset({"MG", "SP", "RJ", "ES"})
+LOCATION_PATTERN = r"^(?P<municipio>.+?)\s*\((?P<estado>[A-Z]{2})\)$"
 
-# Strip the state suffix
-df["municipio"] = df["municipio"].str.replace(r"\s*\([^)]*\)", "", regex=True)
+# Keep only Sudeste municipality rows; extract estado and clean name
+df = filter_sudeste(df, location_col="localidade")
 ```
 
 ## Pivot to Long Format
@@ -107,47 +109,49 @@ df["municipio"] = df["municipio"].str.replace(r"\s*\([^)]*\)", "", regex=True)
 After parsing each variable section wide → melt to long:
 
 ```python
-# Multi-level columns: (year, crop)
-# Melt to: municipio | year | crop | value
-df_long = df.melt(
-    id_vars=["municipio"],
-    var_name=["year", "crop"],
-    value_name="value",
-)
+# Column keys: "{year}__{crop_slug}" e.g. "2000__soja"
+# Output: estado | municipio | ano | cultura | {variable_name}
+df_long = wide_to_long(df, variable_name="area_plantada")
 ```
 
 ## Target Crops
 
-Filter to: soy (`Soja`), corn (`Milho`), sugarcane (`Cana-de-açúcar`), coffee (`Café (em grão) Total`).
+Filter to: soy (`Soja (em grão)`), corn (`Milho (em grão)`), sugarcane (`Cana-de-açúcar`), coffee (`Café (em grão) Total`).
 Drop sub-varieties (`Café Arábica`, `Café Canephora`).
+
+Internal slugs: `soja`, `milho`, `cana_de_acucar`, `cafe`.
 
 ## Period
 
-Data covers years 2000–2024. Project scope is 2001–2024 — filter out year 2000 after parsing.
+**2000–2024** (full range included in project scope).
 
 ## Output
 
-- Processed Parquet in `data/processed/`
-- One file per variable, or a single joined file keyed on `(municipio, year, crop)`
+- Processed Parquet: `data/processed/pam_sudeste.parquet`
+- Quality report: `data/processed/quality_report.json`
+- Natural key: `(estado, municipio, ano, cultura)`
 - Pipeline must be idempotent
-- Quality report: row counts, null rates, year coverage (2001–2024)
+- Quality report: row counts, null rates, year coverage, per-state breakdown
 
 ## Production Module Layout
 
 ```
 etl/
+├── constants.py
 ├── extractors/
-│   └── sidra_5457.py        # single extractor for ibge_pam_raw_dataset.csv
+│   └── sidra_5457.py
 ├── transformers/
 │   ├── sentinels.py
-│   ├── mg_filter.py
-│   └── pivot.py             # wide → long transformation
+│   ├── region_filter.py
+│   └── pivot.py
 ├── loaders/
 │   └── parquet_writer.py
 └── pipeline.py
 ```
 
+Run: `python -m etl.pipeline`
+
 ## Reference Files
 
-- `poc/ibge/pam/split_table.py` — legacy splitter for SIDRA 1613 (reference only)
+- `poc/ibge/deprecated_first_poc/split_table.py` — legacy splitter (reference only)
 - `poc/ibge/pam/notebooks/raw.ipynb` — `clean_value()`, municipality analysis functions

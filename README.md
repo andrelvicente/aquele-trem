@@ -28,8 +28,8 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 
 | Dimensão | Definição |
 |----------|-----------|
-| Região | Minas Gerais (IBGE `31xxxxx`) |
-| Período | 2001–2024 |
+| Região | Sudeste — MG, SP, RJ, ES |
+| Período | 2000–2024 |
 | Culturas | Soja, milho, cana-de-açúcar, café |
 | Variáveis | Produção, área plantada, produtividade, valor da produção |
 | Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`) |
@@ -155,13 +155,17 @@ streamlit run app/main.py
 
 ---
 
-### CP1 — ETL `[ ]`
+### CP1 — ETL `[x]`
 
-- [ ] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo
-- [ ] Filtro MG; seleção de 4 variáveis relevantes; tratamento de sentinelas `-`, `..`, `...`
-- [ ] Saída Parquet em `data/processed/`; relatório de qualidade
+- [x] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo
+- [x] Filtro Sudeste (MG, SP, RJ, ES); seleção de 5 variáveis relevantes; tratamento de sentinelas `-`, `..`, `...`
+- [x] Saída Parquet em `data/processed/pam_sudeste.parquet`; relatório de qualidade
 
-**DoD:** dataset 2001–2024, 4 culturas, MG; testes nas transformações.
+**DoD:** dataset 2000–2024, 4 culturas, Sudeste (4 UFs), coluna `estado`; testes nas transformações.
+
+```bash
+python -m etl.pipeline
+```
 
 ---
 
