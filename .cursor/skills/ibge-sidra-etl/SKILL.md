@@ -1,14 +1,52 @@
 ---
 name: ibge-sidra-etl
-description: Extract and transform IBGE PAM data from SIDRA CSV exports (tables 1612 and 1613). Use when working with SIDRA extraction, PAM data, IBGE ETL, or processing IBGE CSV files.
+description: Extract and transform IBGE PAM data from SIDRA CSV export (table 5457). Use when working with SIDRA extraction, PAM data, IBGE ETL, or processing IBGE CSV files.
 ---
 
 # IBGE SIDRA ETL
 
 ## Data Source
 
-- **IBGE PAM only** — SIDRA tables 1612 (temporary crops) and 1613 (permanent crops/coffee)
+- **IBGE PAM only** — SIDRA table 5457, file `data/ibge_pam_raw_dataset.csv`
+- Single export unifying temporary and permanent crops — no split between tables 1612/1613
 - Do not use `poc/nasa/` or any external climate/API data
+
+## File Structure
+
+The CSV bundles 8 variable sections separated by `Variável -` markers:
+
+| Line (approx) | Variable |
+|---------------|----------|
+| 2 | Área plantada ou destinada à colheita (Hectares) |
+| 1676 | Área plantada — percentual do total geral |
+| 3350 | Área colhida (Hectares) |
+| 5024 | Área colhida — percentual do total geral |
+| 6698 | Quantidade produzida (Toneladas) |
+| 8372 | Rendimento médio da produção (Quilogramas por Hectare) |
+| 10046 | Valor da produção (Mil Reais) |
+| 11720 | Valor da produção — percentual do total geral |
+
+**Variables needed for the project** (skip the percentage sections):
+1. `area_plantada` — Área plantada ou destinada à colheita (Hectares)
+2. `area_colhida` — Área colhida (Hectares)
+3. `quantidade_produzida` — Quantidade produzida (Toneladas)
+4. `rendimento_medio` — Rendimento médio da produção (Kg/Ha)
+5. `valor_producao` — Valor da produção (Mil Reais)
+
+## Wide-Format Layout
+
+Each variable section has the same structure:
+
+```
+Row 1: table name ("Tabela 5457 - ...")
+Row 2: variable name ("Variável - <name>")
+Row 3: outer header ("Unidade da Federação e Município" ; "Ano x Produto ...")
+Row 4: year row  (each year repeated 6 times: 2000, 2000, ..., 2024, 2024, ...)
+Row 5: crop row  (Café Total, Café Arábica, Café Canephora, Cana-de-açúcar, Milho, Soja — repeated per year)
+Row 6+: data     (state and municipality rows, one per line)
+```
+
+Columns per variable section = 1 (location) + 25 years × 6 crops = 151 columns.
 
 ## SIDRA CSV Format
 
@@ -34,19 +72,15 @@ df = pd.read_csv(
 
 ## Section Detection
 
-SIDRA exports bundle multiple variables in one file:
-
 | Marker | Meaning |
 |--------|---------|
-| `Variável -` (col 0) | Start of a new sub-table |
-| `Município` (col 0) | Header row for municipality data |
+| `Variável -` (col 0) | Start of a new variable sub-table |
 | `Fonte:` (col 0) | End of data block — trim here |
 
-Algorithm (from `poc/ibge/pam/split_table.py`):
-
+Algorithm:
 1. Find all rows matching `^\s*Variável\s*-` in column 0
-2. For each section, locate the last consecutive `Município` row as header
-3. Data starts after header; ends at next `Variável -` or `Fonte:`
+2. Rows 3–5 after each marker are multi-level headers (skip for parsing)
+3. Data starts at row 6 after the marker; ends at next `Variável -` or `Fonte:`
 4. Drop fully empty rows
 
 ## Sentinel Values
@@ -57,61 +91,63 @@ SENTINEL_NA = ".."        # → None
 SENTINEL_MISSING = "..."  # → np.nan
 ```
 
-In PoC, sentinels are replaced with descriptive strings before export. In production ETL, map directly to numeric types.
-
 ## MG Filter
 
 ```python
-df = df[df["municipio_code"].astype(str).str.startswith("31")]
+# Municipality names have the state suffix, e.g. "Abadia dos Dourados (MG)"
+# Keep only rows whose name ends with "(MG)" — also include "Minas Gerais" state row if needed
+df = df[df["municipio"].str.contains(r"\(MG\)")]
+
+# Strip the state suffix
+df["municipio"] = df["municipio"].str.replace(r"\s*\([^)]*\)", "", regex=True)
 ```
 
-Strip state suffix from municipality names: `re.sub(r'\s*\([^)]*\)', '', name)`
+## Pivot to Long Format
 
-## Area Variable Harmonization
-
-| Table | Variable | Harmonized name |
-|-------|----------|-----------------|
-| 1612 | Área plantada | `area_plantada` |
-| 1613 | Área destinada à colheita | `area_plantada` |
-
-Rename 1613 area column to `area_plantada` before merging with 1612.
-
-## Filename Slugify
+After parsing each variable section wide → melt to long:
 
 ```python
-def slugify(txt: str) -> str:
-    txt = re.sub(r'^\s*Variável\s*-\s*', '', str(txt), flags=re.IGNORECASE)
-    txt = re.sub(r'[\\/*?:"<>|#%{}$!@+=`~^;,\s]+', '_', txt.strip())
-    return re.sub(r'_+', '_', txt).strip('_') or "subtabela"
+# Multi-level columns: (year, crop)
+# Melt to: municipio | year | crop | value
+df_long = df.melt(
+    id_vars=["municipio"],
+    var_name=["year", "crop"],
+    value_name="value",
+)
 ```
 
 ## Target Crops
 
-Filter to: soy (`Soja`), corn (`Milho`), sugarcane (`Cana-de-açúcar`), coffee (`Café`).
+Filter to: soy (`Soja`), corn (`Milho`), sugarcane (`Cana-de-açúcar`), coffee (`Café (em grão) Total`).
+Drop sub-varieties (`Café Arábica`, `Café Canephora`).
+
+## Period
+
+Data covers years 2000–2024. Project scope is 2001–2024 — filter out year 2000 after parsing.
 
 ## Output
 
 - Processed Parquet in `data/processed/`
+- One file per variable, or a single joined file keyed on `(municipio, year, crop)`
 - Pipeline must be idempotent
 - Quality report: row counts, null rates, year coverage (2001–2024)
-
-## Reference Files
-
-- `poc/ibge/pam/split_table.py` — CSV splitter for SIDRA 1613
-- `poc/ibge/pam/notebooks/raw.ipynb` — `clean_value()`, municipality analysis functions
 
 ## Production Module Layout
 
 ```
 etl/
 ├── extractors/
-│   ├── sidra_1612.py
-│   └── sidra_1613.py
+│   └── sidra_5457.py        # single extractor for ibge_pam_raw_dataset.csv
 ├── transformers/
 │   ├── sentinels.py
 │   ├── mg_filter.py
-│   └── harmonize.py
+│   └── pivot.py             # wide → long transformation
 ├── loaders/
 │   └── parquet_writer.py
 └── pipeline.py
 ```
+
+## Reference Files
+
+- `poc/ibge/pam/split_table.py` — legacy splitter for SIDRA 1613 (reference only)
+- `poc/ibge/pam/notebooks/raw.ipynb` — `clean_value()`, municipality analysis functions

@@ -10,7 +10,8 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 
 ## Data Source (strict boundary)
 
-- **IBGE PAM only** — SIDRA tables 1612 (temporary crops) and 1613 (permanent crops/coffee)
+- **IBGE PAM only** — SIDRA table 5457 (`data/ibge_pam_raw_dataset.csv`)
+- Single wide-format CSV unifying temporary and permanent crops (no split between 1612/1613 needed)
 - `poc/nasa/` exists but is **out of scope** — never reference NASA, climate, or external APIs
 - Region: Minas Gerais (`31xxxxx` IBGE codes)
 - Period: 2001–2024
@@ -31,9 +32,10 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 
 ```
 aquele-trem/
-├── poc/ibge/pam/     # Reference PoC — do not evolve
-├── data/raw/         # Immutable IBGE CSVs (gitignored)
-├── data/processed/   # Normalized Parquet (gitignored)
+├── poc/ibge/pam/               # Reference PoC — do not evolve
+├── data/
+│   ├── ibge_pam_raw_dataset.csv  # Immutable IBGE SIDRA 5457 export (gitignored)
+│   └── processed/                # Normalized Parquet (gitignored)
 ├── etl/              # Extraction and transformation
 ├── db/               # SQLAlchemy models, Alembic, loaders
 ├── ml/clustering/    # K-Means, DBSCAN
@@ -55,7 +57,7 @@ aquele-trem/
 - **Frontend:** functional components, TypeScript strict, no `any`
 - **Config:** 12-factor via environment variables
 - **Reproducibility:** `RANDOM_STATE = 42` in `ml/constants.py`
-- **Data:** `data/raw/` is immutable; large files stay out of Git
+- **Data:** `data/ibge_pam_raw_dataset.csv` is immutable; large files stay out of Git
 
 ## Checkpoint Progress
 
@@ -91,6 +93,7 @@ Each CP closes only when its DoD is met. See `README.md` for full definitions.
 
 ## Key Reference
 
-- ETL base: `poc/ibge/pam/split_table.py`
+- Raw data: `data/ibge_pam_raw_dataset.csv` — SIDRA 5457 wide-format export
+- Legacy splitter (reference only): `poc/ibge/pam/split_table.py`
 - Analysis patterns: `poc/ibge/pam/notebooks/raw.ipynb`
 - Full project spec: `README.md`

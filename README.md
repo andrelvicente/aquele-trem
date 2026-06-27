@@ -32,11 +32,11 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 | Período | 2001–2024 |
 | Culturas | Soja, milho, cana-de-açúcar, café |
 | Variáveis | Produção, área plantada, produtividade, valor da produção |
-| Fonte | IBGE PAM — SIDRA **1612** (temporárias) e **1613** (permanentes/café) |
+| Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`) |
 
 **Fora do escopo:** clima, mercado/preços, visão computacional, IoT, fine-tuning de LLM, deep learning avançado, escopo nacional, mobile.
 
-A ETL deve harmonizar *área plantada* (1612) com *área destinada à colheita* (1613). A PoC em [`poc/ibge/pam/split_table.py`](poc/ibge/pam/split_table.py) cobre só 1613 (2013–2023) e serve de base para o extractor.
+O arquivo `data/ibge_pam_raw_dataset.csv` contém a tabela SIDRA 5457, que unifica lavouras temporárias e permanentes em um único export wide-format (anos 2000–2024, 6 culturas, 8 variáveis com marcador `Variável -`). Não é necessário harmonizar fontes distintas.
 
 ---
 
@@ -44,7 +44,7 @@ A ETL deve harmonizar *área plantada* (1612) com *área destinada à colheita* 
 
 ```mermaid
 flowchart TD
-    IBGE["IBGE SIDRA\n1612 + 1613"]
+    IBGE["IBGE SIDRA 5457\nibge_pam_raw_dataset.csv"]
     ETL["ETL"]
     PG[("PostgreSQL + pgvector")]
     FEAT["Features"]
@@ -82,9 +82,10 @@ flowchart TD
 
 ```
 aquele-trem/
-├── poc/              # PoCs de referência (não evoluir)
-├── data/raw/         # CSVs brutos IBGE (imutáveis)
-├── data/processed/   # Parquet normalizado
+├── poc/                         # PoCs de referência (não evoluir)
+├── data/
+│   ├── ibge_pam_raw_dataset.csv # CSV bruto IBGE SIDRA 5457 (imutável)
+│   └── processed/               # Parquet normalizado
 ├── etl/
 ├── db/
 ├── ml/clustering/
@@ -126,8 +127,8 @@ flowchart LR
 
 ### CP1 — ETL `[ ]`
 
-- [ ] Extractor SIDRA 1612 + 1613 (base: [`split_table.py`](poc/ibge/pam/split_table.py))
-- [ ] Filtro MG; harmonização de variáveis; tratamento de `-`, `..`, `...`
+- [ ] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo
+- [ ] Filtro MG; seleção de 4 variáveis relevantes; tratamento de sentinelas `-`, `..`, `...`
 - [ ] Saída Parquet em `data/processed/`; relatório de qualidade
 
 **DoD:** dataset 2001–2024, 4 culturas, MG; testes nas transformações.
