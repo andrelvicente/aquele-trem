@@ -20,8 +20,9 @@ repos:
     hooks:
       - id: mypy
         name: mypy
-        entry: .venv/bin/mypy
-        language: system
+        entry: mypy
+        language: python
+        additional_dependencies: [mypy>=1.13]
         types: [python]
         require_serial: true
         pass_filenames: false

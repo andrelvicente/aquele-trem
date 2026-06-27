@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 
-import numpy as np
 import pandas as pd
 
 from etl.constants import LOCATION_COL, SENTINEL_MAP
@@ -18,7 +17,7 @@ def _clean_cell(value: object) -> float:
     if text in SENTINEL_MAP:
         mapped = SENTINEL_MAP[text]
         if mapped is None:
-            return np.nan
+            return float("nan")
         return float(mapped)
     if "," in text:
         text = text.replace(".", "").replace(",", ".")

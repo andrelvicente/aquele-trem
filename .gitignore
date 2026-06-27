@@ -9,6 +9,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Build artifacts
+*.egg-info/
+
 # Virtual environments
 .env/
 .venv/
