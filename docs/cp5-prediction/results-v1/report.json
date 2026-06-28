@@ -1,0 +1,160 @@
+{
+  "run_id": "a1256e26-25bc-4801-9b53-bb060f8c83d8",
+  "estado": "MG",
+  "generated_at": "2026-06-28T18:58:44.185464+00:00",
+  "target_variable": "quantidade_produzida",
+  "train_cutoff_year": 2019,
+  "test_start_year": 2020,
+  "models": [
+    "linear_regression",
+    "xgboost",
+    "persistence"
+  ],
+  "rows_persisted": 76374,
+  "culturas": {
+    "cafe": {
+      "cultura_id": 2,
+      "cultura_slug": "cafe",
+      "train_rows": 12650,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 491.5192145374555,
+          "rmse": 1835.0769991881098,
+          "r2": 0.8695787490140995
+        },
+        "xgboost": {
+          "mae": 491.8699348238653,
+          "rmse": 2130.603796832513,
+          "r2": 0.8241893533953184
+        },
+        "persistence": {
+          "mae": 562.8701390525572,
+          "rmse": 2319.649210356842,
+          "r2": 0.7916063866175609
+        }
+      },
+      "best_model": "linear_regression"
+    },
+    "cafe_arabica": {
+      "cultura_id": 3,
+      "cultura_slug": "cafe_arabica",
+      "train_rows": 2526,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 622.4698376141534,
+          "rmse": 1827.7016127208835,
+          "r2": 0.8701889924639667
+        },
+        "xgboost": {
+          "mae": 509.8367873617649,
+          "rmse": 2013.8731580961883,
+          "r2": 0.8423967541622022
+        },
+        "persistence": {
+          "mae": 557.1110063634221,
+          "rmse": 2317.21597526668,
+          "r2": 0.7913425197625747
+        }
+      },
+      "best_model": "linear_regression"
+    },
+    "cafe_canephora": {
+      "cultura_id": 4,
+      "cultura_slug": "cafe_canephora",
+      "train_rows": 2526,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 9.753309704379685,
+          "rmse": 89.82288896486448,
+          "r2": 0.8993934315146449
+        },
+        "xgboost": {
+          "mae": 10.483568055161888,
+          "rmse": 142.72459797126916,
+          "r2": 0.7459905028817531
+        },
+        "persistence": {
+          "mae": 6.900306386990337,
+          "rmse": 83.42022683161578,
+          "r2": 0.9132249183833215
+        }
+      },
+      "best_model": "persistence"
+    },
+    "cana_de_acucar": {
+      "cultura_id": 5,
+      "cultura_slug": "cana_de_acucar",
+      "train_rows": 12650,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 15230.957799011321,
+          "rmse": 67449.14267177113,
+          "r2": 0.9817574235536082
+        },
+        "xgboost": {
+          "mae": 21884.308661323095,
+          "rmse": 200251.99462252774,
+          "r2": 0.8391996430890049
+        },
+        "persistence": {
+          "mae": 10357.7277869432,
+          "rmse": 68847.79121633901,
+          "r2": 0.9809930106824944
+        }
+      },
+      "best_model": "linear_regression"
+    },
+    "milho": {
+      "cultura_id": 6,
+      "cultura_slug": "milho",
+      "train_rows": 12650,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 2336.1729838773917,
+          "rmse": 10208.473011359976,
+          "r2": 0.8714124443619606
+        },
+        "xgboost": {
+          "mae": 2623.9828139985475,
+          "rmse": 12063.33806352136,
+          "r2": 0.820438854121115
+        },
+        "persistence": {
+          "mae": 2194.5795427763373,
+          "rmse": 11131.529957392055,
+          "r2": 0.8471071804511834
+        }
+      },
+      "best_model": "linear_regression"
+    },
+    "soja": {
+      "cultura_id": 7,
+      "cultura_slug": "soja",
+      "train_rows": 12650,
+      "test_rows": 4243,
+      "models": {
+        "linear_regression": {
+          "mae": 1570.5613994254018,
+          "rmse": 6125.770431815428,
+          "r2": 0.9756647082486267
+        },
+        "xgboost": {
+          "mae": 2197.032952434523,
+          "rmse": 15879.708846034542,
+          "r2": 0.8364689619321866
+        },
+        "persistence": {
+          "mae": 1241.6594390761254,
+          "rmse": 6597.5719771828135,
+          "r2": 0.9717717862955336
+        }
+      },
+      "best_model": "linear_regression"
+    }
+  }
+}

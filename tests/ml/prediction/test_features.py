@@ -1,0 +1,87 @@
+"""Unit tests for CP5 temporal feature engineering."""
+
+from __future__ import annotations
+
+import pandas as pd
+import pytest
+
+from ml.prediction.constants import TARGET_VARIABLE
+from ml.prediction.features import build_prediction_features
+
+
+def _make_series(
+    anos: list[int],
+    producao: list[float | None],
+    *,
+    municipio_id: int = 1,
+    cultura_id: int = 1,
+) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "municipio_id": [municipio_id] * len(anos),
+            "cultura_id": [cultura_id] * len(anos),
+            "ano": anos,
+            TARGET_VARIABLE: producao,
+        }
+    )
+
+
+def test_lag_values_match_previous_year_production() -> None:
+    """lag_1 at year T must equal production at T-1."""
+    raw = _make_series(
+        list(range(2000, 2010)),
+        [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0],
+    )
+    features = build_prediction_features(raw)
+
+    row_2006 = features.loc[features["ano"] == 2006].iloc[0]
+    assert row_2006["lag_1"] == pytest.approx(60.0)
+    assert row_2006["lag_2"] == pytest.approx(50.0)
+    assert row_2006["lag_3"] == pytest.approx(40.0)
+
+
+def test_no_future_leak_in_features() -> None:
+    """Features at year T must not use production from year T or later."""
+    raw = _make_series(
+        list(range(2000, 2010)),
+        [float(i * 10) for i in range(10)],
+    )
+    features = build_prediction_features(raw)
+
+    for _, row in features.iterrows():
+        ano = int(row["ano"])
+        history = raw.loc[raw["ano"] < ano, TARGET_VARIABLE]
+        assert row["lag_1"] == pytest.approx(float(history.iloc[-1]))
+        assert row["lag_2"] == pytest.approx(float(history.iloc[-2]))
+        assert row["lag_3"] == pytest.approx(float(history.iloc[-3]))
+
+
+def test_rolling_mean_3_uses_prior_three_years() -> None:
+    """rolling_mean_3 at T is the mean of production at T-1, T-2, T-3."""
+    raw = _make_series(
+        list(range(2000, 2007)),
+        [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0],
+    )
+    features = build_prediction_features(raw)
+
+    row_2005 = features.loc[features["ano"] == 2005].iloc[0]
+    assert row_2005["rolling_mean_3"] == pytest.approx((50.0 + 40.0 + 30.0) / 3)
+
+
+def test_drops_rows_with_insufficient_history() -> None:
+    """First years without full lag/rolling history are excluded."""
+    raw = _make_series(
+        list(range(2000, 2006)),
+        [10.0, 20.0, 30.0, 40.0, 50.0, 60.0],
+    )
+    features = build_prediction_features(raw)
+
+    assert features["ano"].min() == 2005
+    assert len(features) == 1
+
+
+def test_missing_required_columns_raises() -> None:
+    """build_prediction_features requires municipio_id, cultura_id, ano and target."""
+    raw = pd.DataFrame({"ano": [2000], "quantidade_produzida": [1.0]})
+    with pytest.raises(ValueError, match="Missing required columns"):
+        build_prediction_features(raw)

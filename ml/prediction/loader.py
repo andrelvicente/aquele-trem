@@ -1,0 +1,245 @@
+"""Load production series, run prediction, and persist results."""
+
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from db.constants import LOADER_CHUNK_SIZE
+from db.models import Cultura, Municipio, Predicao, ProducaoAgricola
+from ml.prediction.constants import (
+    OUTPUT_DIR,
+    TARGET_ESTADO,
+    TARGET_VARIABLE,
+    TEST_START_YEAR,
+    TRAIN_CUTOFF_YEAR,
+)
+from ml.prediction.features import build_prediction_features
+from ml.prediction.metrics import compute_metrics
+from ml.prediction.model import FitResult, fit_linear, fit_persistence, fit_xgboost
+from ml.prediction.report import build_cultura_section, build_report_json
+
+logger = logging.getLogger(__name__)
+
+_PRODUCAO_COLUMNS = (
+    "municipio_id",
+    "cultura_id",
+    "ano",
+    "quantidade_produzida",
+)
+
+_FITTERS = (
+    ("linear_regression", fit_linear),
+    ("xgboost", fit_xgboost),
+    ("persistence", fit_persistence),
+)
+
+
+def _chunked(records: list[dict[str, object]], size: int) -> list[list[dict[str, object]]]:
+    return [records[index : index + size] for index in range(0, len(records), size)]
+
+
+def read_producao_series(
+    session: Session,
+    *,
+    estado: str = TARGET_ESTADO,
+) -> pd.DataFrame:
+    """Read production time series for municipalities in the target state."""
+    rows = session.execute(
+        select(
+            ProducaoAgricola.municipio_id,
+            ProducaoAgricola.cultura_id,
+            ProducaoAgricola.ano,
+            ProducaoAgricola.quantidade_produzida,
+            Cultura.slug.label("cultura_slug"),
+            Cultura.nome_display.label("cultura_nome"),
+        )
+        .join(Municipio, ProducaoAgricola.municipio_id == Municipio.id)
+        .join(Cultura, ProducaoAgricola.cultura_id == Cultura.id)
+        .where(Municipio.estado == estado)
+        .order_by(
+            ProducaoAgricola.cultura_id,
+            ProducaoAgricola.municipio_id,
+            ProducaoAgricola.ano,
+        )
+    ).all()
+    frame = pd.DataFrame(
+        rows,
+        columns=[*_PRODUCAO_COLUMNS, "cultura_slug", "cultura_nome"],
+    )
+    frame["quantidade_produzida"] = pd.to_numeric(frame["quantidade_produzida"], errors="coerce")
+    return frame
+
+
+def split_train_test(feat_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split feature rows by temporal boundaries (no shuffle)."""
+    train = feat_df[feat_df["ano"] <= TRAIN_CUTOFF_YEAR].copy()
+    test = feat_df[feat_df["ano"] >= TEST_START_YEAR].copy()
+    return train, test
+
+
+def build_predicao_records(
+    result: FitResult,
+    *,
+    run_id: uuid.UUID,
+    variavel: str = TARGET_VARIABLE,
+) -> list[dict[str, object]]:
+    """Convert FitResult test predictions into predicoes table rows."""
+    records: list[dict[str, object]] = []
+    for municipio_id, ano, valor_real, valor_previsto in zip(
+        result.municipio_ids,
+        result.anos,
+        result.y_true,
+        result.y_pred,
+        strict=True,
+    ):
+        records.append(
+            {
+                "municipio_id": int(municipio_id),
+                "cultura_id": int(result.cultura_id),
+                "ano": int(ano),
+                "modelo": result.modelo,
+                "variavel": variavel,
+                "valor_real": float(valor_real),
+                "valor_previsto": float(valor_previsto),
+                "run_id": run_id,
+            }
+        )
+    return records
+
+
+def upsert_predicoes(
+    session: Session,
+    records: list[dict[str, object]],
+    chunk_size: int = LOADER_CHUNK_SIZE,
+) -> int:
+    """Upsert prediction rows idempotently. Returns number of rows attempted."""
+    attempted = 0
+    for chunk in _chunked(records, chunk_size):
+        stmt = insert(Predicao).values(chunk)
+        stmt = stmt.on_conflict_do_update(
+            constraint="uq_predicoes_natural_key",
+            set_={
+                "valor_real": stmt.excluded.valor_real,
+                "valor_previsto": stmt.excluded.valor_previsto,
+            },
+        )
+        session.execute(stmt)
+        attempted += len(chunk)
+
+    session.flush()
+    return attempted
+
+
+def _write_report(report: dict[str, Any], output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = output_dir / "report.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    return report_path
+
+
+def _predict_cultura(
+    producao_df: pd.DataFrame,
+    cultura_id: int,
+    cultura_slug: str,
+    run_id: uuid.UUID,
+) -> tuple[list[dict[str, object]], dict[str, Any]]:
+    """Run all models for one crop and return DB records plus report section."""
+    crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
+    if crop_df.empty:
+        return [], build_cultura_section(
+            cultura_id=cultura_id,
+            cultura_slug=cultura_slug,
+            train_rows=0,
+            test_rows=0,
+            models_metrics={},
+            skipped=True,
+            reason="no production rows",
+        )
+
+    feat_df = build_prediction_features(crop_df)
+    train, test = split_train_test(feat_df)
+
+    if train.empty or test.empty:
+        return [], build_cultura_section(
+            cultura_id=cultura_id,
+            cultura_slug=cultura_slug,
+            train_rows=len(train),
+            test_rows=len(test),
+            models_metrics={},
+            skipped=True,
+            reason="insufficient train or test rows after feature engineering",
+        )
+
+    all_records: list[dict[str, object]] = []
+    models_metrics: dict[str, dict[str, float]] = {}
+
+    for _model_name, fit_fn in _FITTERS:
+        result = fit_fn(train, test, cultura_id=int(cultura_id))
+        models_metrics[result.modelo] = compute_metrics(result.y_true, result.y_pred)
+        all_records.extend(build_predicao_records(result, run_id=run_id))
+
+    section = build_cultura_section(
+        cultura_id=int(cultura_id),
+        cultura_slug=cultura_slug,
+        train_rows=len(train),
+        test_rows=len(test),
+        models_metrics=models_metrics,
+    )
+    return all_records, section
+
+
+def run_prediction(
+    session: Session,
+    *,
+    output_dir: Path = OUTPUT_DIR,
+    estado: str = TARGET_ESTADO,
+) -> dict[str, Any]:
+    """Run prediction for every crop in the target state and persist to predicoes."""
+    producao_df = read_producao_series(session, estado=estado)
+    if producao_df.empty:
+        msg = f"No production data found for estado={estado} — run db.loaders first"
+        raise ValueError(msg)
+
+    run_id = uuid.uuid4()
+    all_records: list[dict[str, object]] = []
+    culturas_report: dict[str, Any] = {}
+
+    for cultura_id in sorted(producao_df["cultura_id"].unique()):
+        slug_row = producao_df.loc[producao_df["cultura_id"] == cultura_id, "cultura_slug"]
+        cultura_slug = str(slug_row.iloc[0])
+        logger.info("Predicting cultura=%s (id=%d)", cultura_slug, cultura_id)
+
+        records, section = _predict_cultura(
+            producao_df,
+            int(cultura_id),
+            cultura_slug,
+            run_id,
+        )
+        all_records.extend(records)
+        culturas_report[cultura_slug] = section
+
+    if all_records:
+        upserted = upsert_predicoes(session, all_records)
+        logger.info("Persisted %d prediction rows (run_id=%s)", upserted, run_id)
+    else:
+        upserted = 0
+        logger.warning("No prediction rows to persist")
+
+    report = build_report_json(
+        run_id=run_id,
+        estado=estado,
+        rows_persisted=upserted,
+        culturas_report=culturas_report,
+    )
+    report_path = _write_report(report, output_dir)
+    report["report_path"] = str(report_path)
+    return report
