@@ -14,7 +14,7 @@ from ml.prediction.constants import (
 )
 
 
-def _select_best_model(models_metrics: dict[str, dict[str, float]]) -> str | None:
+def _select_best_model(models_metrics: dict[str, dict[str, Any]]) -> str | None:
     """Return model with lowest RMSE among those with finite metrics."""
     candidates: list[tuple[str, float]] = []
     for model_name, metrics in models_metrics.items():
@@ -32,9 +32,11 @@ def build_report_json(
     estado: str,
     rows_persisted: int,
     culturas_report: dict[str, Any],
+    diagnostics: dict[str, Any] | None = None,
+    multistep: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the top-level report dict for a prediction run."""
-    return {
+    report: dict[str, Any] = {
         "run_id": str(run_id),
         "estado": estado,
         "generated_at": datetime.now(tz=UTC).isoformat(),
@@ -45,6 +47,26 @@ def build_report_json(
         "rows_persisted": rows_persisted,
         "culturas": culturas_report,
     }
+    if diagnostics is not None:
+        report["diagnostics"] = diagnostics
+    if multistep is not None:
+        report["multistep_forecast"] = multistep
+    return report
+
+
+def build_model_metrics(
+    *,
+    metrics: dict[str, float],
+    feature_importances: dict[str, float] | None = None,
+    hyperparams: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build one model entry with metrics and optional diagnostics."""
+    entry: dict[str, Any] = dict(metrics)
+    if feature_importances is not None:
+        entry["feature_importances"] = feature_importances
+    if hyperparams is not None:
+        entry["hyperparams"] = hyperparams
+    return entry
 
 
 def build_cultura_section(
@@ -53,7 +75,7 @@ def build_cultura_section(
     cultura_slug: str,
     train_rows: int,
     test_rows: int,
-    models_metrics: dict[str, dict[str, float]],
+    models_metrics: dict[str, dict[str, Any]],
     skipped: bool = False,
     reason: str | None = None,
 ) -> dict[str, Any]:

@@ -10,7 +10,7 @@ import pandas as pd
 from ml.prediction.constants import TARGET_VARIABLE, TEST_START_YEAR, TRAIN_CUTOFF_YEAR
 from ml.prediction.features import build_prediction_features
 from ml.prediction.loader import split_train_test
-from ml.prediction.model import fit_linear, fit_persistence, fit_xgboost
+from ml.prediction.model import fit_linear, fit_persistence, fit_ridge, fit_xgboost
 
 
 def _make_panel(
@@ -51,7 +51,7 @@ def test_predictions_are_finite() -> None:
     feat_df = build_prediction_features(raw)
     train, test = split_train_test(feat_df)
 
-    for fit_fn in (fit_linear, fit_xgboost, fit_persistence):
+    for fit_fn in (fit_linear, fit_xgboost, fit_ridge, fit_persistence):
         result = fit_fn(train, test, cultura_id=1)
         assert len(result.y_pred) > 0
         assert np.all(np.isfinite(result.y_pred))

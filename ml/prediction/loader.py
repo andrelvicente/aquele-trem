@@ -22,10 +22,18 @@ from ml.prediction.constants import (
     TEST_START_YEAR,
     TRAIN_CUTOFF_YEAR,
 )
+from ml.prediction.diagnostics import run_diagnostics
 from ml.prediction.features import build_prediction_features
 from ml.prediction.metrics import compute_metrics
-from ml.prediction.model import FitResult, fit_linear, fit_persistence, fit_xgboost
-from ml.prediction.report import build_cultura_section, build_report_json
+from ml.prediction.model import (
+    FitResult,
+    fit_linear,
+    fit_persistence,
+    fit_ridge,
+    fit_xgboost,
+)
+from ml.prediction.multistep import run_multistep_simulation
+from ml.prediction.report import build_cultura_section, build_model_metrics, build_report_json
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +47,7 @@ _PRODUCAO_COLUMNS = (
 _FITTERS = (
     ("linear_regression", fit_linear),
     ("xgboost", fit_xgboost),
+    ("ridge", fit_ridge),
     ("persistence", fit_persistence),
 )
 
@@ -180,11 +189,20 @@ def _predict_cultura(
         )
 
     all_records: list[dict[str, object]] = []
-    models_metrics: dict[str, dict[str, float]] = {}
+    models_metrics: dict[str, dict[str, Any]] = {}
 
     for _model_name, fit_fn in _FITTERS:
         result = fit_fn(train, test, cultura_id=int(cultura_id))
-        models_metrics[result.modelo] = compute_metrics(result.y_true, result.y_pred)
+        metrics = compute_metrics(
+            result.y_true,
+            result.y_pred,
+            municipio_ids=result.municipio_ids,
+        )
+        models_metrics[result.modelo] = build_model_metrics(
+            metrics=metrics,
+            feature_importances=result.feature_importances,
+            hyperparams=result.hyperparams,
+        )
         all_records.extend(build_predicao_records(result, run_id=run_id))
 
     section = build_cultura_section(
@@ -213,6 +231,9 @@ def run_prediction(
     all_records: list[dict[str, object]] = []
     culturas_report: dict[str, Any] = {}
 
+    diagnostics = run_diagnostics(producao_df)
+    multistep = run_multistep_simulation(producao_df)
+
     for cultura_id in sorted(producao_df["cultura_id"].unique()):
         slug_row = producao_df.loc[producao_df["cultura_id"] == cultura_id, "cultura_slug"]
         cultura_slug = str(slug_row.iloc[0])
@@ -239,6 +260,8 @@ def run_prediction(
         estado=estado,
         rows_persisted=upserted,
         culturas_report=culturas_report,
+        diagnostics=diagnostics,
+        multistep=multistep,
     )
     report_path = _write_report(report, output_dir)
     report["report_path"] = str(report_path)

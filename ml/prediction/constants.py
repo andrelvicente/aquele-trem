@@ -21,9 +21,26 @@ TEST_START_YEAR: Final[int] = 2020
 # Model identifiers persisted in predicoes.modelo.
 MODEL_LINEAR: Final[str] = "linear_regression"
 MODEL_XGBOOST: Final[str] = "xgboost"
+MODEL_RIDGE: Final[str] = "ridge"
 MODEL_PERSISTENCE: Final[str] = "persistence"
 
-MODELS: Final[tuple[str, ...]] = (MODEL_LINEAR, MODEL_XGBOOST, MODEL_PERSISTENCE)
+MODELS: Final[tuple[str, ...]] = (
+    MODEL_LINEAR,
+    MODEL_XGBOOST,
+    MODEL_RIDGE,
+    MODEL_PERSISTENCE,
+)
+
+# XGBoost hyperparameter search (internal validation split, no test leakage).
+XGBOOST_VAL_CUTOFF_YEAR: Final[int] = 2017
+XGBOOST_MAX_DEPTH_GRID: Final[tuple[int, ...]] = (2, 3, 4)
+XGBOOST_EARLY_STOPPING_ROUNDS: Final[int] = 10
+XGBOOST_N_ESTIMATORS: Final[int] = 100
+XGBOOST_LEARNING_RATE: Final[float] = 0.1
+
+# Ridge regularization grid (RidgeCV with TimeSeriesSplit).
+RIDGE_ALPHAS: Final[tuple[float, ...]] = (0.1, 1.0, 10.0, 100.0)
+RIDGE_CV_SPLITS: Final[int] = 3
 
 # Feature columns fed to supervised models (persistence uses lag_1 only).
 LAG_FEATURE_COLUMNS: Final[tuple[str, ...]] = tuple(f"lag_{lag}" for lag in LAGS)
