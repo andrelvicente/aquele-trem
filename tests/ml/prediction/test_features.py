@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -110,6 +111,26 @@ def test_drops_rows_with_insufficient_history() -> None:
 
     assert features["ano"].min() == 2005
     assert len(features) == 1
+
+
+def test_pam_forward_fill_recover_gap() -> None:
+    """Forward-fill should recover rows when PAM is null but prior years exist."""
+    raw = pd.DataFrame(
+        {
+            "municipio_id": [1] * 8,
+            "cultura_id": [1] * 8,
+            "ano": list(range(2000, 2008)),
+            TARGET_VARIABLE: [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0],
+            "area_plantada": [100.0, np.nan, np.nan, 120.0, 130.0, 130.0, 140.0, 150.0],
+            "area_colhida": [90.0] * 8,
+            "rendimento_medio": [2.0] * 8,
+        }
+    )
+    features = build_prediction_features(raw)
+    # Year 2006: lag_1 is 2005 where area_plantada was 130 (after ffill from 120 at 2003)
+    row_2006 = features.loc[features["ano"] == 2006]
+    assert not row_2006.empty
+    assert row_2006.iloc[0]["area_plantada_lag_1"] == pytest.approx(130.0)
 
 
 def test_missing_required_columns_raises() -> None:

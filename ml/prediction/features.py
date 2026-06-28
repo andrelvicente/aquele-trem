@@ -43,6 +43,10 @@ def build_prediction_features(df: pd.DataFrame) -> pd.DataFrame:
 
     grouped = frame.groupby(["municipio_id", "cultura_id"], sort=False)
 
+    # Forward-fill PAM columns within each series (past values only; ADR 005).
+    for column in PAM_SOURCE_COLUMNS:
+        frame[column] = grouped[column].transform(lambda series: series.ffill())
+
     production_grouped = grouped[TARGET_VARIABLE]
     for lag in LAGS:
         frame[f"lag_{lag}"] = production_grouped.shift(lag)

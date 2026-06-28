@@ -53,10 +53,14 @@ Archive previous runs to `docs/cp4-clustering/results-v{N}/` before re-executing
 
 | Model | Use |
 |-------|-----|
-| Linear Regression | Baseline |
-| XGBoost | Primary |
+| Linear Regression | Baseline pooled |
+| Ridge | Regularized baseline |
+| XGBoost | Primary (tuned max_depth 2–5) |
+| Persistence | Naive baseline ŷ = y(t−1) |
+| linear_within | Exploratory (≈ OLS with mun_baseline) |
 
-Features: lags, moving averages. Metrics: MAE, RMSE, R². Persist to `predicoes` table.
+Features (v4): lags, rolling means, `ano`, `delta_pct`, PAM lags (ffill), `mun_baseline`.  
+Metrics: MAE, RMSE, R², R² within, MAE relative. Persist to `predicoes`; plots in `data/processed/prediction/plots/`.
 
 ## Feature Engineering (CP3)
 

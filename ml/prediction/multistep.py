@@ -16,9 +16,9 @@ from ml.prediction.constants import (
     TRAIN_CUTOFF_YEAR,
 )
 from ml.prediction.features import build_prediction_features
-from ml.prediction.splitting import inject_mun_baseline
 from ml.prediction.metrics import rmse
 from ml.prediction.model import FitResult, fit_linear
+from ml.prediction.splitting import inject_mun_baseline
 
 logger = logging.getLogger(__name__)
 

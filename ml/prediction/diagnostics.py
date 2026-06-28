@@ -107,6 +107,18 @@ def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str,
 def run_diagnostics(producao_df: pd.DataFrame) -> dict[str, Any]:
     """Run full CP5 diagnostics on production data."""
     coffee = diagnose_coffee_train_test_inversion(producao_df)
+    coverage_by_cultura: dict[str, Any] = {}
+
+    for cultura_id in sorted(producao_df["cultura_id"].unique()):
+        slug_row = producao_df.loc[producao_df["cultura_id"] == cultura_id, "cultura_slug"]
+        cultura_slug = str(slug_row.iloc[0])
+        coverage_by_cultura[cultura_slug] = diagnose_cultura_coverage(
+            producao_df,
+            int(cultura_id),
+            cultura_slug,
+        )
+
     return {
         "coffee_train_test_inversion": coffee,
+        "coverage_by_cultura": coverage_by_cultura,
     }

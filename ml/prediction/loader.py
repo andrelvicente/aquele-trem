@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import pandas as pd
 from sqlalchemy import select
@@ -35,6 +36,7 @@ from ml.prediction.model import (
 from ml.prediction.multistep import run_multistep_simulation
 from ml.prediction.report import build_cultura_section, build_model_metrics, build_report_json
 from ml.prediction.splitting import inject_mun_baseline, split_train_test
+from ml.prediction.visualize import save_cultura_plots
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +159,7 @@ def _predict_cultura(
     cultura_id: int,
     cultura_slug: str,
     run_id: uuid.UUID,
-) -> tuple[list[dict[str, object]], dict[str, Any]]:
+) -> tuple[list[dict[str, object]], dict[str, Any], dict[str, FitResult]]:
     """Run all models for one crop and return DB records plus report section."""
     crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
     if crop_df.empty:
@@ -169,7 +171,7 @@ def _predict_cultura(
             models_metrics={},
             skipped=True,
             reason="no production rows",
-        )
+        ), {}
 
     feat_df = build_prediction_features(crop_df)
     train, test = split_train_test(feat_df)
@@ -184,7 +186,7 @@ def _predict_cultura(
             models_metrics={},
             skipped=True,
             reason="insufficient train or test rows after feature engineering",
-        )
+        ), {}
 
     fitters: tuple[tuple[str, Callable[..., FitResult]], ...] = (
         ("linear_regression", fit_linear),
@@ -196,12 +198,14 @@ def _predict_cultura(
 
     all_records: list[dict[str, object]] = []
     models_metrics: dict[str, dict[str, Any]] = {}
+    fit_results: dict[str, FitResult] = {}
 
     for model_name, fit_fn in fitters:
         if model_name == "linear_within":
             result = fit_fn(train, test, cultura_id=int(cultura_id), mun_means=mun_means)
         else:
             result = fit_fn(train, test, cultura_id=int(cultura_id))
+        fit_results[result.modelo] = result
         metrics = compute_metrics(
             result.y_true,
             result.y_pred,
@@ -221,7 +225,7 @@ def _predict_cultura(
         test_rows=len(test),
         models_metrics=models_metrics,
     )
-    return all_records, section
+    return all_records, section, fit_results
 
 
 def run_prediction(
@@ -239,6 +243,8 @@ def run_prediction(
     run_id = uuid.uuid4()
     all_records: list[dict[str, object]] = []
     culturas_report: dict[str, Any] = {}
+    plot_paths: list[str] = []
+    plots_dir = output_dir / "plots"
 
     diagnostics = run_diagnostics(producao_df)
     multistep = run_multistep_simulation(producao_df)
@@ -248,7 +254,7 @@ def run_prediction(
         cultura_slug = str(slug_row.iloc[0])
         logger.info("Predicting cultura=%s (id=%d)", cultura_slug, cultura_id)
 
-        records, section = _predict_cultura(
+        records, section, fit_results = _predict_cultura(
             producao_df,
             int(cultura_id),
             cultura_slug,
@@ -256,6 +262,16 @@ def run_prediction(
         )
         all_records.extend(records)
         culturas_report[cultura_slug] = section
+
+        best_model = section.get("best_model")
+        if best_model and best_model in fit_results:
+            plot_paths.extend(
+                save_cultura_plots(
+                    fit_results[best_model],
+                    cultura_slug=cultura_slug,
+                    output_dir=plots_dir,
+                )
+            )
 
     if all_records:
         upserted = upsert_predicoes(session, all_records)
@@ -272,6 +288,8 @@ def run_prediction(
         diagnostics=diagnostics,
         multistep=multistep,
     )
+    if plot_paths:
+        report["plots"] = plot_paths
     report_path = _write_report(report, output_dir)
     report["report_path"] = str(report_path)
     return report

@@ -9,7 +9,6 @@ import pandas as pd
 
 from ml.prediction.constants import TARGET_VARIABLE, TEST_START_YEAR, TRAIN_CUTOFF_YEAR
 from ml.prediction.features import build_prediction_features
-from ml.prediction.splitting import inject_mun_baseline, split_train_test
 from ml.prediction.model import (
     fit_linear,
     fit_linear_within,
@@ -17,6 +16,7 @@ from ml.prediction.model import (
     fit_ridge,
     fit_xgboost,
 )
+from ml.prediction.splitting import inject_mun_baseline, split_train_test
 
 
 def _make_panel(

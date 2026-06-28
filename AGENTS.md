@@ -69,7 +69,7 @@ aquele-trem/
 | CP2 | Database | done |
 | CP3 | Feature Engineering | done |
 | CP4 | Clustering | done |
-| CP5 | Prediction | pending |
+| CP5 | Prediction | done |
 | CP6 | RAG | pending |
 | CP8 | Streamlit UI | pending |
 | CP9 | Integration | pending |

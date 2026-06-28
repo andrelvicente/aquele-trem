@@ -17,7 +17,7 @@ Documentação exploratória e evidências para o TCC. Todo experimento, decisã
 |----|--------|--------------|
 | CP0–CP3 | Concluídos | Ver `README.md` na raiz |
 | CP4 | Concluído (v1 arquivado; v2 após melhorias) | [cp4-clustering/](cp4-clustering/) |
-| CP5 | Em andamento (v3) | [cp5-prediction/](cp5-prediction/) — v1/v2 arquivados |
+| CP5 | Concluído (v4) | [cp5-prediction/](cp5-prediction/) — v1–v3 arquivados |
 | CP6–CP9 | Pendente | Criar `docs/cp{N}-*/` ao iniciar cada fase |
 
 ## Princípio de preservação

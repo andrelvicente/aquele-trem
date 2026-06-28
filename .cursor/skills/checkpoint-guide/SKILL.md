@@ -108,12 +108,14 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** Forecast production with regression models.
 
 **Tasks:**
-- [ ] Linear Regression + XGBoost in `ml/prediction/`
-- [ ] Temporal features: lags, moving averages
-- [ ] Train ≤2019, test 2020–2024
-- [ ] Metrics: MAE, RMSE, R²; persist to `predicoes`
+- [x] Linear Regression, XGBoost, Ridge, linear_within, persistence in `ml/prediction/`
+- [x] Temporal + PAM exogenous features (12); forward-fill PAM (v4)
+- [x] Train ≤2019, test 2020–2024
+- [x] Metrics: MAE, RMSE, R², R² within, MAE relative; persist to `predicoes`
+- [x] Coverage diagnostics, multi-step simulation, Plotly HTML plots
+- [x] Documentation: ADRs 002–005, analysis v1–v4, analysis-final.md
 
-**DoD:** Predictions persisted; model comparison per crop.
+**DoD:** Predictions persisted; model comparison per crop; archived in `docs/cp5-prediction/results-v4/`. ✅
 
 **Reference:** `ml/constants.py` for `RANDOM_STATE`
 

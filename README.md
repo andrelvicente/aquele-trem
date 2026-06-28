@@ -224,13 +224,22 @@ Pré-requisito: `features_ml` populada (`python -m ml.features`).
 
 ---
 
-### CP5 — Predição `[ ]`
+### CP5 — Predição `[x]`
 
-- [ ] Regressão Linear + XGBoost; features temporais (lags, médias móveis)
-- [ ] Validação temporal (treino ≤2019, teste 2020–2024)
-- [ ] Métricas: MAE, RMSE, R²; persistência em `predicoes`
+- [x] Regressão Linear, XGBoost, Ridge, `linear_within`, baseline persistência
+- [x] Features temporais + exógenas PAM (12 features); ffill PAM (v4)
+- [x] Validação temporal (treino ≤2019, teste 2020–2024)
+- [x] Métricas: MAE, RMSE, R², R² within, MAE relativo; persistência em `predicoes`
+- [x] Diagnósticos de cobertura, simulação multi-step, plots HTML
+- [x] Documentação: ADRs 002–005, análises v1–v4, `analysis-final.md`
 
-**DoD:** previsões persistidas; comparativo de modelos por cultura.
+**DoD:** previsões persistidas; comparativo de modelos por cultura; resultados arquivados em `docs/cp5-prediction/results-v4/`. ✅
+
+```bash
+python -m ml.prediction   # pré-requisito: producao_agricola populada
+```
+
+Documentação: `docs/cp5-prediction/`
 
 ---
 
