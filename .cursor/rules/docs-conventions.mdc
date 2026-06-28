@@ -1,0 +1,60 @@
+---
+description: Documentation conventions for research artifacts, experiments, and TCC defense
+globs: "docs/**/*"
+alwaysApply: true
+---
+
+# Documentation Conventions
+
+## Mandatory documentation
+
+Every agent working on CP4+ must document:
+
+1. **Experiments** — metrics, hyperparameters, run_id, date
+2. **Design decisions** — ADR in `docs/decisions/NNN-title.md`
+3. **Critical findings** — limitations, failures, unexpected results
+4. **Version snapshots** — archive before re-running pipelines after code changes
+
+## Preservation rules
+
+- **Never overwrite** archived results in `docs/**/results-v*/`
+- Before re-executing ML pipelines, copy current outputs to `docs/cp{N}-{area}/results-v{N}/`
+- Include both `report.json` and `plots/*.html` when archiving clustering runs
+- JSONs under `docs/` are tracked by git (`!docs/**/*.json` in `.gitignore`)
+- Active pipeline outputs in `data/processed/clustering/` are **gitignored** — only `docs/**/results-v*/` is versioned
+
+## Directory layout per checkpoint
+
+```
+docs/cp{N}-{name}/
+├── README.md
+├── analysis-v{N}.md
+└── results-v{N}/
+    ├── report.json
+    └── plots/
+```
+
+## Analysis document structure
+
+Every `analysis-v{N}.md` must include:
+
+1. Executive summary
+2. Coverage table (municipalities used/dropped)
+3. Metrics table (all algorithms and crops)
+4. Findings (what worked, what failed)
+5. Limitations (for thesis defense)
+6. Links to archived artifacts
+
+## ADR format
+
+Use `docs/decisions/NNN-short-title.md` for formula changes, algorithm choices, threshold changes.
+
+## TCC transcription
+
+Write documentation so it can be copied into thesis chapters with minimal editing. Use Portuguese for user-facing analysis; code and paths stay in English.
+
+## Reference
+
+- Master index: `docs/index.md`
+- Conventions: `docs/conventions.md`
+- Skill: `.cursor/skills/research-docs/SKILL.md`

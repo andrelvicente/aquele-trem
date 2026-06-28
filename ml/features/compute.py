@@ -3,8 +3,8 @@
 Formulas (one row per municipio/cultura, aggregated over non-null years):
 
 - produtividade_media: mean(rendimento_medio)
-- cagr: (V_last / V_first) ** (1 / (year_last - year_first)) - 1
-  using first/last non-null, non-zero quantidade_produzida by year
+- cagr: exp(slope) - 1 from OLS log-linear fit over positive quantidade_produzida
+  log(V) ~ beta * (year - year_min) using all valid years
 - volatilidade: std(quantidade_produzida, ddof=1)
 - cv: std(quantidade_produzida, ddof=1) / mean(quantidade_produzida)
 - area_media: mean(area_plantada)
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+import numpy as np
 import pandas as pd
 
 FEATURE_COLUMNS: tuple[str, ...] = (
@@ -61,22 +62,21 @@ def compute_mean(series: pd.Series) -> float | None:
 
 
 def compute_cagr(values: pd.Series, years: pd.Series) -> float | None:
-    """Return CAGR from production series using first/last valid non-zero years."""
+    """Return annual growth rate from log-linear OLS over positive production years."""
     frame = pd.DataFrame({"value": values, "year": years}).dropna(subset=["value"])
-    frame = frame[frame["value"] != 0]
+    frame = frame[frame["value"] > 0]
     if len(frame) < 2:
         return None
 
     frame = frame.sort_values("year")
-    v_first = float(frame["value"].iloc[0])
-    v_last = float(frame["value"].iloc[-1])
-    year_first = int(frame["year"].iloc[0])
-    year_last = int(frame["year"].iloc[-1])
-    year_span = year_last - year_first
-    if v_first == 0 or year_span == 0:
+    years_arr = frame["year"].to_numpy(dtype=float)
+    log_values = np.log(frame["value"].to_numpy(dtype=float))
+    years_centered = years_arr - years_arr.min()
+    if years_centered.max() == 0:
         return None
 
-    return float((v_last / v_first) ** (1 / year_span) - 1)
+    slope = float(np.polyfit(years_centered, log_values, 1)[0])
+    return float(np.exp(slope) - 1)
 
 
 def compute_volatility(series: pd.Series) -> float | None:

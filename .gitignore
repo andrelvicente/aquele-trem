@@ -31,7 +31,6 @@ venv/
 # Data and outputs
 *.csv
 *.json
-!docs/**/*.json
 *.xlsx
 *.parquet
 *.h5
@@ -39,10 +38,17 @@ venv/
 *.db
 .DS_Store
 
+# Research documentation — track JSON reports archived under docs/
+!docs/
+!docs/**/
+!docs/**/*.json
+
 # Result folders
 data/*
 !data/processed/
 !data/processed/.gitkeep
+# Active ML outputs (gitignored); archives live under docs/**/results-v*/
+data/processed/clustering/
 output/
 results/
 power_output/

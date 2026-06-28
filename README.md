@@ -192,7 +192,7 @@ python -m db.loaders
 | Coluna | Fonte | Fórmula |
 |--------|-------|---------|
 | `produtividade_media` | `rendimento_medio` | média aritmética |
-| `cagr` | `quantidade_produzida` | `(V_último / V_primeiro)^(1 / Δanos) − 1` (primeiro/último não nulo e ≠ 0) |
+| `cagr` | `quantidade_produzida` | `exp(β) − 1` com β da regressão OLS log-linear sobre anos com produção > 0 (ver ADR em `docs/decisions/001-cagr-robust-log-ols.md`) |
 | `volatilidade` | `quantidade_produzida` | desvio-padrão amostral (ddof=1) |
 | `cv` | `quantidade_produzida` | `std / média` (ddof=1) |
 | `area_media` | `area_plantada` | média aritmética |
@@ -214,7 +214,7 @@ python -m ml.features
 
 **DoD:** clusters nomeados; relatório com métricas e visualização (PCA/t-SNE). ✅
 
-Escopo: municípios de **MG** (`municipios.estado == "MG"`), uma execução por cultura. Saídas em `data/processed/clustering/` (`report.json` + HTML por cultura/algoritmo).
+Escopo: municípios de **MG** (`municipios.estado == "MG"`), uma execução por cultura. Saídas em `data/processed/clustering/` (`report.json` + HTML por cultura/algoritmo). Documentação e análise crítica em `docs/cp4-clustering/`.
 
 ```bash
 python -m ml.clustering

@@ -35,10 +35,19 @@ test = df[df["ano"] >= 2020]
 
 | Algorithm | Selection |
 |-----------|-----------|
-| K-Means | K via elbow + Silhouette |
-| DBSCAN | Comparison baseline |
+| K-Means | K via Silhouette (k=2–10); inertia curve in report |
+| DBSCAN | Grid search on eps/min_samples; max noise 15% |
 
-Metrics: Silhouette Score, Davies-Bouldin Index. Run per crop. Persist to `clusters` table.
+Metrics: Silhouette, Davies-Bouldin, Calinski-Harabasz. Run per crop. Persist to `clusters` table.
+
+Report diagnostics (per cultura):
+
+- `pca_variance_explained` — variance ratio for PC1 and PC2
+- `multicollinearity_warning` — true when PC1 > 60%
+- `silhouette_plateau` — k values within 95% of max Silhouette
+- `coverage_warning` — true when >50% municipalities dropped for incomplete features
+
+Archive previous runs to `docs/cp4-clustering/results-v{N}/` before re-executing after code changes.
 
 ## Prediction (CP5)
 
@@ -51,4 +60,4 @@ Features: lags, moving averages. Metrics: MAE, RMSE, R². Persist to `predicoes`
 
 ## Feature Engineering (CP3)
 
-Per municipality/crop: mean productivity, CAGR, volatility, stability (CV), mean area, mean value. Store in `features_ml`.
+Per municipality/crop: mean productivity, CAGR (log-linear OLS), volatility, stability (CV), mean area, mean value. Store in `features_ml`.

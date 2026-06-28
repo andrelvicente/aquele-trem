@@ -87,8 +87,8 @@ def test_compute_features_for_group_all_null() -> None:
     assert all(features[column] is None for column in features)
 
 
-def test_compute_cagr_skips_zero_values() -> None:
-    """CAGR ignores zero production and uses first/last non-zero years."""
+def test_compute_cagr_ignores_non_positive_values() -> None:
+    """CAGR ignores non-positive production and fits OLS on remaining years."""
     years = pd.Series([2000, 2001, 2002])
     values = pd.Series([0.0, 100.0, 121.0])
 

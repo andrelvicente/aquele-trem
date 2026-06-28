@@ -8,7 +8,9 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+from sklearn.decomposition import PCA
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -19,14 +21,22 @@ from ml.clustering.constants import (
     ALGO_DBSCAN,
     ALGO_KMEANS,
     CLUSTERING_FEATURE_COLUMNS,
+    COVERAGE_WARNING_THRESHOLD,
     OUTPUT_DIR,
+    PCA_MULTICOLLINEARITY_PC1_THRESHOLD,
+    SILHOUETTE_PLATEAU_FACTOR,
     TARGET_ESTADO,
 )
-from ml.clustering.metrics import compute_davies_bouldin, compute_silhouette
+from ml.clustering.metrics import (
+    compute_calinski_harabasz,
+    compute_davies_bouldin,
+    compute_silhouette,
+)
 from ml.clustering.model import fit_dbscan, fit_kmeans
 from ml.clustering.naming import name_clusters
 from ml.clustering.preprocess import prepare_crop_matrix
 from ml.clustering.visualize import save_pca_plot, save_tsne_plot
+from ml.constants import RANDOM_STATE
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +127,31 @@ def _serialize_curves(curve: dict[int, float]) -> dict[str, float]:
     return {str(k): float(v) for k, v in curve.items()}
 
 
+def _compute_pca_variance_explained(feature_matrix: np.ndarray) -> list[float]:
+    """Return explained variance ratio for the first two principal components."""
+    if len(feature_matrix) < 2:
+        return [0.0, 0.0]
+    pca = PCA(n_components=2, random_state=RANDOM_STATE)
+    pca.fit(feature_matrix)
+    return [float(value) for value in pca.explained_variance_ratio_]
+
+
+def _silhouette_plateau(silhouette_curve: dict[int, float]) -> list[int]:
+    """Return k values within SILHOUETTE_PLATEAU_FACTOR of the maximum Silhouette."""
+    if not silhouette_curve:
+        return []
+    max_silhouette = max(silhouette_curve.values())
+    threshold = max_silhouette * SILHOUETTE_PLATEAU_FACTOR
+    return sorted(k for k, score in silhouette_curve.items() if score >= threshold)
+
+
+def _coverage_warning(municipios_used: int, municipios_dropped: int) -> bool:
+    total = municipios_used + municipios_dropped
+    if total == 0:
+        return False
+    return (municipios_dropped / total) > COVERAGE_WARNING_THRESHOLD
+
+
 def _cluster_crop(
     features_df: pd.DataFrame,
     cultura_id: int,
@@ -135,6 +170,13 @@ def _cluster_crop(
 
     km_silhouette = compute_silhouette(preprocessed.feature_matrix, km.labels)
     km_davies_bouldin = compute_davies_bouldin(preprocessed.feature_matrix, km.labels)
+    km_calinski_harabasz = compute_calinski_harabasz(preprocessed.feature_matrix, km.labels)
+
+    pca_variance = _compute_pca_variance_explained(preprocessed.feature_matrix)
+    multicollinearity_warning = (
+        len(pca_variance) > 0 and pca_variance[0] > PCA_MULTICOLLINEARITY_PC1_THRESHOLD
+    )
+    silhouette_plateau = _silhouette_plateau(km.selection.silhouette_curve)
 
     save_pca_plot(
         preprocessed.feature_matrix,
@@ -166,6 +208,11 @@ def _cluster_crop(
         db.labels,
         exclude_noise=True,
     )
+    db_calinski_harabasz = compute_calinski_harabasz(
+        preprocessed.feature_matrix,
+        db.labels,
+        exclude_noise=True,
+    )
 
     save_pca_plot(
         preprocessed.feature_matrix,
@@ -187,6 +234,8 @@ def _cluster_crop(
     )
 
     municipio_ids = preprocessed.municipio_ids.tolist()
+    municipios_used = len(municipio_ids)
+    municipios_dropped = preprocessed.dropped_count
     records = _build_cluster_records(
         municipio_ids,
         cultura_id,
@@ -209,14 +258,19 @@ def _cluster_crop(
     report_section: dict[str, Any] = {
         "cultura_id": cultura_id,
         "cultura_slug": cultura_slug,
-        "municipios_used": len(municipio_ids),
-        "municipios_dropped": preprocessed.dropped_count,
+        "municipios_used": municipios_used,
+        "municipios_dropped": municipios_dropped,
+        "coverage_warning": _coverage_warning(municipios_used, municipios_dropped),
+        "pca_variance_explained": pca_variance,
+        "multicollinearity_warning": multicollinearity_warning,
         "kmeans": {
             "k_selected": km.selection.k,
             "inertia_curve": _serialize_curves(km.selection.inertia_curve),
             "silhouette_curve": _serialize_curves(km.selection.silhouette_curve),
+            "silhouette_plateau": silhouette_plateau,
             "silhouette": km_silhouette,
             "davies_bouldin": km_davies_bouldin,
+            "calinski_harabasz": km_calinski_harabasz,
             "cluster_names": {str(k): v for k, v in cluster_names.items()},
         },
         "dbscan": {
@@ -226,6 +280,7 @@ def _cluster_crop(
             "n_clusters": db.n_clusters,
             "silhouette": db_silhouette,
             "davies_bouldin": db_davies_bouldin,
+            "calinski_harabasz": db_calinski_harabasz,
         },
     }
     return records, report_section

@@ -44,6 +44,7 @@ aquele-trem/
 ├── ml/prediction/    # Linear Regression, XGBoost
 ├── rag/              # LlamaIndex + pgvector
 ├── app/              # Streamlit dashboard (CP8)
+├── docs/             # Research documentation (CP4+), archived results
 ├── tests/            # pytest (mirrors source structure)
 └── .cursor/
     ├── rules/        # Cursor rules (layer-specific conventions)
@@ -84,11 +85,25 @@ Each CP closes only when its DoD is met. See `README.md` for full definitions.
 - Do not use `print` in production code — use `logging`
 - Do not hardcode absolute paths, secrets, or API keys
 - Do not shuffle time-series data for ML splits
+- Do not overwrite archived results in `docs/**/results-v*/`
+
+## Documentation Protocol
+
+All experiments and discoveries from CP4 onward must be documented for thesis defense.
+
+| Action | Requirement |
+|--------|-------------|
+| Run ML pipeline | Archive previous version to `docs/cp{N}-*/results-v{N}/` before re-running after code changes |
+| Change feature formula | Create ADR in `docs/decisions/NNN-title.md` |
+| Critical analysis | Write `docs/cp{N}-*/analysis-v{N}.md` with metrics, limitations, recommendations |
+| Visualizations | Preserve HTML plots in `docs/**/results-v*/plots/` |
+
+**Reference:** `docs/index.md`, `docs/conventions.md`, skill `.cursor/skills/research-docs/`, rule `.cursor/rules/docs-conventions.mdc`
 
 ## Cursor-Specific Resources
 
 - **Rules:** `.cursor/rules/` — auto-applied conventions per file type
-- **Skills:** `.cursor/skills/checkpoint-guide/` and `.cursor/skills/ibge-sidra-etl/`
+- **Skills:** `.cursor/skills/checkpoint-guide/`, `.cursor/skills/ibge-sidra-etl/`, `.cursor/skills/research-docs/`
 
 ## Key Reference
 

@@ -17,7 +17,16 @@ K_MAX: Final[int] = 10
 # DBSCAN grid search on scaled features.
 DBSCAN_EPS_GRID: Final[tuple[float, ...]] = (0.3, 0.5, 0.7, 1.0, 1.5, 2.0)
 DBSCAN_MIN_SAMPLES_GRID: Final[tuple[int, ...]] = (3, 5, 10)
-DBSCAN_MAX_NOISE_FRACTION: Final[float] = 0.5
+DBSCAN_MAX_NOISE_FRACTION: Final[float] = 0.15
+
+# Warn when more than this fraction of municipalities lack complete features.
+COVERAGE_WARNING_THRESHOLD: Final[float] = 0.50
+
+# PCA diagnostics: PC1 above this fraction suggests scale-dominated feature space.
+PCA_MULTICOLLINEARITY_PC1_THRESHOLD: Final[float] = 0.60
+
+# K values within this factor of max Silhouette are reported as plateau candidates.
+SILHOUETTE_PLATEAU_FACTOR: Final[float] = 0.95
 
 # Geographic scope: analytical focus on Minas Gerais.
 TARGET_ESTADO: Final[str] = "MG"
