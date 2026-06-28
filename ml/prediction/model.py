@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -53,7 +53,7 @@ class PersistenceBaseline:
         return self
 
     def predict(self, x: pd.DataFrame) -> np.ndarray:
-        return x["lag_1"].to_numpy(dtype=float)
+        return cast(np.ndarray, x["lag_1"].to_numpy(dtype=float))
 
 
 def _prepare_supervised(
@@ -71,8 +71,7 @@ def _normalize_importances(values: np.ndarray) -> dict[str, float]:
     if total == 0.0:
         return {name: 0.0 for name in FEATURE_COLUMNS}
     return {
-        name: float(value / total)
-        for name, value in zip(FEATURE_COLUMNS, abs_values, strict=True)
+        name: float(value / total) for name, value in zip(FEATURE_COLUMNS, abs_values, strict=True)
     }
 
 
@@ -270,7 +269,9 @@ def fit_xgboost(
         feature_importances=_xgboost_feature_importances(estimator),
         hyperparams={
             "max_depth": selected_depth,
-            "n_estimators": int(estimator.n_estimators),
+            "n_estimators": int(estimator.n_estimators)
+            if estimator.n_estimators is not None
+            else XGBOOST_N_ESTIMATORS,
         },
     )
 

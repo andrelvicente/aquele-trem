@@ -45,15 +45,9 @@ def diagnose_cultura_coverage(
     feature_by_year = count_feature_rows_by_year(producao_df, cultura_id)
 
     train_years = {
-        year: count
-        for year, count in feature_by_year.items()
-        if year <= TRAIN_CUTOFF_YEAR
+        year: count for year, count in feature_by_year.items() if year <= TRAIN_CUTOFF_YEAR
     }
-    test_years = {
-        year: count
-        for year, count in feature_by_year.items()
-        if year >= TEST_START_YEAR
-    }
+    test_years = {year: count for year, count in feature_by_year.items() if year >= TEST_START_YEAR}
 
     train_rows = sum(train_years.values())
     test_rows = sum(test_years.values())
@@ -97,9 +91,7 @@ def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str,
 
     return {
         "coffee_culturas": sections,
-        "train_test_inversion_detected": (
-            arabica["train_lt_test"] or canephora["train_lt_test"]
-        ),
+        "train_test_inversion_detected": (arabica["train_lt_test"] or canephora["train_lt_test"]),
         "explanation": explanation,
     }
 

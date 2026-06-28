@@ -163,30 +163,38 @@ def _predict_cultura(
     """Run all models for one crop and return DB records plus report section."""
     crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
     if crop_df.empty:
-        return [], build_cultura_section(
-            cultura_id=cultura_id,
-            cultura_slug=cultura_slug,
-            train_rows=0,
-            test_rows=0,
-            models_metrics={},
-            skipped=True,
-            reason="no production rows",
-        ), {}
+        return (
+            [],
+            build_cultura_section(
+                cultura_id=cultura_id,
+                cultura_slug=cultura_slug,
+                train_rows=0,
+                test_rows=0,
+                models_metrics={},
+                skipped=True,
+                reason="no production rows",
+            ),
+            {},
+        )
 
     feat_df = build_prediction_features(crop_df)
     train, test = split_train_test(feat_df)
     train, test, mun_means = inject_mun_baseline(train, test)
 
     if train.empty or test.empty:
-        return [], build_cultura_section(
-            cultura_id=cultura_id,
-            cultura_slug=cultura_slug,
-            train_rows=len(train),
-            test_rows=len(test),
-            models_metrics={},
-            skipped=True,
-            reason="insufficient train or test rows after feature engineering",
-        ), {}
+        return (
+            [],
+            build_cultura_section(
+                cultura_id=cultura_id,
+                cultura_slug=cultura_slug,
+                train_rows=len(train),
+                test_rows=len(test),
+                models_metrics={},
+                skipped=True,
+                reason="insufficient train or test rows after feature engineering",
+            ),
+            {},
+        )
 
     fitters: tuple[tuple[str, Callable[..., FitResult]], ...] = (
         ("linear_regression", fit_linear),

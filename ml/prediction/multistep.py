@@ -201,9 +201,7 @@ def simulate_multistep_forecast(
         np.asarray(chained_predictions, dtype=float),
     )
 
-    degradation_ratio = (
-        chained_rmse / single_step_rmse if single_step_rmse > 0 else float("nan")
-    )
+    degradation_ratio = chained_rmse / single_step_rmse if single_step_rmse > 0 else float("nan")
 
     return {
         "cultura_slug": cultura_slug,
