@@ -15,6 +15,9 @@ def _make_series(
     *,
     municipio_id: int = 1,
     cultura_id: int = 1,
+    area_plantada: float = 50.0,
+    area_colhida: float = 48.0,
+    rendimento_medio: float = 2.0,
 ) -> pd.DataFrame:
     return pd.DataFrame(
         {
@@ -22,6 +25,9 @@ def _make_series(
             "cultura_id": [cultura_id] * len(anos),
             "ano": anos,
             TARGET_VARIABLE: producao,
+            "area_plantada": [area_plantada] * len(anos),
+            "area_colhida": [area_colhida] * len(anos),
+            "rendimento_medio": [rendimento_medio] * len(anos),
         }
     )
 
@@ -66,6 +72,32 @@ def test_rolling_mean_3_uses_prior_three_years() -> None:
 
     row_2005 = features.loc[features["ano"] == 2005].iloc[0]
     assert row_2005["rolling_mean_3"] == pytest.approx((50.0 + 40.0 + 30.0) / 3)
+
+
+def test_pam_lag_uses_previous_year_values() -> None:
+    """PAM exogenous lags must use values from year T-1 only."""
+    raw = _make_series(
+        list(range(2000, 2010)),
+        [float(i * 10) for i in range(10)],
+        area_plantada=100.0,
+    )
+    features = build_prediction_features(raw)
+
+    row_2006 = features.loc[features["ano"] == 2006].iloc[0]
+    assert row_2006["area_plantada_lag_1"] == pytest.approx(100.0)
+    assert row_2006["rendimento_medio_lag_1"] == pytest.approx(2.0)
+
+
+def test_delta_pct_is_interannual_change() -> None:
+    """delta_pct at T equals lag_1/lag_2 - 1."""
+    raw = _make_series(
+        list(range(2000, 2010)),
+        [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0],
+    )
+    features = build_prediction_features(raw)
+
+    row_2006 = features.loc[features["ano"] == 2006].iloc[0]
+    assert row_2006["delta_pct"] == pytest.approx(60.0 / 50.0 - 1.0)
 
 
 def test_drops_rows_with_insufficient_history() -> None:

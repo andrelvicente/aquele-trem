@@ -6,7 +6,7 @@ import json
 import logging
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pandas as pd
 from sqlalchemy import select
@@ -17,10 +17,9 @@ from db.constants import LOADER_CHUNK_SIZE
 from db.models import Cultura, Municipio, Predicao, ProducaoAgricola
 from ml.prediction.constants import (
     OUTPUT_DIR,
+    PAM_SOURCE_COLUMNS,
     TARGET_ESTADO,
     TARGET_VARIABLE,
-    TEST_START_YEAR,
-    TRAIN_CUTOFF_YEAR,
 )
 from ml.prediction.diagnostics import run_diagnostics
 from ml.prediction.features import build_prediction_features
@@ -28,12 +27,14 @@ from ml.prediction.metrics import compute_metrics
 from ml.prediction.model import (
     FitResult,
     fit_linear,
+    fit_linear_within,
     fit_persistence,
     fit_ridge,
     fit_xgboost,
 )
 from ml.prediction.multistep import run_multistep_simulation
 from ml.prediction.report import build_cultura_section, build_model_metrics, build_report_json
+from ml.prediction.splitting import inject_mun_baseline, split_train_test
 
 logger = logging.getLogger(__name__)
 
@@ -42,13 +43,12 @@ _PRODUCAO_COLUMNS = (
     "cultura_id",
     "ano",
     "quantidade_produzida",
+    *PAM_SOURCE_COLUMNS,
 )
 
-_FITTERS = (
-    ("linear_regression", fit_linear),
-    ("xgboost", fit_xgboost),
-    ("ridge", fit_ridge),
-    ("persistence", fit_persistence),
+_NUMERIC_COLUMNS = (
+    TARGET_VARIABLE,
+    *PAM_SOURCE_COLUMNS,
 )
 
 
@@ -68,6 +68,9 @@ def read_producao_series(
             ProducaoAgricola.cultura_id,
             ProducaoAgricola.ano,
             ProducaoAgricola.quantidade_produzida,
+            ProducaoAgricola.area_plantada,
+            ProducaoAgricola.area_colhida,
+            ProducaoAgricola.rendimento_medio,
             Cultura.slug.label("cultura_slug"),
             Cultura.nome_display.label("cultura_nome"),
         )
@@ -84,15 +87,9 @@ def read_producao_series(
         rows,
         columns=[*_PRODUCAO_COLUMNS, "cultura_slug", "cultura_nome"],
     )
-    frame["quantidade_produzida"] = pd.to_numeric(frame["quantidade_produzida"], errors="coerce")
+    for column in _NUMERIC_COLUMNS:
+        frame[column] = pd.to_numeric(frame[column], errors="coerce")
     return frame
-
-
-def split_train_test(feat_df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Split feature rows by temporal boundaries (no shuffle)."""
-    train = feat_df[feat_df["ano"] <= TRAIN_CUTOFF_YEAR].copy()
-    test = feat_df[feat_df["ano"] >= TEST_START_YEAR].copy()
-    return train, test
 
 
 def build_predicao_records(
@@ -176,6 +173,7 @@ def _predict_cultura(
 
     feat_df = build_prediction_features(crop_df)
     train, test = split_train_test(feat_df)
+    train, test, mun_means = inject_mun_baseline(train, test)
 
     if train.empty or test.empty:
         return [], build_cultura_section(
@@ -188,11 +186,22 @@ def _predict_cultura(
             reason="insufficient train or test rows after feature engineering",
         )
 
+    fitters: tuple[tuple[str, Callable[..., FitResult]], ...] = (
+        ("linear_regression", fit_linear),
+        ("xgboost", fit_xgboost),
+        ("ridge", fit_ridge),
+        ("persistence", fit_persistence),
+        ("linear_within", fit_linear_within),
+    )
+
     all_records: list[dict[str, object]] = []
     models_metrics: dict[str, dict[str, Any]] = {}
 
-    for _model_name, fit_fn in _FITTERS:
-        result = fit_fn(train, test, cultura_id=int(cultura_id))
+    for model_name, fit_fn in fitters:
+        if model_name == "linear_within":
+            result = fit_fn(train, test, cultura_id=int(cultura_id), mun_means=mun_means)
+        else:
+            result = fit_fn(train, test, cultura_id=int(cultura_id))
         metrics = compute_metrics(
             result.y_true,
             result.y_pred,

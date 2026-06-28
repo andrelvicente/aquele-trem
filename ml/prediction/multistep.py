@@ -10,11 +10,13 @@ import pandas as pd
 
 from ml.prediction.constants import (
     FEATURE_COLUMNS,
+    PAM_SOURCE_COLUMNS,
     TARGET_VARIABLE,
     TEST_START_YEAR,
     TRAIN_CUTOFF_YEAR,
 )
 from ml.prediction.features import build_prediction_features
+from ml.prediction.splitting import inject_mun_baseline
 from ml.prediction.metrics import rmse
 from ml.prediction.model import FitResult, fit_linear
 
@@ -30,12 +32,28 @@ def _production_history(series: pd.DataFrame) -> dict[int, float]:
     }
 
 
+def _pam_history(series: pd.DataFrame) -> dict[int, dict[str, float]]:
+    """Map year -> PAM exogenous values for one municipality series."""
+    history: dict[int, dict[str, float]] = {}
+    for _, row in series.iterrows():
+        year = int(row["ano"])
+        values: dict[str, float] = {}
+        for column in PAM_SOURCE_COLUMNS:
+            if pd.notna(row[column]):
+                values[column] = float(row[column])
+        if values:
+            history[year] = values
+    return history
+
+
 def _build_chained_row(
     *,
     municipio_id: int,
     cultura_id: int,
     ano: int,
     history_by_year: dict[int, float],
+    pam_by_year: dict[int, dict[str, float]],
+    mun_baseline: float,
 ) -> dict[str, float | int] | None:
     """Build feature row using history dict (may include predicted values)."""
     years_before = sorted(year for year in history_by_year if year < ano)
@@ -48,13 +66,22 @@ def _build_chained_row(
     roll3_years = [ano - 1, ano - 2, ano - 3]
     roll5_years = [ano - 1, ano - 2, ano - 3, ano - 4, ano - 5]
 
-    if any(history_by_year.get(year) is None for year in roll5_years):
+    if (
+        lag_1 is None
+        or lag_2 is None
+        or lag_3 is None
+        or any(history_by_year.get(year) is None for year in roll5_years)
+    ):
+        return None
+
+    if lag_2 == 0.0:
         return None
 
     rolling_mean_3 = float(np.mean([history_by_year[year] for year in roll3_years]))
     rolling_mean_5 = float(np.mean([history_by_year[year] for year in roll5_years]))
+    delta_pct = float(lag_1) / float(lag_2) - 1.0
 
-    return {
+    row: dict[str, float | int] = {
         "municipio_id": municipio_id,
         "cultura_id": cultura_id,
         "ano": ano,
@@ -64,7 +91,19 @@ def _build_chained_row(
         "lag_3": float(lag_3),
         "rolling_mean_3": rolling_mean_3,
         "rolling_mean_5": rolling_mean_5,
+        "delta_pct": delta_pct,
+        "mun_baseline": mun_baseline,
     }
+
+    pam_prev = pam_by_year.get(ano - 1, {})
+    for column in PAM_SOURCE_COLUMNS:
+        lag_col = f"{column}_lag_1"
+        value = pam_prev.get(column)
+        if value is None:
+            return None
+        row[lag_col] = value
+
+    return row
 
 
 def simulate_multistep_forecast(
@@ -84,6 +123,7 @@ def simulate_multistep_forecast(
     feat_df = build_prediction_features(crop_df)
     train = feat_df[feat_df["ano"] <= TRAIN_CUTOFF_YEAR].copy()
     test = feat_df[feat_df["ano"] >= TEST_START_YEAR].copy()
+    train, test, _mun_means = inject_mun_baseline(train, test)
 
     if train.empty or test.empty:
         return {
@@ -91,6 +131,8 @@ def simulate_multistep_forecast(
             "skipped": True,
             "reason": "insufficient rows",
         }
+
+    mun_baselines = train.groupby("municipio_id")["mun_baseline"].first()
 
     single_step_result: FitResult = fit_linear(train, test, cultura_id=cultura_id)
     single_step_rmse = rmse(single_step_result.y_true, single_step_result.y_pred)
@@ -108,12 +150,18 @@ def simulate_multistep_forecast(
     forecast_years = sorted(test["ano"].unique())
 
     for municipio_id in sorted(crop_df["municipio_id"].unique()):
+        if municipio_id not in mun_baselines.index:
+            continue
+
         series = (
             crop_df.loc[crop_df["municipio_id"] == municipio_id]
             .sort_values("ano")
             .reset_index(drop=True)
         )
         history_by_year = _production_history(series)
+        pam_by_year = _pam_history(series)
+        mun_baseline = float(mun_baselines.loc[municipio_id])
+
         if TRAIN_CUTOFF_YEAR not in history_by_year:
             continue
 
@@ -126,6 +174,8 @@ def simulate_multistep_forecast(
                 cultura_id=int(cultura_id),
                 ano=int(forecast_year),
                 history_by_year=history_by_year,
+                pam_by_year=pam_by_year,
+                mun_baseline=mun_baseline,
             )
             if row is None:
                 continue
@@ -165,7 +215,8 @@ def simulate_multistep_forecast(
         "n_forecast_rows": len(chained_predictions),
         "note": (
             "Multi-step encadeia previsões no período de teste 2020-2024 "
-            "(dados reais disponíveis até 2024; 2025-2026 ainda não existem no PAM)."
+            "(dados reais disponíveis até 2024; 2025-2026 ainda não existem no PAM). "
+            "Features exógenas PAM (área, rendimento) usam valores observados do ano anterior."
         ),
     }
 

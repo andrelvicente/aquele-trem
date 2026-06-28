@@ -15,6 +15,7 @@ from ml.constants import RANDOM_STATE
 from ml.prediction.constants import (
     FEATURE_COLUMNS,
     MODEL_LINEAR,
+    MODEL_LINEAR_WITHIN,
     MODEL_PERSISTENCE,
     MODEL_RIDGE,
     MODEL_XGBOOST,
@@ -299,6 +300,52 @@ def fit_persistence(
         y_pred=y_pred,
         estimator=estimator,
         feature_importances={"lag_1": 1.0},
+    )
+
+
+def fit_linear_within(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    *,
+    cultura_id: int,
+    mun_means: pd.Series | None = None,
+) -> FitResult:
+    """Fit OLS on municipality-demeaned target (within estimator).
+
+    Municipality means are computed from train rows only; test predictions
+    re-add the train mean for each municipality (no test leakage).
+    """
+    feature_cols = FEATURE_COLUMNS
+    train_complete = _prepare_supervised(train, feature_cols)
+    test_complete = _prepare_supervised(test, feature_cols)
+
+    if train_complete.empty or test_complete.empty:
+        return _empty_result(MODEL_LINEAR_WITHIN, cultura_id, feature_cols)
+
+    if mun_means is None:
+        mun_means = train_complete.groupby("municipio_id")[TARGET_VARIABLE].mean()
+
+    mun_ids_train = train_complete["municipio_id"]
+    mun_ids_test = test_complete["municipio_id"]
+    y_train = train_complete[TARGET_VARIABLE]
+    y_train_dm = y_train - mun_ids_train.map(mun_means)
+
+    estimator = LinearRegression()
+    x_train = train_complete.loc[:, feature_cols]
+    estimator.fit(x_train, y_train_dm)
+
+    x_test = test_complete.loc[:, feature_cols]
+    y_pred_dm = estimator.predict(x_test)
+    y_pred = y_pred_dm + mun_ids_test.map(mun_means).to_numpy(dtype=float)
+
+    return _build_result(
+        modelo=MODEL_LINEAR_WITHIN,
+        cultura_id=cultura_id,
+        feature_cols=feature_cols,
+        test_complete=test_complete,
+        y_pred=y_pred,
+        estimator=estimator,
+        feature_importances=_linear_feature_importances(estimator),
     )
 
 
