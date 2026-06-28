@@ -71,7 +71,7 @@ aquele-trem/
 | CP4 | Clustering | done |
 | CP5 | Prediction | done |
 | CP6 | RAG | done |
-| CP8 | Streamlit UI | pending |
+| CP8 | Streamlit UI | done |
 | CP9 | Integration | pending |
 
 Each CP closes only when its DoD is met. See `README.md` for full definitions.

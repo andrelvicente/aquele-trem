@@ -142,7 +142,7 @@ cp .env.example .env
 # 3. Banco de dados
 docker compose up -d
 
-# 4. App (stub — evolui no CP8)
+# 4. App Streamlit (CP8)
 streamlit run app/main.py
 ```
 
@@ -259,14 +259,21 @@ Documentação: `docs/cp6-rag/`
 
 ---
 
-### CP8 — Interface Streamlit `[ ]`
+### CP8 — Interface Streamlit `[x]`
 
-- [ ] Dashboard: mapa MG por cluster (folium), filtros cultura/ano
-- [ ] Análise municipal: série histórica + previsão (Plotly)
-- [ ] Tabelas de clusters (`st.dataframe`)
-- [ ] Chat RAG (`st.chat_message` / `st.chat_input`)
+- [x] Dashboard: mapa MG por cluster (folium), filtros cultura/algoritmo
+- [x] Análise municipal: série histórica + previsão (Plotly)
+- [x] Tabelas de clusters (`st.dataframe`)
+- [x] Chat RAG (`st.chat_message` / `st.chat_input`)
 
-**DoD:** quatro telas integradas; `streamlit run app/main.py` sem erros.
+**DoD:** quatro telas integradas; `streamlit run app/main.py` sem erros. ✅
+
+```bash
+streamlit run app/main.py
+```
+
+Estrutura: `app/main.py`, `app/pages/` (4 telas), `app/queries/` (acesso ao PostgreSQL).
+Pré-requisitos: CP1–CP6 executados; PostgreSQL ativo; chave LLM no `.env` para o chat RAG.
 
 ---
 
