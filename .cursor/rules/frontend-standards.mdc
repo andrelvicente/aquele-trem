@@ -37,7 +37,7 @@ function useMunicipioProducao(municipioId: string) {
 
 ## API Calls
 
-- Centralize in `services/` or `api/` module
+- Centralize in `services/` module
 - Use typed fetch wrappers; handle errors explicitly
 
 ## Screens (CP8)
@@ -47,7 +47,7 @@ function useMunicipioProducao(municipioId: string) {
 | Dashboard | MG map by cluster, crop/year filters |
 | Municipal analysis | Historical series + prediction chart |
 | Clusters | Cluster summary and comparison |
-| Chat | POST `/chat` integration |
+| Chat | RAG chat integration |
 
 ## Tooling
 

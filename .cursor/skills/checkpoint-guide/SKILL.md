@@ -22,7 +22,7 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** Project scaffolding, tooling, database container.
 
 **Tasks:**
-- [x] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `api/`, `app/`, `tests/`, `data/processed/`)
+- [x] Create directory structure (`etl/`, `db/`, `ml/`, `rag/`, `app/`, `tests/`, `data/processed/`)
 - [x] Add `pyproject.toml` (Python 3.12, `requires-python = ">=3.12"`)
 - [x] Add `docker-compose.yml` (PostgreSQL 16 + pgvector)
 - [x] Add `.env.example`
@@ -135,24 +135,6 @@ When the user mentions a checkpoint (CP0–CP9):
 
 ---
 
-### CP7 — API (optional)
-
-**Objective:** FastAPI backend exposing all data and chat. *Streamlit may call Python services directly without this layer.*
-
-**Tasks:**
-- [ ] Implement routes in `api/routes/`
-- [ ] Services in `api/services/`, repositories in `api/repositories/`
-- [ ] Pydantic schemas; CORS; OpenAPI at `/docs`
-- [ ] Integration tests in `tests/api/`
-
-**Routes:** `GET /municipios`, `GET /municipios/{id}/producao`, `GET /cluster`, `GET /predicao`, `GET /clusters`, `POST /chat`
-
-**DoD:** `/docs` functional; integration tests pass.
-
-**Reference:** None.
-
----
-
 ### CP8 — Streamlit UI
 
 **Objective:** Streamlit dashboard with four integrated screens.
@@ -187,7 +169,6 @@ When the user mentions a checkpoint (CP0–CP9):
 ```
 CP0 → CP1 → CP2 → CP3 → CP4 → CP6 → CP8 → CP9
                   CP3 → CP5 ↗
-                  CP6 → CP7 (optional)
 ```
 
-CP4 and CP5 can run in parallel after CP3. CP6 requires both CP4 and CP5. CP7 is optional.
+CP4 and CP5 can run in parallel after CP3. CP6 requires both CP4 and CP5.

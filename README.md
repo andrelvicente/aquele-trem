@@ -52,7 +52,6 @@ flowchart TD
     PRED["Predição"]
     RAG["RAG"]
     APP["Streamlit"]
-    API["FastAPI (opcional)"]
 
     IBGE --> ETL --> PG
     PG --> FEAT --> PG
@@ -61,7 +60,6 @@ flowchart TD
     PG --> RAG --> APP
     CLU --> APP
     PRED --> APP
-    RAG -.-> API
 ```
 
 ---
@@ -74,7 +72,7 @@ flowchart TD
 | Dados | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
-| Backend | SQLAlchemy, Alembic, Pydantic; FastAPI (opcional) |
+| Backend | SQLAlchemy, Alembic, Pydantic |
 | Interface | Streamlit, Plotly, Folium |
 
 ---
@@ -95,7 +93,6 @@ aquele-trem/
 ├── ml/prediction/
 ├── ml/features/
 ├── rag/
-├── api/                         # FastAPI (opcional; CP7)
 ├── app/                         # Streamlit (CP8)
 └── tests/
 ```
@@ -116,7 +113,6 @@ flowchart LR
     CP4 --> CP6["CP6"]
     CP5 --> CP6
     CP6 --> CP8["CP8"] --> CP9["CP9"]
-    CP6 -.-> CP7["CP7 (opcional)"]
 ```
 
 ### CP0 — Fundação `[x]`
@@ -239,15 +235,6 @@ python -m ml.features
 
 ---
 
-### CP7 — API (opcional) `[ ]`
-
-- [ ] Rotas REST: `/municipios`, `/municipios/{id}/producao`, `/cluster`, `/predicao`, `/clusters`, `POST /chat`
-- [ ] Pydantic, OpenAPI, CORS, camadas rota/serviço/repositório
-
-**DoD:** `/docs` funcional; testes de integração passando. *O Streamlit pode consumir serviços Python diretamente sem esta camada.*
-
----
-
 ### CP8 — Interface Streamlit `[ ]`
 
 - [ ] Dashboard: mapa MG por cluster (folium), filtros cultura/ano
@@ -271,7 +258,7 @@ python -m ml.features
 
 ## Convenções
 
-- Python 3.12; `ruff` + `mypy` (strict); `pytest` em ETL/API/ML
+- Python 3.12; `ruff` + `mypy` (strict); `pytest` em ETL/ML
 - Conventional Commits; branches por feature (`feature/cp{N}-{descrição}`)
 - Camada `raw` imutável; config via ambiente (12-factor); `random_state = 42` centralizado em `ml/constants.py`
 - Datasets grandes fora do Git (`*.csv`, `*.parquet`, `data/`)

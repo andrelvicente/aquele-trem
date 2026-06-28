@@ -30,7 +30,7 @@ jobs:
             db
             ml
             rag
-            api
+            app
             frontend
             poc
           requireScope: false

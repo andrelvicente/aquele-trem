@@ -55,7 +55,7 @@ jobs:
         run: pip install --upgrade pip && pip install ".[dev]"
 
       - name: mypy
-        run: mypy etl db ml rag api app tests
+        run: mypy etl db ml rag app tests
 
   # ── 3. Unit & integration tests ───────────────────────────────────────────
   test:

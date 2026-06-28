@@ -25,7 +25,7 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 | Data | Pandas, Polars, PostgreSQL |
 | ML | Scikit-learn, XGBoost |
 | RAG | LlamaIndex, pgvector |
-| Backend | SQLAlchemy, Alembic, Pydantic; FastAPI (optional, CP7) |
+| Backend | SQLAlchemy, Alembic, Pydantic |
 | Interface | Streamlit, Plotly, Folium |
 | Tooling | ruff, mypy, pytest (CI no GitHub Actions) |
 
@@ -43,7 +43,6 @@ aquele-trem/
 ├── ml/features/      # Feature engineering (CP3)
 ├── ml/prediction/    # Linear Regression, XGBoost
 ├── rag/              # LlamaIndex + pgvector
-├── api/              # FastAPI (optional — routes → services → repositories)
 ├── app/              # Streamlit dashboard (CP8)
 ├── tests/            # pytest (mirrors source structure)
 └── .cursor/
@@ -53,7 +52,7 @@ aquele-trem/
 
 ## Coding Conventions
 
-- **Commits:** Conventional Commits — `feat(etl):`, `fix(api):`, `docs:`, etc.
+- **Commits:** Conventional Commits — `feat(etl):`, `fix(app):`, `docs:`, etc.
 - **Branches:** `feature/cp{N}-{short-description}`
 - **Python:** 3.12, type hints, `pathlib.Path`, `logging`, ruff + mypy
 - **Config:** 12-factor via environment variables
@@ -71,7 +70,6 @@ aquele-trem/
 | CP4 | Clustering | pending |
 | CP5 | Prediction | pending |
 | CP6 | RAG | pending |
-| CP7 | API (optional) | pending |
 | CP8 | Streamlit UI | pending |
 | CP9 | Integration | pending |
 

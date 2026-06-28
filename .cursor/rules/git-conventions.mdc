@@ -22,13 +22,13 @@ Format: `<type>(<scope>): <description>`
 
 ### Scopes
 
-Match project layers: `etl`, `db`, `ml`, `rag`, `api`, `frontend`, `poc`
+Match project layers: `etl`, `db`, `ml`, `rag`, `app`, `frontend`, `poc`
 
 ### Examples
 
 ```
 feat(etl): add SIDRA 1612 extractor for temporary crops
-fix(api): correct municipality filter for MG codes
+fix(app): correct municipality filter for MG codes
 docs: update CP1 DoD in README
 test(ml): add temporal split validation for prediction
 ```
