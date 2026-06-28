@@ -243,13 +243,19 @@ Documentação: `docs/cp5-prediction/`
 
 ---
 
-### CP6 — RAG `[ ]`
+### CP6 — RAG `[x]`
 
-- [ ] Documentos analíticos por (município, cultura): produção, tendência, cluster, estabilidade
-- [ ] Embeddings em pgvector; orquestração LlamaIndex (sem fine-tuning)
-- [ ] Fluxo: pergunta → embedding → busca → contexto → resposta com citação de fontes
+- [x] Documentos analíticos por (município, cultura): produção, tendência, cluster, estabilidade
+- [x] Embeddings em pgvector; orquestração LlamaIndex (sem fine-tuning)
+- [x] Fluxo: pergunta → embedding → busca → contexto → resposta com citação de fontes
 
-**DoD:** perguntas de referência retornam respostas coerentes e rastreáveis.
+**DoD:** perguntas de referência retornam respostas coerentes e rastreáveis. ✅
+
+```bash
+python -m rag.pipeline   # pré-requisito: CP3–CP5 executados
+```
+
+Documentação: `docs/cp6-rag/`
 
 ---
 

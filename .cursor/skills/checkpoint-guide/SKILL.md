@@ -126,14 +126,14 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** Natural-language queries over agricultural data.
 
 **Tasks:**
-- [ ] Generate analytical documents per (municipality, crop) in `rag/documents/`
-- [ ] Embed and store in pgvector via `rag/`
-- [ ] LlamaIndex orchestration (no fine-tuning)
-- [ ] Implement query → embed → search → context → response with citations
+- [x] Generate analytical documents per (municipality, crop) in `rag/documents/`
+- [x] Embed and store in pgvector via `rag/`
+- [x] LlamaIndex orchestration (no fine-tuning)
+- [x] Implement query → embed → search → context → response with citations
 
-**DoD:** Reference questions return coherent, traceable answers.
+**DoD:** Reference questions return coherent, traceable answers. ✅
 
-**Reference:** None.
+**Reference:** `rag/pipeline.py`, `rag/query/engine.py`, `docs/cp6-rag/`
 
 ---
 

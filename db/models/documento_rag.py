@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ForeignKey, SmallInteger, Text
+from sqlalchemy import ForeignKey, SmallInteger, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,6 +17,13 @@ class DocumentoRag(Base):
     """RAG document with optional vector embedding (populated in CP6)."""
 
     __tablename__ = "documentos_rag"
+    __table_args__ = (
+        UniqueConstraint(
+            "municipio_id",
+            "cultura_id",
+            name="uq_documentos_rag_municipio_cultura",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     municipio_id: Mapped[int] = mapped_column(ForeignKey("municipios.id"), nullable=False)

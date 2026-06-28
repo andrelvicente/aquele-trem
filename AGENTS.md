@@ -70,7 +70,7 @@ aquele-trem/
 | CP3 | Feature Engineering | done |
 | CP4 | Clustering | done |
 | CP5 | Prediction | done |
-| CP6 | RAG | pending |
+| CP6 | RAG | done |
 | CP8 | Streamlit UI | pending |
 | CP9 | Integration | pending |
 
