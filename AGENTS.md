@@ -67,7 +67,7 @@ aquele-trem/
 | CP1 | ETL | done |
 | CP2 | Database | done |
 | CP3 | Feature Engineering | done |
-| CP4 | Clustering | pending |
+| CP4 | Clustering | done |
 | CP5 | Prediction | pending |
 | CP6 | RAG | pending |
 | CP8 | Streamlit UI | pending |

@@ -206,12 +206,21 @@ python -m ml.features
 
 ---
 
-### CP4 — Clustering `[ ]`
+### CP4 — Clustering `[x]`
 
-- [ ] K-Means (K via cotovelo + Silhouette) e DBSCAN (comparação)
-- [ ] Métricas: Silhouette, Davies-Bouldin; por cultura; persistência em `clusters`
+- [x] K-Means (K via Silhouette; curva de cotovelo no relatório) e DBSCAN (grade `eps`/`min_samples`)
+- [x] Métricas: Silhouette, Davies-Bouldin; por cultura; municípios de MG; persistência em `clusters`
+- [x] Nomeação automática por perfil de centroides; visualização PCA/t-SNE (Plotly HTML)
 
-**DoD:** clusters nomeados; relatório com métricas e visualização (PCA/t-SNE).
+**DoD:** clusters nomeados; relatório com métricas e visualização (PCA/t-SNE). ✅
+
+Escopo: municípios de **MG** (`municipios.estado == "MG"`), uma execução por cultura. Saídas em `data/processed/clustering/` (`report.json` + HTML por cultura/algoritmo).
+
+```bash
+python -m ml.clustering
+```
+
+Pré-requisito: `features_ml` populada (`python -m ml.features`).
 
 ---
 

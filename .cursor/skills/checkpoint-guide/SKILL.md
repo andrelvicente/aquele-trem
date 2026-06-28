@@ -92,12 +92,12 @@ When the user mentions a checkpoint (CP0–CP9):
 **Objective:** Group municipalities by agricultural profile.
 
 **Tasks:**
-- [ ] K-Means with elbow + Silhouette for K selection
-- [ ] DBSCAN for comparison
-- [ ] Compute Silhouette and Davies-Bouldin per crop
-- [ ] Persist to `clusters`; generate PCA/t-SNE visualization
+- [x] K-Means with elbow + Silhouette for K selection
+- [x] DBSCAN for comparison
+- [x] Compute Silhouette and Davies-Bouldin per crop
+- [x] Persist to `clusters`; generate PCA/t-SNE visualization
 
-**DoD:** Named clusters; metrics report with visualization.
+**DoD:** Named clusters; metrics report with visualization. ✅
 
 **Reference:** `ml/constants.py` for `RANDOM_STATE`
 
