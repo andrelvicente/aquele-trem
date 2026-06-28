@@ -119,7 +119,7 @@ Use estes HTMLs na defesa para demonstrar separação visual dos clusters e comp
 
 ## Comparativo v1 vs v2
 
-**v2 run ID:** `8458fc88-c766-4df1-9928-836ac661d420` (após CAGR OLS e melhorias metodológicas)
+**v2 run ID:** `8d211d43-e7e7-4fae-b153-a909d8785590` (após CAGR OLS e melhorias metodológicas)
 
 | Mudança | v1 | v2 |
 |---------|----|----|
@@ -133,4 +133,4 @@ Use estes HTMLs na defesa para demonstrar separação visual dos clusters e comp
 
 **Conclusão v2:** melhorias de diagnóstico e DBSCAN mais rigoroso; partições K-Means permanecem k=2. PC1 explica 55–59% da variância (abaixo do limiar de 60%), logo `multicollinearity_warning=false` em todas as culturas — a estrutura binária não é explicada apenas por um único eixo dominante acima do threshold, mas os nomes de cluster continuam tautológicos.
 
-Artefatos v2 ativos: `data/processed/clustering/report.json` e HTMLs atualizados.
+Artefatos v2 arquivados: [results-v2/report.json](results-v2/report.json) e [results-v2/plots/](results-v2/plots/). Análise completa: [analysis-v2.md](analysis-v2.md).

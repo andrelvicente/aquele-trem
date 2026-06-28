@@ -1,0 +1,343 @@
+{
+  "run_id": "8d211d43-e7e7-4fae-b153-a909d8785590",
+  "estado": "MG",
+  "rows_persisted": 6858,
+  "culturas": {
+    "cafe": {
+      "cultura_id": 2,
+      "cultura_slug": "cafe",
+      "municipios_used": 742,
+      "municipios_dropped": 111,
+      "coverage_warning": false,
+      "pca_variance_explained": [
+        0.5668568024562196,
+        0.21260481591531669
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 2964.560524913285,
+          "3": 2104.2327024861816,
+          "4": 1374.2764721873207,
+          "5": 1036.3955593988958,
+          "6": 819.7189258055388,
+          "7": 624.9548188595963,
+          "8": 522.3602983677836,
+          "9": 430.2155161437951,
+          "10": 377.4665011205361
+        },
+        "silhouette_curve": {
+          "2": 0.5809682725314235,
+          "3": 0.42570866490687986,
+          "4": 0.43009857252652756,
+          "5": 0.4287850755817037,
+          "6": 0.3856818985723029,
+          "7": 0.3875084037570067,
+          "8": 0.39199603073080314,
+          "9": 0.39509206602317737,
+          "10": 0.35891844398326195
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.5809682725314235,
+        "davies_bouldin": 0.7309792280271004,
+        "calinski_harabasz": 371.2878189917764,
+        "cluster_names": {
+          "0": "Baixa escala / Baixa produtividade",
+          "1": "Alta escala / Alta produtividade"
+        }
+      },
+      "dbscan": {
+        "eps": 1.5,
+        "min_samples": 3,
+        "noise_fraction": 0.008086253369272238,
+        "n_clusters": 2,
+        "silhouette": 0.701319913508417,
+        "davies_bouldin": 0.3083139057444909,
+        "calinski_harabasz": 71.76395178803564
+      }
+    },
+    "cafe_arabica": {
+      "cultura_id": 3,
+      "cultura_slug": "cafe_arabica",
+      "municipios_used": 612,
+      "municipios_dropped": 241,
+      "coverage_warning": false,
+      "pca_variance_explained": [
+        0.5674117971181432,
+        0.23578745576629456
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 2488.628414499042,
+          "3": 1635.8826208651808,
+          "4": 1330.8054570932704,
+          "5": 1136.7354901848928,
+          "6": 971.1491565998163,
+          "7": 798.6373243892659,
+          "8": 679.8335568520065,
+          "9": 575.3129192822589,
+          "10": 498.40003161421834
+        },
+        "silhouette_curve": {
+          "2": 0.4841894203083079,
+          "3": 0.4336758526105214,
+          "4": 0.4205870227454075,
+          "5": 0.4047472324051064,
+          "6": 0.34434837990970424,
+          "7": 0.3906005462996765,
+          "8": 0.34703500761806516,
+          "9": 0.3189367487027083,
+          "10": 0.3551296641156758
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.4841894203083079,
+        "davies_bouldin": 0.8475953054235759,
+        "calinski_harabasz": 290.06205303691115,
+        "cluster_names": {
+          "0": "Baixa escala / Baixa produtividade",
+          "1": "Alta escala / Alta produtividade"
+        }
+      },
+      "dbscan": {
+        "eps": 1.5,
+        "min_samples": 3,
+        "noise_fraction": 0.008169934640522876,
+        "n_clusters": 2,
+        "silhouette": 0.6499554060055511,
+        "davies_bouldin": 0.38195929914777654,
+        "calinski_harabasz": 94.92168237579584
+      }
+    },
+    "cafe_canephora": {
+      "cultura_id": 4,
+      "cultura_slug": "cafe_canephora",
+      "municipios_used": 86,
+      "municipios_dropped": 767,
+      "coverage_warning": true,
+      "pca_variance_explained": [
+        0.5525247963223969,
+        0.1940695148997028
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 333.9561464718072,
+          "3": 244.17733671334787,
+          "4": 183.62295132385225,
+          "5": 138.1432682796618,
+          "6": 106.2403203764685,
+          "7": 93.83757146853497,
+          "8": 84.06802667920418,
+          "9": 72.02879559504414,
+          "10": 64.90000886407226
+        },
+        "silhouette_curve": {
+          "2": 0.5895051790115362,
+          "3": 0.34409167400124013,
+          "4": 0.2936377266265407,
+          "5": 0.3215866003054217,
+          "6": 0.3726250974286953,
+          "7": 0.28296182367214917,
+          "8": 0.3022542494838361,
+          "9": 0.308654079267923,
+          "10": 0.3145803947175559
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.5895051790115362,
+        "davies_bouldin": 0.8259871014241889,
+        "calinski_harabasz": 45.78949618961162,
+        "cluster_names": {
+          "0": "Baixa escala / Baixa produtividade",
+          "1": "Alta escala / Alta produtividade"
+        }
+      },
+      "dbscan": {
+        "eps": 1.5,
+        "min_samples": 3,
+        "noise_fraction": 0.023255813953488372,
+        "n_clusters": 2,
+        "silhouette": 0.49941639036852337,
+        "davies_bouldin": 0.5011404149716141,
+        "calinski_harabasz": 16.785604206006003
+      }
+    },
+    "cana_de_acucar": {
+      "cultura_id": 5,
+      "cultura_slug": "cana_de_acucar",
+      "municipios_used": 832,
+      "municipios_dropped": 21,
+      "coverage_warning": false,
+      "pca_variance_explained": [
+        0.5570847414773753,
+        0.22123459340567642
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 3170.0678581969323,
+          "3": 2438.2525603098984,
+          "4": 1925.0992740531462,
+          "5": 1664.1362489678306,
+          "6": 1423.6640756773984,
+          "7": 1235.9224416668746,
+          "8": 1097.961012925064,
+          "9": 988.7919409608498,
+          "10": 917.9339685988741
+        },
+        "silhouette_curve": {
+          "2": 0.7492828850132157,
+          "3": 0.4239769033387051,
+          "4": 0.44191260311389785,
+          "5": 0.24068492321689933,
+          "6": 0.244335226596253,
+          "7": 0.2649205949709049,
+          "8": 0.26390028763519024,
+          "9": 0.268790086466426,
+          "10": 0.26902809021435936
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.7492828850132157,
+        "davies_bouldin": 0.6798046408262788,
+        "calinski_harabasz": 477.0256490839459,
+        "cluster_names": {
+          "0": "Alta produtividade / Alta escala",
+          "1": "Baixa produtividade / Baixa escala"
+        }
+      },
+      "dbscan": {
+        "eps": 2.0,
+        "min_samples": 3,
+        "noise_fraction": 0.009615384615384616,
+        "n_clusters": 2,
+        "silhouette": 0.7754604848031743,
+        "davies_bouldin": 0.2444657184465411,
+        "calinski_harabasz": 114.73398783079047
+      }
+    },
+    "milho": {
+      "cultura_id": 6,
+      "cultura_slug": "milho",
+      "municipios_used": 850,
+      "municipios_dropped": 3,
+      "coverage_warning": false,
+      "pca_variance_explained": [
+        0.5853123751780703,
+        0.22699879922196115
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 3347.738110432715,
+          "3": 2258.9682494754825,
+          "4": 1797.2756993497933,
+          "5": 1510.1338976400275,
+          "6": 1309.6449940671798,
+          "7": 1152.6318817550277,
+          "8": 1036.7680548849828,
+          "9": 944.6691323134662,
+          "10": 860.9860142912073
+        },
+        "silhouette_curve": {
+          "2": 0.707946791924138,
+          "3": 0.3498711526017475,
+          "4": 0.33213138954787197,
+          "5": 0.28244812650127804,
+          "6": 0.29301460535711554,
+          "7": 0.2785183033934259,
+          "8": 0.28115785595556714,
+          "9": 0.28765130282753176,
+          "10": 0.28025788940304314
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.707946791924138,
+        "davies_bouldin": 0.6987642281586101,
+        "calinski_harabasz": 443.857324956938,
+        "cluster_names": {
+          "0": "Baixa escala / Baixa produtividade",
+          "1": "Alta escala / Alta produtividade"
+        }
+      },
+      "dbscan": {
+        "eps": 1.5,
+        "min_samples": 3,
+        "noise_fraction": 0.015294117647058824,
+        "n_clusters": 2,
+        "silhouette": 0.7225213360052974,
+        "davies_bouldin": 0.27006202503861626,
+        "calinski_harabasz": 64.15527556111294
+      }
+    },
+    "soja": {
+      "cultura_id": 7,
+      "cultura_slug": "soja",
+      "municipios_used": 307,
+      "municipios_dropped": 546,
+      "coverage_warning": true,
+      "pca_variance_explained": [
+        0.590515147355819,
+        0.22608112316273396
+      ],
+      "multicollinearity_warning": false,
+      "kmeans": {
+        "k_selected": 2,
+        "inertia_curve": {
+          "2": 1204.8755366218265,
+          "3": 781.2621649421247,
+          "4": 467.9113060694348,
+          "5": 317.6242889058263,
+          "6": 214.21369946063467,
+          "7": 162.89627429091968,
+          "8": 132.1833957239795,
+          "9": 115.38703995390802,
+          "10": 99.16663682745843
+        },
+        "silhouette_curve": {
+          "2": 0.6994051142403854,
+          "3": 0.46378321135825606,
+          "4": 0.4732022920948017,
+          "5": 0.48273493827552805,
+          "6": 0.4835242115112376,
+          "7": 0.48615036587704524,
+          "8": 0.4451118310842435,
+          "9": 0.4396405650571323,
+          "10": 0.4074117220115479
+        },
+        "silhouette_plateau": [
+          2
+        ],
+        "silhouette": 0.6994051142403854,
+        "davies_bouldin": 0.6741064909774244,
+        "calinski_harabasz": 161.28052684609776,
+        "cluster_names": {
+          "0": "Baixa escala / Baixa produtividade",
+          "1": "Alta escala / Alta produtividade"
+        }
+      },
+      "dbscan": {
+        "eps": 1.5,
+        "min_samples": 3,
+        "noise_fraction": 0.019543973941368076,
+        "n_clusters": 2,
+        "silhouette": 0.6993764101524312,
+        "davies_bouldin": 0.3282165271918344,
+        "calinski_harabasz": 50.98927052158448
+      }
+    }
+  }
+}

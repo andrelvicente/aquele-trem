@@ -49,8 +49,8 @@ Código principal: `ml/clustering/loader.py`, `model.py`, `preprocess.py`, `nami
 
 | Artefato | Local ativo | Arquivo histórico |
 |----------|-------------|-------------------|
-| Relatório JSON | `data/processed/clustering/report.json` | `results-v1/report.json` |
-| PCA/t-SNE HTML | `data/processed/clustering/*.html` | `results-v1/plots/*.html` |
+| Relatório JSON | `data/processed/clustering/report.json` | `results-v1/`, `results-v2/` |
+| PCA/t-SNE HTML | `data/processed/clustering/*.html` | `results-v1/plots/`, `results-v2/plots/` |
 | Atribuições | Tabela `clusters` (PostgreSQL) | — |
 
 ## Versionamento
@@ -58,9 +58,10 @@ Código principal: `ml/clustering/loader.py`, `model.py`, `preprocess.py`, `nami
 | Versão | Descrição | Local |
 |--------|-----------|-------|
 | v1 | CAGR ponto-a-ponto; DBSCAN noise ≤50%; métricas Silhouette + DB | [results-v1/](results-v1/) |
-| v2 | CAGR OLS; DBSCAN noise ≤15%; Calinski-Harabasz; flags de diagnóstico | `data/processed/clustering/` (após re-execução) |
+| v2 | CAGR OLS; DBSCAN noise ≤15%; Calinski-Harabasz; PCA variance; coverage_warning | [results-v2/](results-v2/) |
 
 ## Documentos relacionados
 
 - [analysis-v1.md](analysis-v1.md) — Análise crítica dos resultados v1
+- [analysis-v2.md](analysis-v2.md) — Análise crítica dos resultados v2
 - [../decisions/001-cagr-robust-log-ols.md](../decisions/001-cagr-robust-log-ols.md) — ADR do CAGR robusto
