@@ -22,7 +22,7 @@ SUDESTE_UFS: Final[frozenset[str]] = frozenset({"MG", "SP", "RJ", "ES"})
 LOCATION_PATTERN: Final = re.compile(r"^(?P<municipio>.+?)\s*\((?P<estado>[A-Z]{2})\)$")
 
 YEAR_MIN: Final = 2000
-YEAR_MAX: Final = 2024
+YEAR_MAX: Final = 2025
 
 CROP_SIDRA_TO_SLUG: Final[dict[str, str]] = {
     "Café (em grão) Total": "cafe",

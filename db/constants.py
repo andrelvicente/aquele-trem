@@ -17,7 +17,8 @@ CULTURA_SEED: Final[tuple[tuple[str, str], ...]] = (
 
 EXPECTED_CULTURA_COUNT: Final = 6
 EXPECTED_MUNICIPIO_COUNT: Final = 1662
-EXPECTED_PRODUCAO_COUNT: Final = 249_300
+# 1.662 municípios × 6 culturas × 26 anos (2000–2025).
+EXPECTED_PRODUCAO_COUNT: Final = 259_272
 EXPECTED_FEATURES_COUNT: Final = EXPECTED_MUNICIPIO_COUNT * EXPECTED_CULTURA_COUNT
 
 DEFAULT_PARQUET_PATH: Final = "data/processed/pam_sudeste.parquet"
