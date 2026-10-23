@@ -6,6 +6,7 @@ from typing import Any
 
 import pandas as pd
 
+from etl.constants import YEAR_MAX
 from ml.prediction.constants import TEST_START_YEAR, TRAIN_CUTOFF_YEAR
 from ml.prediction.features import build_prediction_features
 
@@ -86,7 +87,8 @@ def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str,
         "Café arábica e canephora possuem registros brutos em todos os anos, "
         "mas quantidade_produzida é nula/zero antes de ~2017 em muitos municípios, "
         "impossibilitando lags completos. Após engenharia de features, "
-        "apenas 2017–2019 têm linhas de treino (~842/ano) vs 2020–2024 no teste (~851/ano)."
+        f"apenas 2017–{TRAIN_CUTOFF_YEAR} têm linhas de treino suficientes para lags completos, "
+        f"enquanto o teste cobre {TEST_START_YEAR}–{YEAR_MAX}."
     )
 
     return {

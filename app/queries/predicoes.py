@@ -38,19 +38,33 @@ def get_predicoes(
     modelo: str,
     variavel: str,
 ) -> pd.DataFrame:
-    """Return predicted and actual values for a municipality, crop, and model."""
-    rows = session.execute(
-        select(
-            Predicao.ano,
-            Predicao.valor_real,
-            Predicao.valor_previsto,
-        )
+    """Return predicted and actual values for the latest run of a municipality and crop."""
+    latest_run_id = session.scalar(
+        select(Predicao.run_id)
         .where(
             Predicao.municipio_id == municipio_id,
             Predicao.cultura_id == cultura_id,
             Predicao.modelo == modelo,
             Predicao.variavel == variavel,
         )
+        .order_by(Predicao.id.desc())
+        .limit(1)
+    )
+    filters = [
+        Predicao.municipio_id == municipio_id,
+        Predicao.cultura_id == cultura_id,
+        Predicao.modelo == modelo,
+        Predicao.variavel == variavel,
+    ]
+    if latest_run_id is not None:
+        filters.append(Predicao.run_id == latest_run_id)
+    rows = session.execute(
+        select(
+            Predicao.ano,
+            Predicao.valor_real,
+            Predicao.valor_previsto,
+        )
+        .where(*filters)
         .order_by(Predicao.ano)
     ).all()
     frame = pd.DataFrame(rows, columns=["ano", "valor_real", "valor_previsto"])

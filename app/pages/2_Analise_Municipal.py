@@ -125,7 +125,7 @@ def _build_timeseries_figure(
         x=TRAIN_CUTOFF_YEAR + 0.5,
         line_dash="dash",
         line_color="#888888",
-        annotation_text="Início do teste (2020)",
+        annotation_text=f"Início do teste ({TRAIN_CUTOFF_YEAR + 1})",
         annotation_position="top",
     )
     figure.update_layout(

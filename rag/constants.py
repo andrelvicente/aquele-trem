@@ -10,7 +10,7 @@ from ml.prediction.constants import MODEL_XGBOOST, TARGET_VARIABLE
 CLUSTER_ALGORITHM: Final[str] = ALGO_KMEANS
 FORECAST_MODEL: Final[str] = MODEL_XGBOOST
 FORECAST_VARIABLE: Final[str] = TARGET_VARIABLE
-FORECAST_YEAR: Final[int] = 2024
+FORECAST_YEAR: Final[int] = 2025
 
 # Stability labels derived from coefficient of variation (CV).
 CV_STABLE_THRESHOLD: Final[float] = 0.30

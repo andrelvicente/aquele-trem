@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import streamlit as st
 
+from etl.constants import YEAR_MAX, YEAR_MIN
+
 st.set_page_config(page_title="Aquele Trem", page_icon="🚂", layout="wide")
 
 st.title("Aquele Trem")
@@ -30,6 +32,6 @@ col1, col2, col3 = st.columns(3)
 with col1:
     st.metric("Região analítica", "Minas Gerais")
 with col2:
-    st.metric("Período", "2000–2024")
+    st.metric("Período", f"{YEAR_MIN}–{YEAR_MAX}")
 with col3:
     st.metric("Culturas", "6")

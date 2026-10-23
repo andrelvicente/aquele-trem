@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from etl.constants import YEAR_MAX
 from ml.prediction.constants import (
     FEATURE_COLUMNS,
     PAM_SOURCE_COLUMNS,
@@ -111,7 +112,7 @@ def simulate_multistep_forecast(
     cultura_id: int,
     cultura_slug: str,
 ) -> dict[str, Any]:
-    """Simulate chained forecasts on test years 2020-2024 vs oracle single-step."""
+    """Simulate chained forecasts on the test window vs oracle single-step."""
     crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
     if crop_df.empty:
         return {
@@ -212,8 +213,8 @@ def simulate_multistep_forecast(
         "rmse_degradation_ratio": degradation_ratio,
         "n_forecast_rows": len(chained_predictions),
         "note": (
-            "Multi-step encadeia previsões no período de teste 2020-2024 "
-            "(dados reais disponíveis até 2024; 2025-2026 ainda não existem no PAM). "
+            f"Multi-step encadeia previsões no período de teste {TEST_START_YEAR}–{YEAR_MAX}, "
+            "com dados reais da PAM até o último ano do recorte. "
             "Features exógenas PAM (área, rendimento) usam valores observados do ano anterior."
         ),
     }
