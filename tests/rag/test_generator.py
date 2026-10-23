@@ -23,7 +23,7 @@ def test_build_document_text_mentions_crop_and_cluster() -> None:
             "cultura_nome": "Soja (em grão)",
             "cultura_slug": "soja",
             "ano_min": 2000,
-            "ano_max": 2024,
+            "ano_max": 2025,
             "anos_com_dados": 20,
             "producao_media": 50000.0,
             "cagr": 0.032,
@@ -54,7 +54,7 @@ def test_build_document_metadata_contains_required_keys() -> None:
             "cultura_nome": "Café (em grão) Arábica",
             "cultura_slug": "cafe_arabica",
             "ano_min": 2010,
-            "ano_max": 2024,
+            "ano_max": 2025,
             "anos_com_dados": 12,
             "cagr": -0.01,
             "cluster_nome": "Baixa escala",
@@ -67,7 +67,7 @@ def test_build_document_metadata_contains_required_keys() -> None:
     assert metadata["municipio"] == "Patrocínio"
     assert metadata["cultura"] == "Café (em grão) Arábica"
     assert metadata["cagr"] == pytest.approx(-0.01)
-    assert metadata["periodo"] == "2010-2024"
+    assert metadata["periodo"] == "2010-2025"
 
 
 def test_generate_documents_from_db(

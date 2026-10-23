@@ -52,7 +52,7 @@ def _prepare_train_test(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def test_train_test_split_no_year_overlap() -> None:
     """Train and test sets must respect temporal boundaries."""
-    raw = _make_panel(list(range(2000, 2025)))
+    raw = _make_panel(list(range(2000, 2026)))
     feat_df = build_prediction_features(raw)
     train, test = split_train_test(feat_df)
 
@@ -64,7 +64,7 @@ def test_train_test_split_no_year_overlap() -> None:
 def test_predictions_are_finite() -> None:
     """All model predictions on synthetic data must be finite numbers."""
     train, test = _prepare_train_test(
-        _make_panel(list(range(2000, 2025)), municipio_ids=[1, 2, 3, 4, 5])
+        _make_panel(list(range(2000, 2026)), municipio_ids=[1, 2, 3, 4, 5])
     )
 
     for fit_fn in (fit_linear, fit_xgboost, fit_ridge, fit_persistence, fit_linear_within):
@@ -76,7 +76,7 @@ def test_predictions_are_finite() -> None:
 
 def test_persistence_equals_lag_one_on_test() -> None:
     """Persistence baseline predictions must match lag_1 on the test set."""
-    train, test = _prepare_train_test(_make_panel(list(range(2000, 2025))))
+    train, test = _prepare_train_test(_make_panel(list(range(2000, 2026))))
 
     result = fit_persistence(train, test, cultura_id=1)
     for municipio_id, ano, y_pred in zip(
@@ -93,7 +93,7 @@ def test_linear_regression_perfect_linear_trend() -> None:
     """Linear model should fit a perfectly linear feature-target relationship."""
     rows: list[dict[str, float | int]] = []
     for municipio_id in (1, 2):
-        for ano in range(2000, 2025):
+        for ano in range(2000, 2026):
             value = float(ano - 2000 + municipio_id)
             rows.append(
                 {
@@ -116,7 +116,7 @@ def test_linear_regression_perfect_linear_trend() -> None:
 
 def test_linear_within_produces_finite_predictions() -> None:
     """Within estimator must return finite predictions aligned with test rows."""
-    train, test = _prepare_train_test(_make_panel(list(range(2000, 2025))))
+    train, test = _prepare_train_test(_make_panel(list(range(2000, 2026))))
     result = fit_linear_within(train, test, cultura_id=1)
 
     assert result.modelo == "linear_within"
