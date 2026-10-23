@@ -1,8 +1,8 @@
 # CP5 — Predição de Produção Agrícola (MG)
 
-**Status: Concluído (v4)** — versão canônica: [results-v4/](results-v4/) | [analysis-final.md](analysis-final.md)
+**Status: Concluído (v5)** — versão canônica: [results-v5/](results-v5/) | [analysis-v5.md](analysis-v5.md) | [analysis-final.md](analysis-final.md)
 
-Previsão de `quantidade_produzida` por município e cultura com validação temporal estrita (treino ≤2019, teste 2020–2024).
+Previsão de `quantidade_produzida` por município e cultura com validação temporal estrita (treino ≤2019, teste 2020–2025). A v5 estende o teste em um ano (ADR 006); v1–v4 usavam teste 2020–2024 e permanecem arquivadas.
 
 ## Escopo
 
@@ -36,7 +36,7 @@ Previsão de `quantidade_produzida` por município e cultura com validação tem
 | Conjunto | Anos | Observação |
 |----------|------|------------|
 | Treino | 2003–2019 | Primeiros anos descartados por lag/rolling incompleto |
-| Teste | 2020–2024 | Lags baseados em valores reais (single-step) |
+| Teste | 2020–2025 | Lags baseados em valores reais (single-step) |
 
 ## Pipeline
 
@@ -67,14 +67,14 @@ Comparativo por cultura e modelo; `best_model` = menor RMSE no `report.json`.
 - [x] Métricas enriquecidas (R² within, MAE relativo)
 - [x] Diagnósticos de cobertura + multi-step
 - [x] Plots HTML arquivados
-- [x] ADRs 002–005 + análises v1–v4 + analysis-final
+- [x] ADRs 002–006 + análises v1–v5 + analysis-final
 
 ## Saídas
 
 | Artefato | Local ativo | Arquivo histórico |
 |----------|-------------|-------------------|
-| Relatório JSON | `data/processed/prediction/report.json` | `results-v1/` … `results-v4/` |
-| Plots HTML | `data/processed/prediction/plots/` | `results-v4/plots/` |
+| Relatório JSON | `data/processed/prediction/report.json` | `results-v1/` … `results-v5/` |
+| Plots HTML | `data/processed/prediction/plots/` | `results-v5/plots/` |
 | Previsões | Tabela `predicoes` (PostgreSQL) | — |
 
 ## Histórico de versões
@@ -84,7 +84,8 @@ Comparativo por cultura e modelo; `best_model` = menor RMSE no `report.json`.
 | v1 | Baseline temporal; R² pooled inflado |
 | v2 | Tuning XGBoost, R² within, multi-step |
 | v3 | Features PAM exógenas, linear_within |
-| v4 | ffill PAM, plots, coverage_by_cultura — **canônica** |
+| v4 | ffill PAM, plots, coverage_by_cultura |
+| v5 | Teste 2020–2025 (ADR 006) — **canônica** |
 
 ## Documentos relacionados
 
@@ -93,6 +94,8 @@ Comparativo por cultura e modelo; `best_model` = menor RMSE no `report.json`.
 - [analysis-v2.md](analysis-v2.md) — comparativo v1 vs v2
 - [analysis-v3.md](analysis-v3.md) — comparativo v2 vs v3
 - [analysis-v4.md](analysis-v4.md) — comparativo v3 vs v4
+- [analysis-v5.md](analysis-v5.md) — teste 2020–2025
+- [../decisions/006-extend-period-to-2025.md](../decisions/006-extend-period-to-2025.md)
 - [../decisions/002-panel-pooling-temporal-features.md](../decisions/002-panel-pooling-temporal-features.md)
 - [../decisions/003-xgboost-tuning-cp5.md](../decisions/003-xgboost-tuning-cp5.md)
 - [../decisions/004-v3-exogenous-features.md](../decisions/004-v3-exogenous-features.md)

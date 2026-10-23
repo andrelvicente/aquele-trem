@@ -24,11 +24,11 @@ Never shuffle time-series data:
 | Split | Years |
 |-------|-------|
 | Train | ≤ 2019 |
-| Test | 2020–2024 |
+| Test | 2020–2025 |
 
 ```python
 train = df[df["ano"] <= 2019]
-test = df[df["ano"] >= 2020]
+test = df[df["ano"] >= 2020]  # through YEAR_MAX (2025)
 ```
 
 ## Clustering (CP4)

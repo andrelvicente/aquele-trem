@@ -16,7 +16,7 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 
 | Objetivo específico | Entrega |
 |---------------------|---------|
-| Engenharia de dados | ETL, normalização 2001–2024, banco analítico |
+| Engenharia de dados | ETL, normalização 2000–2025, banco analítico |
 | Agrupamento | Clustering de municípios por perfil produtivo |
 | Predição | Modelos de regressão com avaliação de desempenho |
 | RAG | Consulta em linguagem natural com recuperação semântica |
@@ -29,14 +29,14 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 | Dimensão | Definição |
 |----------|-----------|
 | Região | Sudeste — MG, SP, RJ, ES |
-| Período | 2000–2024 |
+| Período | 2000–2025 |
 | Culturas | Soja, milho, cana-de-açúcar, café (total, arábica, canephora) |
 | Variáveis | Produção, área plantada, produtividade, valor da produção |
 | Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`) |
 
 **Fora do escopo:** clima, mercado/preços, visão computacional, IoT, fine-tuning de LLM, deep learning avançado, escopo nacional, mobile.
 
-O arquivo `data/ibge_pam_raw_dataset.csv` contém a tabela SIDRA 5457, que unifica lavouras temporárias e permanentes em um único export wide-format (anos 2000–2024, 6 culturas, 8 variáveis com marcador `Variável -`). Não é necessário harmonizar fontes distintas.
+O arquivo `data/ibge_pam_raw_dataset.csv` contém a tabela SIDRA 5457, que unifica lavouras temporárias e permanentes em um único export wide-format (anos 2000–2025, 6 culturas, variáveis com marcador `Variável -`). O ETL descarta anos fora de 2000–2025. Não é necessário harmonizar fontes distintas.
 
 ---
 
@@ -154,10 +154,10 @@ streamlit run app/main.py
 - [x] Filtro Sudeste (MG, SP, RJ, ES): `etl/transformers/region_filter.py`
 - [x] 5 variáveis: `area_plantada`, `area_colhida`, `quantidade_produzida`, `rendimento_medio`, `valor_producao`
 - [x] Tratamento de sentinelas `-` → `0.0`, `..` → `None`, `...` → `NaN` (`etl/transformers/sentinels.py`)
-- [x] Saída Parquet em `data/processed/pam_sudeste.parquet` (249.300 linhas); relatório de qualidade JSON
+- [x] Saída Parquet em `data/processed/pam_sudeste.parquet` (259.272 linhas); relatório de qualidade JSON
 - [x] 13 testes passando em `tests/etl/`
 
-**DoD:** dataset 2000–2024, 6 culturas (soja, milho, cana-de-açúcar, café total, arábica, canephora), Sudeste (4 UFs: ES, MG, RJ, SP), colunas `estado`/`municipio`/`ano`/`cultura`; sem duplicatas; testes passando. ✅
+**DoD:** dataset 2000–2025, 6 culturas (soja, milho, cana-de-açúcar, café total, arábica, canephora), Sudeste (4 UFs: ES, MG, RJ, SP), colunas `estado`/`municipio`/`ano`/`cultura`; sem duplicatas; testes passando. ✅
 
 ```bash
 python -m etl.pipeline
@@ -172,7 +172,7 @@ python -m etl.pipeline
 - [x] Carga idempotente; índice vetorial HNSW em `documentos_rag.embedding`
 - [x] 8 testes passando em `tests/db/`
 
-**DoD:** `alembic upgrade head` + carga com contagens validadas (6 culturas, 1.662 municípios, 249.300 linhas). ✅
+**DoD:** `alembic upgrade head` + carga com contagens validadas (6 culturas, 1.662 municípios, 259.272 linhas). ✅
 
 ```bash
 make dev
@@ -187,7 +187,7 @@ python -m db.loaders
 - [x] Features por município/cultura: produtividade média, CAGR, volatilidade, estabilidade (CV), área e valor médios (`ml/features/compute.py`)
 - [x] Persistência em `features_ml` (`ml/features/loader.py`)
 
-**Fórmulas** (agregação 2000–2024, ignorando nulos):
+**Fórmulas** (agregação 2000–2025, ignorando nulos):
 
 | Coluna | Fonte | Fórmula |
 |--------|-------|---------|
@@ -228,12 +228,12 @@ Pré-requisito: `features_ml` populada (`python -m ml.features`).
 
 - [x] Regressão Linear, XGBoost, Ridge, `linear_within`, baseline persistência
 - [x] Features temporais + exógenas PAM (12 features); ffill PAM (v4)
-- [x] Validação temporal (treino ≤2019, teste 2020–2024)
+- [x] Validação temporal (treino ≤2019, teste 2020–2025)
 - [x] Métricas: MAE, RMSE, R², R² within, MAE relativo; persistência em `predicoes`
 - [x] Diagnósticos de cobertura, simulação multi-step, plots HTML
 - [x] Documentação: ADRs 002–005, análises v1–v4, `analysis-final.md`
 
-**DoD:** previsões persistidas; comparativo de modelos por cultura; resultados arquivados em `docs/cp5-prediction/results-v4/`. ✅
+**DoD:** previsões persistidas; comparativo de modelos por cultura; resultados arquivados em `docs/cp5-prediction/results-v5/` (v1–v4 preservados; teste v5 = 2020–2025). ✅
 
 ```bash
 python -m ml.prediction   # pré-requisito: producao_agricola populada

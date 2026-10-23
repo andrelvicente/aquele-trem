@@ -51,7 +51,7 @@ Increment version number (`v1`, `v2`, ...) for each archived snapshot.
 
 ### 5. Analysis checklist (prediction — CP5+)
 
-- [ ] Train/test split years (≤2019 / 2020–2024)
+- [ ] Train/test split years (≤2019 / 2020–2025)
 - [ ] MAE, RMSE, R² per cultura and model
 - [ ] Baseline vs primary model comparison
 

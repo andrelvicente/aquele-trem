@@ -47,7 +47,7 @@ When the user mentions a checkpoint (CP0–CP9):
 - [x] Generate quality report `data/processed/quality_report.json`
 - [x] Add 13 tests in `tests/etl/` (all passing)
 
-**DoD:** Dataset 2000–2024, 6 crops (soja, milho, cana-de-açúcar, café total/arábica/canephora), Sudeste (4 UFs: ES, MG, RJ, SP), 249.300 rows, 0 duplicate keys; transformation tests pass. ✅
+**DoD:** Dataset 2000–2025, 6 crops (soja, milho, cana-de-açúcar, café total/arábica/canephora), Sudeste (4 UFs: ES, MG, RJ, SP), 259.272 rows, 0 duplicate keys; transformation tests pass. ✅
 
 **Reference:** `poc/ibge/deprecated_first_poc/split_table.py`, `poc/ibge/deprecated_first_poc/notebooks/raw.ipynb`
 
@@ -66,7 +66,7 @@ When the user mentions a checkpoint (CP0–CP9):
 
 **Tables:** `municipios`, `culturas`, `producao_agricola`, `features_ml`, `clusters`, `predicoes`, `documentos_rag`
 
-**DoD:** `alembic upgrade head` + load with validated row counts (6 culturas, 1,662 municipios, 249,300 producao rows). ✅
+**DoD:** `alembic upgrade head` + load with validated row counts (6 culturas, 1,662 municipios, 259,272 producao rows). ✅
 
 **Reference:** None.
 
@@ -110,12 +110,12 @@ When the user mentions a checkpoint (CP0–CP9):
 **Tasks:**
 - [x] Linear Regression, XGBoost, Ridge, linear_within, persistence in `ml/prediction/`
 - [x] Temporal + PAM exogenous features (12); forward-fill PAM (v4)
-- [x] Train ≤2019, test 2020–2024
+- [x] Train ≤2019, test 2020–2025
 - [x] Metrics: MAE, RMSE, R², R² within, MAE relative; persist to `predicoes`
 - [x] Coverage diagnostics, multi-step simulation, Plotly HTML plots
 - [x] Documentation: ADRs 002–005, analysis v1–v4, analysis-final.md
 
-**DoD:** Predictions persisted; model comparison per crop; archived in `docs/cp5-prediction/results-v4/`. ✅
+**DoD:** Predictions persisted; model comparison per crop; archived in `docs/cp5-prediction/results-v5/`. ✅
 
 **Reference:** `ml/constants.py` for `RANDOM_STATE`
 

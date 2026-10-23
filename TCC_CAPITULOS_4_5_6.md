@@ -34,7 +34,7 @@ flowchart TD
     F --> H
 ```
 
-A única fonte de dados do sistema é a tabela SIDRA 5457 do IBGE, exportada em formato wide (`data/ibge_pam_raw_dataset.csv`), que unifica lavouras temporárias e permanentes para o período de 2000 a 2024. O recorte analítico principal concentra-se em Minas Gerais, embora o ETL também processe os demais estados do Sudeste (SP, RJ e ES) para manter consistência regional na base.
+A única fonte de dados do sistema é a tabela SIDRA 5457 do IBGE, exportada em formato wide (`data/ibge_pam_raw_dataset.csv`), que unifica lavouras temporárias e permanentes para o período de 2000 a 2025. O recorte analítico principal concentra-se em Minas Gerais, embora o ETL também processe os demais estados do Sudeste (SP, RJ e ES) para manter consistência regional na base.
 
 A stack tecnológica consolidada no repositório é:
 
@@ -70,7 +70,7 @@ O IBGE utiliza sentinelas para indicar ausência ou confidencialidade de dados. 
 | `..` | Convertido para `None` (dado confidencial) |
 | `...` | Convertido para `NaN` (não aplicável) |
 
-Após a limpeza, aplica-se filtro regional para os quatro estados do Sudeste (`etl/transformers/region_filter.py`). O resultado é exportado em Parquet (`data/processed/pam_sudeste.parquet`), totalizando 249.300 linhas, acompanhado de relatório de qualidade em JSON.
+Após a limpeza, aplica-se filtro regional para os quatro estados do Sudeste (`etl/transformers/region_filter.py`). O resultado é exportado em Parquet (`data/processed/pam_sudeste.parquet`), totalizando 259.272 linhas, acompanhado de relatório de qualidade em JSON.
 
 #### 4.2.3 Execução
 
@@ -88,7 +88,7 @@ Os dados normalizados são carregados em PostgreSQL com a extensão pgvector, qu
 |--------|------------|
 | `municipios` | Cadastro IBGE dos municípios (1.662 no Sudeste) |
 | `culturas` | Catálogo das seis culturas analisadas |
-| `producao_agricola` | Série temporal municipal (249.300 registros) |
+| `producao_agricola` | Série temporal municipal (259.272 registros) |
 | `features_ml` | Indicadores agregados por município e cultura |
 | `clusters` | Resultados de agrupamento (K-Means e DBSCAN) |
 | `predicoes` | Previsões por modelo, município, cultura e ano |
@@ -100,7 +100,7 @@ A infraestrutura local é provisionada via Docker Compose (`docker compose up -d
 
 ### 4.4 Engenharia de features
 
-Antes do agrupamento, cada par município–cultura recebe um perfil numérico consolidado a partir da série histórica 2000–2024 (`ml/features/compute.py`). As features calculadas são:
+Antes do agrupamento, cada par município–cultura recebe um perfil numérico consolidado a partir da série histórica 2000–2025 (`ml/features/compute.py`). As features calculadas são:
 
 | Feature | Descrição | Fórmula |
 |---------|-----------|---------|
@@ -111,7 +111,7 @@ Antes do agrupamento, cada par município–cultura recebe um perfil numérico c
 | `area_media` | Escala de plantio | Média de `area_plantada` |
 | `valor_medio` | Valor econômico médio | Média de `valor_producao` |
 
-A escolha do CAGR por regressão log-linear (em vez de comparação pontual entre primeiro e último ano) foi documentada na ADR 001, por ser mais robusta a anos atípicos na série. O resultado são aproximadamente 9.972 linhas em `features_ml`, das quais cerca de 6.858 referem-se a municípios de Minas Gerais com features completas para clustering.
+A escolha do CAGR por regressão log-linear (em vez de comparação pontual entre primeiro e último ano) foi documentada na ADR 001, por ser mais robusta a anos atípicos na série. O resultado são aproximadamente 9.972 linhas em `features_ml`, das quais 6.868 referem-se a municípios de Minas Gerais com features completas para clustering (execução v3).
 
 ### 4.5 Módulo de agrupamento (clustering)
 
@@ -127,7 +127,7 @@ Municípios com features incompletas são excluídos por cultura; a taxa de excl
 
 ### 4.6 Módulo de predição
 
-O módulo preditivo estima a `quantidade_produzida` futura por município e cultura (`python -m ml.prediction`). A validação respeita a natureza temporal dos dados: treino com anos ≤ 2019 e teste com 2020–2024, sem embaralhamento da série.
+O módulo preditivo estima a `quantidade_produzida` futura por município e cultura (`python -m ml.prediction`). A validação respeita a natureza temporal dos dados: treino com anos ≤ 2019 e teste com 2020–2025, sem embaralhamento da série.
 
 Foram implementados cinco modelos comparativos:
 
@@ -228,7 +228,7 @@ streamlit run app/main.py
 
 ## 5 RESULTADOS E DISCUSSÃO
 
-Este capítulo apresenta os resultados obtidos com a plataforma desenvolvida e discute suas implicações à luz da literatura e do contexto agrícola mineiro. Os números reportados referem-se às execuções canônicas documentadas em `docs/cp4-clustering/results-v2/` (agrupamento) e `docs/cp5-prediction/results-v4/` (predição), salvo indicação em contrário.
+Este capítulo apresenta os resultados obtidos com a plataforma desenvolvida e discute suas implicações à luz da literatura e do contexto agrícola mineiro. Os números reportados referem-se às execuções canônicas documentadas em `docs/cp4-clustering/results-v3/` (agrupamento, features 2000–2025) e `docs/cp5-prediction/results-v5/` (predição, teste 2020–2025), salvo indicação em contrário. A v5 da predição não é comparável linha a linha com a v4, porque o teste ganhou um ano.
 
 ### 5.1 Cobertura e representatividade dos dados
 
@@ -240,27 +240,27 @@ Minas Gerais possui 853 municípios. A cobertura efetiva varia significativament
 | Cana-de-açúcar | 832 | 97,5% | Alta |
 | Café (total) | 742 | 87,0% | Média |
 | Café arábica | 612 | 71,7% | Média |
-| Soja | 307 | 36,0% | Média — sub-região sojeira (Triângulo Mineiro e noroeste) |
-| Café canephora | 86 | 10,1% | Baixa — cultura marginal em MG |
+| Soja | 310 | 36,3% | Média — sub-região sojeira (Triângulo Mineiro e noroeste) |
+| Café canephora | 88 | 10,3% | Baixa — cultura marginal em MG |
 
 Esse recorte é consistente com a realidade agrícola: a soja concentra-se em faixa específica do estado; o café canephora (robusta) tem presença residual em MG, sendo dominante no Espírito Santo. Interpretar clusters de soja como perfis de *todo* Minas Gerais seria metodologicamente incorreto; trata-se de segmentação *dentro* da região produtora.
 
-No módulo de predição, a cobertura de teste (2020–2024) segue padrão semelhante: milho e cana-de-açúcar lideram em volume de observações; café canephora, com apenas 154 linhas de treino, foi excluído da análise principal por insuficiência amostral.
+No módulo de predição, a cobertura de teste (2020–2025) segue padrão semelhante: milho (5.057 linhas) e cana-de-açúcar (4.204) lideram em volume de observações; café canephora, com apenas 154 linhas de treino, foi excluído da análise principal por insuficiência amostral.
 
 ### 5.2 Resultados do agrupamento
 
 #### 5.2.1 Métricas de qualidade
 
-O K-Means selecionou **k = 2** para todas as seis culturas — o valor com maior Silhouette Score, sem platô alternativo acima de 95% do máximo. Os scores variaram de 0,48 (café arábica) a 0,75 (cana-de-açúcar):
+O K-Means selecionou **k = 2** para todas as seis culturas — o valor com maior Silhouette Score, sem platô alternativo acima de 95% do máximo. Os scores variaram de 0,49 (café arábica) a 0,77 (cana-de-açúcar), com o café canephora como exceção instável (0,81 em apenas 88 municípios):
 
 | Cultura | Silhouette (K-Means) | Silhouette (DBSCAN) | Davies-Bouldin (K-Means) |
 |---------|---------------------|---------------------|--------------------------|
-| Cana-de-açúcar | 0,749 | 0,775 | 0,680 |
-| Milho | 0,708 | 0,723 | 0,699 |
-| Soja | 0,699 | 0,699 | 0,674 |
-| Café canephora | 0,590 | 0,499 | 0,826 |
-| Café (total) | 0,581 | 0,701 | 0,731 |
-| Café arábica | 0,484 | 0,650 | 0,848 |
+| Cana-de-açúcar | 0,767 | 0,777 | 0,620 |
+| Soja | 0,724 | 0,700 | 0,620 |
+| Milho | 0,708 | 0,747 | 0,689 |
+| Café canephora | 0,811 | 0,470 | 0,123 |
+| Café (total) | 0,568 | 0,702 | 0,750 |
+| Café arábica | 0,490 | 0,655 | 0,834 |
 
 Do ponto de vista estatístico, cana-de-açúcar e milho apresentam agrupamentos de alta qualidade (Silhouette > 0,70). O DBSCAN superou o K-Means em Silhouette e Davies-Bouldin em cinco das seis culturas, sugerindo partições ligeiramente mais coesas — embora, na prática, ambos os algoritmos convergissem para estrutura predominantemente binária.
 
@@ -295,16 +295,18 @@ Apesar das limitações interpretativas, o pipeline técnico mostrou-se sólido:
 
 O módulo preditivo passou por quatro versões iterativas. As versões iniciais (v1 e v2) reportavam R² pooled elevados (0,87–0,98), mas R² *within* negativo em todas as culturas — sinal de que os modelos capturavam diferenças de escala *entre* municípios, e não dinâmica temporal *dentro* de cada município. A introdução de features exógenas PAM na v3/v4 — especialmente defasagens de área plantada e colhida — corrigiu parcialmente esse viés.
 
-#### 5.3.2 Métricas finais (v4)
+#### 5.3.2 Métricas finais (v5, teste 2020–2025)
 
-| Cultura | Melhor modelo | RMSE | R² pooled | R² within |
-|---------|---------------|------|-----------|-----------|
-| Milho | XGBoost | 9.601 | 0,881 | −0,073 |
-| Cana-de-açúcar | Persistência | 75.173 | 0,978 | **+0,106** |
-| Soja | Persistência | 12.728 | 0,961 | **+0,218** |
-| Café (total) | Ridge | 2.279 | 0,866 | −0,324 |
+O R² *within* da tabela é o do Ridge, não o do modelo de menor RMSE. A persistência pode vencer em RMSE e ainda ter R² *within* negativo.
 
-A métrica R² *within* é a mais adequada para avaliar capacidade preditiva temporal: valores positivos em cana-de-açúcar (+0,11) e soja (+0,22) indicam que o modelo — neste caso, a persistência interanual — consegue antecipar variações ano a ano dentro de cada município. Esse achado é consistente com a literatura sobre séries agrícolas, marcadas por forte autocorrelação temporal.
+| Cultura | Melhor modelo (RMSE) | RMSE | R² pooled | R² within (Ridge) |
+|---------|----------------------|------|-----------|-------------------|
+| Milho | XGBoost | 9.313 | 0,889 | −0,081 |
+| Cana-de-açúcar | Persistência | 73.472 | 0,982 | **+0,123** |
+| Soja | Persistência | 14.024 | 0,963 | **+0,331** |
+| Café (total) | Ridge | 2.296 | 0,858 | −0,521 |
+
+A métrica R² *within* é a mais adequada para avaliar capacidade preditiva temporal: valores positivos em cana-de-açúcar (+0,12) e soja (+0,33) indicam sinal intra-municipal no Ridge. Esse achado é consistente com a literatura sobre séries agrícolas, marcadas por forte autocorrelação temporal. Os RMSE não se comparam diretamente aos da v4, cujo teste terminava em 2024.
 
 Para o milho, o XGBoost superou os demais modelos em RMSE, embora o R² *within* permaneça negativo. As features de defasagem (`lag_2`, `rolling_mean_3`) concentraram a maior importância no XGBoost, confirmando a relevância da história recente de produção.
 
@@ -316,7 +318,7 @@ Esse comportamento é esperado em séries agrícolas com baixa volatilidade inte
 
 #### 5.3.4 Limitações preditivas
 
-- **Café (total):** R² *within* negativo (−0,32) sugere que os modelos testados não capturam bem a dinâmica intra-municipal do setor cafeeiro, possivelmente afetado por ciclos bienais e fatores não observados no PAM.
+- **Café (total):** R² *within* negativo (−0,52 na v5) sugere que os modelos testados não capturam bem a dinâmica intra-municipal do setor cafeeiro, possivelmente afetado por ciclos bienais e fatores não observados no PAM.
 - **Café canephora:** amostra insuficiente (154 linhas de treino) — excluída da análise principal.
 - **Avaliação single-step:** previsões encadeadas multi-step degradam o desempenho (soja +22%, cana +41% de RMSE), indicando que o sistema é mais confiável para horizonte de um ano.
 - **Features agregadas de CP3** foram intencionalmente excluídas da predição para evitar vazamento temporal.
@@ -331,7 +333,7 @@ Os critérios de sucesso definidos para o módulo incluem:
 |------------------------|----------|
 | Tendência da soja em Uberlândia | Mencionar CAGR e município; citar fonte |
 | Cluster de Patrocínio (café arábica) | Nome do cluster correto |
-| Previsão de milho para 2024 | Valor coerente ou indicação de dado indisponível |
+| Previsão de milho para 2025 | Valor coerente ou indicação de dado indisponível |
 | Comparação de estabilidade entre municípios | Usar classificação de CV do contexto |
 
 A integração com os resultados de CP3 (features), CP4 (clusters) e CP5 (predições) garante que as respostas reflitam o estado atual dos pipelines analíticos. Cada resposta inclui citação das fontes recuperadas, atendendo ao requisito de rastreabilidade.
@@ -362,13 +364,13 @@ Os resultados confirmam parcialmente a hipótese central: é possível segmentar
 
 ## 6 CONCLUSÃO
 
-Este trabalho apresentou o desenvolvimento da plataforma **Aquele Trem**, sistema inteligente voltado à análise, agrupamento, predição e consulta semântica da produção agrícola municipal de Minas Gerais, com base exclusiva nos dados da Pesquisa Agrícola Municipal (PAM) do IBGE para o período de 2000 a 2024.
+Este trabalho apresentou o desenvolvimento da plataforma **Aquele Trem**, sistema inteligente voltado à análise, agrupamento, predição e consulta semântica da produção agrícola municipal de Minas Gerais, com base exclusiva nos dados da Pesquisa Agrícola Municipal (PAM) do IBGE para o período de 2000 a 2025.
 
 ### 6.1 Síntese do que foi realizado
 
 O objetivo geral — desenvolver uma plataforma integrada capaz de processar séries históricas agrícolas para fornecer análises descritivas, agrupamentos inteligentes e previsões relacionadas à dinâmica produtiva dos municípios mineiros — foi atendido na estrutura principal do sistema. Concretamente:
 
-- Foi implementado um **pipeline de engenharia de dados** que extrai, normaliza e valida 249.300 registros da tabela SIDRA 5457, com tratamento rigoroso de sentinelas e relatório de qualidade.
+- Foi implementado um **pipeline de engenharia de dados** que extrai, normaliza e valida 259.272 registros da tabela SIDRA 5457, com tratamento rigoroso de sentinelas e relatório de qualidade.
 
 - Foi construída uma **camada de persistência** em PostgreSQL com pgvector, modelando municípios, culturas, produção, features, clusters, predições e documentos RAG.
 

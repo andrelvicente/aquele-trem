@@ -14,7 +14,7 @@ TCC (undergraduate thesis): agricultural analytics platform for Minas Gerais mun
 - Single wide-format CSV unifying temporary and permanent crops (no split between 1612/1613 needed)
 - `poc/nasa/` exists but is **out of scope** — never reference NASA, climate, or external APIs
 - Region: Sudeste — MG, SP, RJ, ES (analytical focus: Minas Gerais)
-- Period: 2000–2024
+- Period: 2000–2025
 - Crops: soy, corn, sugarcane, coffee (total, arábica, canephora)
 
 ## Tech Stack

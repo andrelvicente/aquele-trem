@@ -42,12 +42,12 @@ Each variable section has the same structure:
 Row 1: table name ("Tabela 5457 - ...")
 Row 2: variable name ("Variável - <name>")
 Row 3: outer header ("Unidade da Federação e Município" ; "Ano x Produto ...")
-Row 4: year row  (each year repeated 6 times: 2000, 2000, ..., 2024, 2024, ...)
+Row 4: year row  (each year repeated 6 times: 2000, 2000, ..., 2025, 2025, ...)
 Row 5: crop row  (Café Total, Café Arábica, Café Canephora, Cana-de-açúcar, Milho, Soja — repeated per year)
 Row 6+: data     (state aggregates and municipality rows)
 ```
 
-Columns per variable section = 1 (location) + 25 years × 6 crops = 151 columns.
+Columns per variable section = 1 (location) + 26 years × 6 crops = 157 columns. Extra SIDRA columns such as `Total` are ignored.
 
 ## SIDRA CSV Format
 
@@ -140,7 +140,7 @@ When only Total is reported, sub-varieties are `NaN` in the output (~14k municip
 
 ## Period
 
-**2000–2024** (full range included in project scope).
+**2000–2025** (full range included in project scope). Years after `YEAR_MAX` in the SIDRA export are ignored.
 
 ## Output
 
