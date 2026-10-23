@@ -47,6 +47,8 @@ venv/
 data/*
 !data/processed/
 !data/processed/.gitkeep
+# Raw SIDRA 5457 export — required to run the pipeline from zero
+!data/ibge_pam_raw_dataset.csv
 # Active ML outputs (gitignored); archives live under docs/**/results-v*/
 data/processed/clustering/
 output/
