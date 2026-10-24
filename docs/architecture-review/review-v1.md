@@ -170,7 +170,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `tests/ml/prediction/test_features.py` espera `area_plantada_lag_1 == 130` em 2006, e 2005 já vale 130 no fixture. O `ffill` em `ml/prediction/features.py:46-48` está correto (só o passado, ADR 005).
 - Problema: apagar o `ffill` ainda deixa o teste verde.
 - Recomendação: 2005 nulo, 2003 igual a 120, e o lag em 2006 igual a 120. Caso espelho: valor só no futuro não preenche o passado.
-- Estado: aberto.
+- Estado: fechado. `tests/ml/prediction/test_features.py` deixa 2005 nulo, exige lag 120 em 2005 e em 2006, e o 140 de 2006 não volta para o passado.
 
 ### ARQ-013 — K e silhouette na mesma matriz
 
@@ -296,7 +296,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | fechado |
 | ARQ-009 | Quebrar o import `rag` → `app` | fechado |
 | ARQ-010 | Diagnóstico de café pelo slug | fechado |
-| ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |
+| ARQ-012 | Fixture de `ffill` que falha se o fill sumir | fechado |
 | ARQ-011 | Teste de igualdade dos slugs ETL e DB | fechado |
 | ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | fechado |
 | ARQ-017 | ADR 004 com 11 features | fechado |
