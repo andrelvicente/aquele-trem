@@ -186,7 +186,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `db/session.py` dá commit. `db/config.py:34-39` default `postgres`/`postgres`. Não há `GRANT` nem role somente leitura. `rag/query/retriever.py:134-148` interpola só cláusulas fixas; pergunta e vetor são binds. `rag/eval/golden.py:72-78` interpola cidade e slug, só no avaliador.
 - Problema: um defeito na UI pode escrever em qualquer tabela. Não há text-to-SQL no chat.
 - Recomendação: role com `SELECT` nas tabelas analíticas e `INSERT`/`UPDATE` só em `rag_query_log`. Logar também recusa e resposta vetorial, e passar o texto vetorial em `verify_numbers`. Princípio: menor privilégio. A role fica estrutural; o log e o verificador cabem antes.
-- Estado: aberto.
+- Estado: fechado. `tests/db/test_app_role.py` mostra que `aquele_trem_app` lê `producao_agricola` e não insere. `tests/db/test_config.py` exige `quote_plus` na senha. O log e o verificador já estavam fechados em ARQ-003 e ARQ-004.
 
 ### ARQ-015 — dependências sem lock
 
@@ -315,12 +315,11 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 | ARQ-005 | CV do Ridge por ano, com ADR | fechado |
 | ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | fechado |
 | ARQ-007 | RMSEs do multi-step na mesma amostra | fechado |
-| ARQ-014 | Log de recusa e resposta vetorial; `verify_numbers` no texto vetorial. A role de banco fica no grupo opcional | aberto |
+| ARQ-014 | Role `aquele_trem_app` com leitura analítica e escrita só em `rag_query_log` | fechado |
 | Lockfile | `uv lock` ou pip-tools, e o CI instala do lock | fechado |
 
 ### Opcionais / pós-TCC
 
-- Role de banco com `SELECT` nas tabelas analíticas e escrita só em `rag_query_log`.
 - mypy estrito, ruff `B`, pre-commit, `pytest-cov` com teto modesto.
 - O extrato SIDRA 5457 não tem código de município. A limitação está em `docs/cp4-clustering/analysis-v3.md`. Não acrescentar coluna nem outra fonte.
 - O estimador da execução fica em `estimator.joblib`, com o sha256 no `report.json`. O binário não entra no git.

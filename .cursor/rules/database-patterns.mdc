@@ -21,6 +21,6 @@ stmt.on_conflict_do_update(
 
 - `rag_query_log` needs an ORM model before `alembic revision --autogenerate`.
 - The latest clustering run is `max(Cluster.id)`, not UUID order (ARQ-008).
+- Connection string for migrations and loaders comes from `DATABASE_URL`. The Streamlit engine uses `DATABASE_URL_APP` and the role `aquele_trem_app`.
 - Quote user and password with `urllib.parse.quote_plus` when building the URL.
-- Connection string comes from `DATABASE_URL`. Never hardcode credentials.
 - `CULTURA_SEED` slugs equal `etl.constants.TARGET_CROPS`.

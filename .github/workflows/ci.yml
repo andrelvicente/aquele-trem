@@ -16,6 +16,7 @@ env:
   POSTGRES_PASSWORD: postgres
   POSTGRES_DB: aquele_trem
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aquele_trem
+  DATABASE_URL_APP: postgresql://aquele_trem_app:aquele_trem_app@localhost:5432/aquele_trem
 
 jobs:
   # ── 1. Lint & format ──────────────────────────────────────────────────────

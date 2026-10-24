@@ -7,7 +7,7 @@ description: >-
 
 # RAG guardrails
 
-Read `rag-patterns.mdc` and `app-patterns.mdc`. Open only the `ARQ` you are closing (ARQ-003, ARQ-004, ARQ-009, ARQ-014).
+Read `rag-patterns.mdc` and `app-patterns.mdc`.
 
 1. If the question resolved a municipality, retrieval does not fall through to the unfiltered corpus.
 2. Vector text passes `verify_numbers` before the user sees it. A new number or a new municipality drops the narrative.
@@ -15,4 +15,4 @@ Read `rag-patterns.mdc` and `app-patterns.mdc`. Open only the `ARQ` you are clos
 4. `app` may import `rag`. `rag` may import `db`. `rag` does not import `app`.
 5. The chat shows a fixed Portuguese sentence on failure and calls `logger.exception`. Do not interpolate the exception.
 6. Cite the tool row, or the document id plus municipality, crop, and an excerpt.
-7. A read-only database role is post-thesis. Do not add it in the grounding change.
+7. The chat engine is `DATABASE_URL_APP` (`aquele_trem_app`): `SELECT` on analytical tables, `INSERT`/`UPDATE` only on `rag_query_log`. Loaders and Alembic stay on the owner URL.

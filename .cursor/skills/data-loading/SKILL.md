@@ -14,4 +14,4 @@ Read `etl-patterns.mdc` and `database-patterns.mdc`. Sentinel `None`, measure up
 3. A second load updates measures (`on_conflict_do_update`). Assert the new number, not only the row count.
 4. Lock `set(etl slugs) == set(db slugs)` with a test.
 5. Duplicate natural keys fail before `write_parquet`.
-6. Pytest uses the database `aquele_trem_test`. Do not point `tests/db` at the development `DATABASE_URL`: the fixture truncates analytical tables.
+6. Pytest uses the owner URL against `aquele_trem_test`. The fixture truncates analytical tables. `DATABASE_URL_APP` cannot write those tables.
