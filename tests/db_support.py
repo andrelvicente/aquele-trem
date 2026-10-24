@@ -6,13 +6,14 @@ nested conftest files, so these fixtures are not loaded as a plugin.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Generator
 from pathlib import Path
 
 import pytest
 from alembic.config import Config
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
 
 from alembic import command  # type: ignore[attr-defined]
@@ -30,6 +31,8 @@ TRUNCATE_TABLES = (
     "municipios",
     "culturas",
 )
+
+TEST_DATABASE_NAME = "aquele_trem_test"
 
 
 def postgres_available() -> bool:
@@ -65,16 +68,45 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip)
 
 
+def test_database_url(owner_url: str) -> str:
+    """Point pytest at aquele_trem_test so the development database is not truncated."""
+    parsed = make_url(owner_url)
+    if not parsed.drivername.startswith("postgresql"):
+        return owner_url
+    if parsed.database == TEST_DATABASE_NAME:
+        return owner_url
+
+    admin_engine = create_engine(parsed.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    try:
+        with admin_engine.connect() as connection:
+            exists = connection.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"),
+                {"name": TEST_DATABASE_NAME},
+            ).scalar()
+            if exists is None:
+                connection.execute(text(f"CREATE DATABASE {TEST_DATABASE_NAME}"))
+    finally:
+        admin_engine.dispose()
+    return parsed.set(database=TEST_DATABASE_NAME).render_as_string(hide_password=False)
+
+
 @pytest.fixture(scope="session")
 def db_engine() -> Generator[Engine, None, None]:
     """Provide a database engine and ensure migrations are applied."""
+    url = test_database_url(get_database_url())
+    previous = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = url
     get_engine.cache_clear()
-    engine = get_engine()
+    engine = get_engine(url)
     config = Config("alembic.ini")
     command.upgrade(config, "head")
     yield engine
     engine.dispose()
     get_engine.cache_clear()
+    if previous is None:
+        os.environ.pop("DATABASE_URL", None)
+    else:
+        os.environ["DATABASE_URL"] = previous
 
 
 @pytest.fixture

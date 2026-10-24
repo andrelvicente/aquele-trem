@@ -32,8 +32,6 @@ if text in {"..", "..."}:
     return None
 ```
 
-Estado atual: ARQ-001. `etl/transformers/sentinels.py` still returns `float("nan")`.
-
 Crop slugs: `soja`, `milho`, `cana_de_acucar`, `cafe`, `cafe_arabica`, `cafe_canephora`. When the breakdown exists, total coffee is arábica plus canephora, with `"-"` as zero. A missing variety stays `None`. CP4 and CP5 use the varieties or the total, never both in one vector.
 
 Years: 2000–2025. Output: `data/processed/pam_sudeste.parquet` and `quality_report.json`. Duplicate natural keys abort before `write_parquet`. Run: `python -m etl.pipeline`.

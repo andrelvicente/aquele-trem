@@ -19,7 +19,7 @@ stmt.on_conflict_do_update(
 )
 ```
 
-Estado atual: ARQ-001 and ARQ-002. `db/loaders/pam.py` still uses `on_conflict_do_nothing` and passes NaN through.
+Estado atual: ARQ-002. `db/loaders/pam.py` still uses `on_conflict_do_nothing`. Missing measures are stored as `NULL`.
 
 - `rag_query_log` needs an ORM model before `alembic revision --autogenerate`.
 - The latest clustering run is `max(Cluster.id)`, not UUID order (ARQ-008).

@@ -33,6 +33,23 @@ PRODUCAO_COLUMNS = (
     "valor_producao",
 )
 
+MEASURE_COLUMNS = (
+    "area_plantada",
+    "area_colhida",
+    "quantidade_produzida",
+    "rendimento_medio",
+    "valor_producao",
+)
+
+
+def _measure(value: object) -> float | None:
+    """Map a missing IBGE cell to SQL NULL. PostgreSQL NaN is not NULL."""
+    if value is None or pd.isna(value):
+        return None
+    if isinstance(value, int | float):
+        return float(value)
+    return float(str(value))
+
 
 def _chunked(records: list[dict[str, object]], size: int) -> list[list[dict[str, object]]]:
     return [records[index : index + size] for index in range(0, len(records), size)]
@@ -76,11 +93,11 @@ def _prepare_producao_records(
                 "municipio_id": municipio_id,
                 "cultura_id": cultura_id,
                 "ano": int(row.ano),
-                "area_plantada": row.area_plantada,
-                "area_colhida": row.area_colhida,
-                "quantidade_produzida": row.quantidade_produzida,
-                "rendimento_medio": row.rendimento_medio,
-                "valor_producao": row.valor_producao,
+                "area_plantada": _measure(row.area_plantada),
+                "area_colhida": _measure(row.area_colhida),
+                "quantidade_produzida": _measure(row.quantidade_produzida),
+                "rendimento_medio": _measure(row.rendimento_medio),
+                "valor_producao": _measure(row.valor_producao),
             }
         )
     return records

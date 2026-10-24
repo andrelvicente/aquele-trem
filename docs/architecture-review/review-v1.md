@@ -82,7 +82,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `etl/transformers/sentinels.py:19-20` devolve `float("nan")` quando o mapa vale `None`. `db/loaders/pam.py:74-84` copia o float para `NUMERIC`.
 - Problema: no PostgreSQL, `NaN` numérico não é `NULL`. `IS NULL` não o encontra, e `SUM`/`AVG` contaminam. Hipótese de runtime: o `INSERT` não foi executado nesta revisão; o caminho no código está confirmado.
 - Recomendação: `None` quando `pd.isna`, com teste de loader. Princípio: dado ausente é `NULL`, não um valor de ponto flutuante. Prática: contrato de dados explícito.
-- Estado: aberto.
+- Estado: fechado. `tests/etl/test_sentinels.py` espera `None`; `tests/db/test_loaders.py` relê a célula com `IS NULL`.
 
 ### ARQ-002 — reload não atualiza a medida
 
@@ -290,7 +290,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 
 | ID | Item | Status |
 |----|------|--------|
-| ARQ-001 | `NaN` → `None` no loader, com teste | aberto |
+| ARQ-001 | `NaN` → `None` no loader, com teste | fechado |
 | ARQ-004 | Mensagem de erro fixa no chat | aberto |
 | ARQ-008 | Ordenar execução de cluster por `id`, com teste | aberto |
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | aberto |

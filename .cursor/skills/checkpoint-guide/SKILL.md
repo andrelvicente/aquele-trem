@@ -9,7 +9,7 @@ description: >-
 
 CP0–CP6 and CP8 are done. There is no CP7. CP9 is open. Closed definitions live in `README.md`. Do not re-open a closed checkpoint unless the user names an `ARQ`.
 
-Sentinel target is `None`. Estado atual: ARQ-001. The code still returns `float("nan")`.
+Sentinel target is `None`. `".."` and `"..."` stay `None` through Parquet and PostgreSQL.
 
 ## Contracts already locked
 

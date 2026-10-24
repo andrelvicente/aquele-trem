@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sqlalchemy import func, select
+import pandas as pd
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from db.constants import (
@@ -12,7 +13,7 @@ from db.constants import (
     EXPECTED_MUNICIPIO_COUNT,
     EXPECTED_PRODUCAO_COUNT,
 )
-from db.loaders.pam import load_pam_parquet, validate_counts
+from db.loaders.pam import load_municipios, load_pam_parquet, load_producao, validate_counts
 from db.loaders.seed import seed_culturas
 from db.models import Cultura, Municipio, ProducaoAgricola
 
@@ -73,3 +74,31 @@ def test_producao_references(db_session: Session, pam_parquet_path: Path) -> Non
 
     assert orphan_municipios == 0
     assert orphan_culturas == 0
+
+
+def test_missing_measure_loads_as_null(db_session: Session) -> None:
+    """A NaN or None measure is stored as SQL NULL, not PostgreSQL NaN."""
+    frame = pd.DataFrame(
+        [
+            {
+                "municipio": "Sentinel",
+                "estado": "MG",
+                "ano": 2000,
+                "cultura": "soja",
+                "area_plantada": float("nan"),
+                "area_colhida": None,
+                "quantidade_produzida": 10.0,
+                "rendimento_medio": 1.0,
+                "valor_producao": 2.0,
+            }
+        ]
+    )
+    cultura_map = seed_culturas(db_session)
+    municipio_map = load_municipios(db_session, frame)
+    load_producao(db_session, frame, municipio_map, cultura_map)
+    db_session.commit()
+
+    is_null = db_session.scalar(text("SELECT area_plantada IS NULL FROM producao_agricola"))
+    harvested = db_session.scalar(text("SELECT area_colhida IS NULL FROM producao_agricola"))
+    assert is_null is True
+    assert harvested is True

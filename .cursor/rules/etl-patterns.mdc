@@ -22,8 +22,6 @@ if text in {"..", "..."}:
     return None
 ```
 
-Estado atual: ARQ-001. `etl/transformers/sentinels.py` still returns `float("nan")`.
-
 - Count tokens that fail numeric conversion in the quality report.
 - Stop the pipeline when a natural key is duplicated. Do not write the Parquet first.
 - Re-runs must be idempotent. The quality report keeps row counts, null rates and year coverage.
