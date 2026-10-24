@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from db.constants import LOADER_CHUNK_SIZE
 from db.models import Cluster, Cultura, FeaturesMl, Municipio
+from ml.artifacts import write_estimator
 from ml.clustering.constants import (
     ALGO_DBSCAN,
     ALGO_KMEANS,
@@ -162,11 +163,11 @@ def _cluster_crop(
     cultura_slug: str,
     run_id: uuid.UUID,
     output_dir: Path,
-) -> tuple[list[dict[str, object]], dict[str, Any]]:
+) -> tuple[list[dict[str, object]], dict[str, Any], dict[str, Any]]:
     """Run K-Means and DBSCAN for one crop; return DB records and report section."""
     preprocessed = prepare_crop_matrix(features_df, cultura_id)
     if preprocessed is None:
-        return [], {"skipped": True, "reason": "no complete feature rows"}
+        return [], {"skipped": True, "reason": "no complete feature rows"}, {}
 
     km = fit_kmeans(preprocessed.feature_matrix)
     centroids_unscaled = preprocessed.scaler.inverse_transform(km.centroids_scaled)
@@ -293,7 +294,15 @@ def _cluster_crop(
             "calinski_harabasz": db_calinski_harabasz,
         },
     }
-    return records, report_section
+    return (
+        records,
+        report_section,
+        {
+            "scaler": preprocessed.scaler,
+            "kmeans": km.model,
+            "dbscan": db.model,
+        },
+    )
 
 
 def _write_report(report: dict[str, Any], output_dir: Path) -> Path:
@@ -318,13 +327,14 @@ def run_clustering(
     run_id = uuid.uuid4()
     all_records: list[dict[str, object]] = []
     culturas_report: dict[str, Any] = {}
+    estimators: dict[str, Any] = {}
 
     for cultura_id in sorted(features_df["cultura_id"].unique()):
         slug_row = features_df.loc[features_df["cultura_id"] == cultura_id, "cultura_slug"]
         cultura_slug = str(slug_row.iloc[0])
         logger.info("Clustering cultura=%s (id=%d)", cultura_slug, cultura_id)
 
-        records, section = _cluster_crop(
+        records, section, bundle = _cluster_crop(
             features_df,
             int(cultura_id),
             cultura_slug,
@@ -333,6 +343,8 @@ def run_clustering(
         )
         all_records.extend(records)
         culturas_report[cultura_slug] = section
+        if bundle:
+            estimators[cultura_slug] = bundle
 
     if all_records:
         upserted = upsert_clusters(session, all_records)
@@ -345,6 +357,10 @@ def run_clustering(
         "run_id": str(run_id),
         "estado": estado,
         "rows_persisted": upserted,
+        "estimator_sha256": write_estimator(
+            {"run_id": str(run_id), "culturas": estimators},
+            output_dir,
+        ),
         "culturas": culturas_report,
     }
     report_path = _write_report(report, output_dir)

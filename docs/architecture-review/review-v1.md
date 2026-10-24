@@ -226,7 +226,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: não há `joblib` nem `pickle` em `ml/`. `run_id = uuid.uuid4()` em `ml/clustering/loader.py` e `ml/prediction/loader.py`.
 - Problema: um ano novo exige refit, e o refit do scaler move todos os municípios. UUID não ordena no tempo (ver ARQ-008).
 - Recomendação: não introduzir plataforma de tracking. Se persistir, gravar o estimador ao lado do `report.json` sob o mesmo `run_id`. Princípio: artefato reprodutível sem serviço novo.
-- Estado: aberto, pós-TCC.
+- Estado: fechado. `tests/ml/test_artifacts.py` confere o sha256 de `estimator.joblib`. O relatório da execução grava esse hash. O binário fica de fora do git.
 
 ### ARQ-020 — a rule de ETL descrevia outro pipeline
 
@@ -323,7 +323,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 - Role de banco com `SELECT` nas tabelas analíticas e escrita só em `rag_query_log`.
 - mypy estrito, ruff `B`, pre-commit, `pytest-cov` com teto modesto.
 - O extrato SIDRA 5457 não tem código de município. A limitação está em `docs/cp4-clustering/analysis-v3.md`. Não acrescentar coluna nem outra fonte.
-- Persistir o estimador ao lado do `report.json` (ARQ-019).
+- O estimador da execução fica em `estimator.joblib`, com o sha256 no `report.json`. O binário não entra no git.
 - Testes de `app/queries` sem browser, e hit@5 por `chave` no golden set.
 - Fatiar `rag/query/intent.py` e `rag/tools/producao.py` sem mudar comportamento.
 - Coluna `created_at` em `clusters` no lugar de inferir ordem pelo `id`.

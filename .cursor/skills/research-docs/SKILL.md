@@ -15,7 +15,7 @@ cp data/processed/clustering/report.json docs/cp4-clustering/results-vN/
 cp data/processed/clustering/*.html docs/cp4-clustering/results-vN/plots/
 ```
 
-`vN` is the next unused version. Never replace an existing `results-v*` directory.
+`vN` is the next unused version. Never replace an existing `results-v*` directory. The run also writes `estimator.joblib` beside the active report. Copy the report, not the joblib. The archived `report.json` keeps `estimator_sha256`. `*.joblib` stays out of git.
 
 ### 2. After running (document findings)
 
