@@ -110,7 +110,7 @@ def _set_feedback(log_id: int, value: int) -> None:
 def _remember(response: RAGResponse) -> None:
     if response.intent is None or response.modo == "recusa":
         return
-    st.session_state.rag_last_intent = response.intent.model_dump()
+    st.session_state.rag_last_intent = response.intent.model_dump(mode="json")
 
 
 if "rag_messages" not in st.session_state:
@@ -179,7 +179,9 @@ if isinstance(prompt, str) and prompt:
                 role="assistant",
                 content=response.answer,
                 sources=_format_sources(response),
-                intent=None if response.intent is None else dict(response.intent.model_dump()),
+                intent=(
+                    None if response.intent is None else response.intent.model_dump(mode="json")
+                ),
                 facts=facts,
                 modo=response.modo,
                 sugestoes=response.sugestoes,
