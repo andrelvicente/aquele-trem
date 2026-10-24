@@ -265,6 +265,87 @@ def _matches_parquet(record: dict[str, Any], expected: Sequence[object]) -> bool
     return abs(parsed - float(raw)) <= 1e-4
 
 
+def evaluate_retrieval(records: list[dict[str, Any]]) -> dict[str, float]:
+    """hit@5 for glossary questions: a glossary document must appear in the top 5."""
+    from db.session import get_session
+    from rag.query.retriever import DocumentoRagRetriever
+
+    vector_records = [record for record in records if record.get("intent") == "glossario"]
+    hits = 0
+    with get_session() as session:
+        retriever = DocumentoRagRetriever(session)
+        for record in vector_records:
+            retriever.bind_intent(parse_intent(record["pergunta"], _catalog()))
+            nodes = retriever.retrieve(record["pergunta"])
+            top = nodes[:5]
+            if any(node.node.metadata.get("doc_tipo") == "glossario" for node in top):
+                hits += 1
+    total = len(vector_records)
+    return {
+        "retrieval_n": float(total),
+        "hit_at_5": (hits / total) if total else 0.0,
+    }
+
+
+def evaluate_e2e(records: list[dict[str, Any]], *, limit: int = 40) -> dict[str, Any]:
+    """Ask a sample through the engine and measure numeric fidelity. Not for CI."""
+    import time
+    from datetime import date
+
+    from db.session import get_session
+    from rag.answer.render import render_answer
+    from rag.answer.verify import verify_numbers
+    from rag.config import get_rag_settings
+    from rag.query.engine import RAGQueryEngine
+
+    settings = get_rag_settings()
+    sample = [record for record in records if isinstance(record.get("gabarito_sql"), str)][:limit]
+    latencies: list[float] = []
+    checked = 0
+    faithful = 0
+    fallbacks = 0
+    with get_session() as session:
+        engine = RAGQueryEngine(session, settings=settings)
+        catalog_names = tuple(item.nome for item in engine._catalog().municipios)
+        for record in sample:
+            started = time.perf_counter()
+            response = engine.ask(record["pergunta"])
+            latencies.append((time.perf_counter() - started) * 1000)
+            if response.modo != "ferramenta" or response.facts is None or response.intent is None:
+                continue
+            checked += 1
+            if "narrativa omitida" in response.answer:
+                fallbacks += 1
+            reference = render_answer(response.intent, response.facts)
+            allowed = tuple(
+                str(row["municipio"]) for row in response.facts.linhas if row.get("municipio")
+            )
+            if verify_numbers(
+                response.answer,
+                reference,
+                allowed_names=allowed,
+                catalog_names=catalog_names,
+            ).ok:
+                faithful += 1
+    latencies.sort()
+
+    def _percentile(rank: float) -> float:
+        if not latencies:
+            return 0.0
+        index = min(len(latencies) - 1, int(round(rank * (len(latencies) - 1))))
+        return latencies[index]
+
+    return {
+        "e2e_n": checked,
+        "e2e_fidelity": (faithful / checked) if checked else 0.0,
+        "e2e_fallbacks": fallbacks,
+        "e2e_latency_p50_ms": _percentile(0.50),
+        "e2e_latency_p95_ms": _percentile(0.95),
+        "e2e_model": settings.resolved_llm_model,
+        "e2e_date": date.today().isoformat(),
+    }
+
+
 def _write(report: dict[str, Any]) -> None:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -272,18 +353,25 @@ def _write(report: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    """CLI: --parser, --tools, or both."""
-    parser = argparse.ArgumentParser(description="Evaluate RAG intent and tools.")
+    """CLI: --parser, --tools, --retrieval, or a combination."""
+    parser = argparse.ArgumentParser(description="Evaluate RAG intent, tools and retrieval.")
     parser.add_argument("--parser", action="store_true")
     parser.add_argument("--tools", action="store_true")
+    parser.add_argument("--retrieval", action="store_true")
+    parser.add_argument("--e2e", action="store_true", help="Sample of 40 questions. Not for CI.")
     parser.add_argument("--golden", type=Path, default=GOLDEN_PATH)
     args = parser.parse_args()
     records = load_golden(args.golden)
     report: dict[str, Any] = {"n_golden": len(records)}
-    if args.parser or not args.tools:
+    selected = args.parser or args.tools or args.retrieval or args.e2e
+    if args.parser or not selected:
         report.update(evaluate_parser(records))
     if args.tools:
         report.update(evaluate_tools(records))
+    if args.retrieval:
+        report.update(evaluate_retrieval(records))
+    if args.e2e:
+        report.update(evaluate_e2e(records))
     _write(report)
 
 
