@@ -133,7 +133,8 @@ flowchart LR
 ```bash
 # 1. Ambiente Python
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -r requirements.txt
+pip install -e . --no-deps
 
 # 2. Variáveis de ambiente
 cp .env.example .env

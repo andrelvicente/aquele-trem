@@ -194,7 +194,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `pyproject.toml:11-32` só tem limites `>=`. Não há `uv.lock` nem `poetry.lock`. Busca em `*.py`: nenhum `import polars` e nenhum `vector_stores`. A busca vetorial é SQL direto.
 - Problema: o DoD do CP9 pede versões reprodutíveis. Polars está na stack declarada e não é usado: documentar, não remover nesta fase.
 - Recomendação: lockfile e CI instalando do lock. `llama-index-vector-stores-postgres` pode sair se o import continuar ausente. Princípio: build reproduzível (12-factor e supply chain).
-- Estado: aberto.
+- Estado: fechado. `requirements.txt` é o lock do pip-tools. O CI instala esse arquivo. O pacote de vector store saiu do `pyproject.toml`. Polars permanece declarado.
 
 ### ARQ-016 — status de checkpoint diverge
 
@@ -301,7 +301,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | fechado |
 | ARQ-017 | ADR 004 com 11 features | fechado |
 | ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | fechado |
-| ARQ-015 | Remover `llama-index-vector-stores-postgres` se o import continuar ausente | aberto |
+| ARQ-015 | Remover `llama-index-vector-stores-postgres` se o import continuar ausente | fechado |
 | ARQ-022 | `ttl` no cache e GeoJSON cacheado por execução | fechado |
 | ARQ-020 | Rule de ETL | fechado (só a rule) |
 
@@ -316,7 +316,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 | ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | fechado |
 | ARQ-007 | RMSEs do multi-step na mesma amostra | fechado |
 | ARQ-014 | Log de recusa e resposta vetorial; `verify_numbers` no texto vetorial. A role de banco fica no grupo opcional | aberto |
-| Lockfile | `uv lock` ou pip-tools, e o CI instala do lock | aberto |
+| Lockfile | `uv lock` ou pip-tools, e o CI instala do lock | fechado |
 
 ### Opcionais / pós-TCC
 

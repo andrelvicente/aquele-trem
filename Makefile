@@ -6,7 +6,8 @@ setup:
 	python3.12 -m venv .venv
 	@echo "==> Instalando dependências..."
 	.venv/bin/pip install --upgrade pip
-	.venv/bin/pip install -e ".[dev]"
+	.venv/bin/pip install -r requirements.txt
+	.venv/bin/pip install -e . --no-deps
 	@echo "==> Copiando .env.example para .env (se ainda não existir)..."
 	@[ -f .env ] || cp .env.example .env
 	@echo "==> Subindo serviços com Docker..."
@@ -29,7 +30,8 @@ venv:
 	@echo "==> Atualizando pip..."
 	@.venv/bin/pip install --quiet --upgrade pip
 	@echo "==> Instalando dependências..."
-	@.venv/bin/pip install -e ".[dev]"
+	@.venv/bin/pip install --quiet -r requirements.txt
+	@.venv/bin/pip install --quiet -e . --no-deps
 	@echo ""
 	@echo "==> Ambiente virtual pronto. Para ativar, execute:"
 	@echo ""
