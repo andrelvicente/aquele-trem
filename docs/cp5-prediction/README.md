@@ -1,6 +1,6 @@
 # CP5 — Predição de Produção Agrícola (MG)
 
-**Status: Concluído (v5)** — versão canônica: [results-v5/](results-v5/) | [analysis-v5.md](analysis-v5.md) | [analysis-final.md](analysis-final.md)
+**Status: Concluído.** O protocolo de seleção vigente é a [v6](results-v6/) ([analysis-v6.md](analysis-v6.md), ADR 011). A [v5](results-v5/) permanece como evidência do protocolo anterior, em que `best_model` saía do RMSE de teste.
 
 Previsão de `quantidade_produzida` por município e cultura com validação temporal estrita (treino ≤2019, teste 2020–2025). A v5 estende o teste em um ano (ADR 006); v1–v4 usavam teste 2020–2024 e permanecem arquivadas.
 
@@ -36,7 +36,7 @@ Previsão de `quantidade_produzida` por município e cultura com validação tem
 | Conjunto | Anos | Observação |
 |----------|------|------------|
 | Treino | 2003–2019 | Primeiros anos descartados por lag/rolling incompleto |
-| Teste | 2020–2025 | Lags baseados em valores reais (single-step) |
+| Teste | 2020–2025 | No one-step, os lags usam o ano anterior observado. Na cadeia da v6, área e rendimento ficam em 2019 (ADR 011). |
 
 ## Pipeline
 
