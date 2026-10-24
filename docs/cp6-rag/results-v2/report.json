@@ -1,0 +1,8 @@
+{
+  "estado": "MG",
+  "documents_generated": 3498,
+  "documents_skipped": 0,
+  "documents_persisted": 3498,
+  "embedding_model": "text-embedding-3-small",
+  "embedding_batch_size": 100
+}
