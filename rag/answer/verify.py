@@ -1,0 +1,75 @@
+"""Check that a narrative does not introduce numbers or municipalities."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from rag.query.entities import normalize_text
+
+_NUMBER = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?")
+
+
+@dataclass(frozen=True, slots=True)
+class VerifyReport:
+    """Result of comparing a narrative with the deterministic answer."""
+
+    ok: bool
+    motivo: str | None = None
+
+
+def _parse_number(token: str) -> float | None:
+    """Parse a Portuguese number. Dots group thousands; the comma is the decimal mark."""
+    if "." in token and "," in token:
+        token = token.replace(".", "").replace(",", ".")
+    elif "," in token:
+        token = token.replace(",", ".")
+    elif "." in token:
+        token = token.replace(".", "")
+    try:
+        return float(token)
+    except ValueError:
+        return None
+
+
+def _numbers(text: str) -> list[float]:
+    found: list[float] = []
+    for match in _NUMBER.finditer(text):
+        number = _parse_number(match.group(0))
+        if number is not None:
+            found.append(number)
+    return found
+
+
+def _close(number: float, allowed: list[float]) -> bool:
+    return any(abs(number - candidate) <= 0.5 for candidate in allowed)
+
+
+def verify_numbers(
+    answer: str,
+    reference: str,
+    *,
+    allowed_names: tuple[str, ...] = (),
+    catalog_names: tuple[str, ...] = (),
+) -> VerifyReport:
+    """Accept an answer whose numbers already appear in the tool render.
+
+    Years from 2000 to 2025 are allowed even when the render does not repeat them.
+    A municipality name from the catalog that is not in the tool rows fails the check.
+    """
+    allowed = _numbers(reference)
+    for number in _numbers(answer):
+        if 2000 <= number <= 2025 and number == int(number):
+            continue
+        if not _close(number, allowed):
+            return VerifyReport(ok=False, motivo=f"número fora dos fatos: {number}")
+
+    allowed_norm = {normalize_text(name) for name in allowed_names if name}
+    normalized_answer = normalize_text(answer)
+    for name in catalog_names:
+        token = normalize_text(name)
+        if len(token) < 4 or token in allowed_norm:
+            continue
+        if re.search(rf"\b{re.escape(token)}\b", normalized_answer):
+            return VerifyReport(ok=False, motivo=f"município fora dos fatos: {name}")
+    return VerifyReport(ok=True)

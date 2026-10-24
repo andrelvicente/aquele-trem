@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import time
 from typing import Literal
 
 from llama_index.core.prompts import PromptTemplate
@@ -12,15 +14,18 @@ from llama_index.core.schema import NodeWithScore
 from llama_index.llms.gemini import Gemini
 from llama_index.llms.openai import OpenAI
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from db.models import Municipio
 from rag.answer.render import render_answer
+from rag.answer.synth import synthesize
+from rag.answer.verify import verify_numbers
 from rag.config import LLMProvider, RagSettings, get_rag_settings
 from rag.constants import QA_PROMPT_TEMPLATE
 from rag.query.entities import PREFERRED_STATE, MunicipioRef, normalize_text
 from rag.query.intent import IntentCatalog, QueryIntent, parse_intent
+from rag.query.intent_llm import refine_intent
 from rag.query.retriever import DocumentoRagRetriever
 from rag.query.router import execute, route
 from rag.tools.result import ToolResult
@@ -49,6 +54,7 @@ class RAGResponse(BaseModel):
     facts: ToolResult | None = None
     modo: Literal["ferramenta", "vetorial", "recusa", "esclarecimento"] = "vetorial"
     sugestoes: tuple[str, ...] = ()
+    log_id: int | None = None
 
 
 def build_llm(settings: RagSettings):
@@ -137,6 +143,7 @@ class RAGQueryEngine:
         """Bind the session. The LLM is created only when a vector answer is needed."""
         self._session = session
         self._settings = settings or get_rag_settings()
+        self._retriever: DocumentoRagRetriever | None = None
         self._query_engine: RetrieverQueryEngine | None = None
 
     def _catalog(self) -> IntentCatalog:
@@ -145,7 +152,7 @@ class RAGQueryEngine:
     def _vector_engine(self) -> RetrieverQueryEngine:
         if self._query_engine is None:
             llm = build_llm(self._settings)
-            retriever = DocumentoRagRetriever(
+            self._retriever = DocumentoRagRetriever(
                 self._session,
                 settings=self._settings,
                 similarity_top_k=self._settings.rag_top_k,
@@ -155,7 +162,7 @@ class RAGQueryEngine:
                 text_qa_template=PromptTemplate(QA_PROMPT_TEMPLATE),
             )
             self._query_engine = RetrieverQueryEngine(
-                retriever=retriever,
+                retriever=self._retriever,
                 response_synthesizer=response_synthesizer,
             )
         return self._query_engine
@@ -168,7 +175,14 @@ class RAGQueryEngine:
     ) -> RAGResponse:
         """Answer a question from a SQL tool, or from documents when no tool applies."""
         logger.info("RAG query: %s", question)
-        intent = parse_intent(question, self._catalog(), previous=previous_intent)
+        started = time.perf_counter()
+        catalog = self._catalog()
+        intent = refine_intent(
+            question,
+            parse_intent(question, catalog, previous=previous_intent),
+            catalog,
+            self._settings,
+        )
         chosen = route(intent)
         if chosen.modo in {"recusa", "esclarecimento"}:
             return RAGResponse(
@@ -186,16 +200,44 @@ class RAGQueryEngine:
                     modo="esclarecimento",
                     sugestoes=chosen.sugestoes,
                 )
+            answer = render_answer(intent, result)
+            narrative = synthesize(question, answer, settings=self._settings)
+            if narrative:
+                allowed = tuple(
+                    str(row["municipio"]) for row in result.linhas if row.get("municipio")
+                )
+                check = verify_numbers(
+                    narrative,
+                    answer,
+                    allowed_names=allowed,
+                    catalog_names=tuple(item.nome for item in catalog.municipios),
+                )
+                if check.ok:
+                    answer = narrative
+                else:
+                    answer = f"{answer}\n\n_narrativa omitida por inconsistência numérica_"
             sources = [_citation_from_facts(result)] if result.linhas else []
+            log_id = self._log(
+                question,
+                intent,
+                ferramenta=result.ferramenta,
+                modo="ferramenta",
+                latencia_ms=int((time.perf_counter() - started) * 1000),
+                verificado=narrative is None or narrative == answer,
+            )
             return RAGResponse(
-                answer=render_answer(intent, result),
+                answer=answer,
                 sources=sources,
                 intent=intent,
                 facts=result,
                 modo="ferramenta",
+                log_id=log_id,
             )
         try:
-            response = self._vector_engine().query(question)
+            engine = self._vector_engine()
+            if self._retriever is not None:
+                self._retriever.bind_intent(intent)
+            response = engine.query(question)
         except ValueError:
             logger.info("Vector answer skipped: LLM key is not configured")
             return RAGResponse(
@@ -214,3 +256,41 @@ class RAGQueryEngine:
             intent=intent,
             modo="vetorial",
         )
+
+    def _log(
+        self,
+        question: str,
+        intent: QueryIntent,
+        *,
+        ferramenta: str | None,
+        modo: str,
+        latencia_ms: int,
+        verificado: bool | None,
+    ) -> int | None:
+        """Persist one question. Failures never change the answer."""
+        try:
+            row = self._session.execute(
+                text(
+                    "INSERT INTO rag_query_log "
+                    "(pergunta, intent, ferramenta, modo, latencia_ms, verificado) "
+                    "VALUES (:pergunta, CAST(:intent AS jsonb), :ferramenta, :modo, "
+                    ":latencia_ms, :verificado) RETURNING id"
+                ),
+                {
+                    "pergunta": question,
+                    "intent": json.dumps(intent.model_dump(), ensure_ascii=False),
+                    "ferramenta": ferramenta,
+                    "modo": modo,
+                    "latencia_ms": latencia_ms,
+                    "verificado": verificado,
+                },
+            ).first()
+        except Exception:
+            logger.debug("rag_query_log insert skipped", exc_info=True)
+            return None
+        if row is None:
+            return None
+        try:
+            return int(row[0])
+        except (TypeError, ValueError):
+            return None

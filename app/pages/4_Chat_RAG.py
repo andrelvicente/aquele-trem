@@ -29,6 +29,7 @@ class ChatMessage:
     facts: tuple[dict[str, object], ...] | None = None
     modo: str | None = None
     sugestoes: tuple[str, ...] = ()
+    log_id: int | None = None
 
 
 def _rag_configured() -> tuple[bool, str]:
@@ -95,6 +96,17 @@ def _suggestion_prompt(suggestion: str, intent: dict[str, Any] | None) -> str:
     return f"produção de {cultura} em {suggestion}{ano_txt}"
 
 
+def _set_feedback(log_id: int, value: int) -> None:
+    """Store a thumbs value on the question log. No personal data."""
+    from sqlalchemy import text
+
+    with get_session(get_cached_engine()) as session:
+        session.execute(
+            text("UPDATE rag_query_log SET feedback = :value WHERE id = :log_id"),
+            {"value": value, "log_id": log_id},
+        )
+
+
 def _remember(response: RAGResponse) -> None:
     if response.intent is None or response.modo == "recusa":
         return
@@ -135,6 +147,12 @@ for index, message in enumerate(st.session_state.rag_messages):
             with st.expander("Fontes"):
                 for source in message.sources:
                     st.caption(source)
+        if message.log_id is not None:
+            col_up, col_down = st.columns(2)
+            if col_up.button("Útil", key=f"up-{message.log_id}"):
+                _set_feedback(message.log_id, 1)
+            if col_down.button("Não útil", key=f"down-{message.log_id}"):
+                _set_feedback(message.log_id, -1)
         for suggestion_index, suggestion in enumerate(message.sugestoes):
             label = suggestion if "?" in suggestion else f"Você quis dizer {suggestion}?"
             if st.button(label, key=f"sug-{index}-{suggestion_index}"):
@@ -165,6 +183,7 @@ if isinstance(prompt, str) and prompt:
                 facts=facts,
                 modo=response.modo,
                 sugestoes=response.sugestoes,
+                log_id=response.log_id,
             )
         )
         st.rerun()
