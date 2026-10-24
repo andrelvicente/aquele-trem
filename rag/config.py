@@ -32,6 +32,8 @@ class RagSettings(BaseSettings):
     llm_model: str | None = Field(default=None, alias="LLM_MODEL")
     embedding_model: str = Field(default=DEFAULT_EMBEDDING_MODEL, alias="EMBEDDING_MODEL")
     rag_top_k: int = Field(default=5, alias="RAG_TOP_K", ge=1, le=50)
+    rag_candidates: int = Field(default=20, alias="RAG_CANDIDATES", ge=1, le=100)
+    rag_rrf_k: int = Field(default=60, alias="RAG_RRF_K", ge=1, le=200)
     rag_batch_size: int = Field(default=100, alias="RAG_BATCH_SIZE", ge=1, le=512)
 
     @field_validator("llm_provider", mode="before")

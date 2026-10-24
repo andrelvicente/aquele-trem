@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import logging
-import math
 
 from llama_index.core.retrievers import BaseRetriever
 from llama_index.core.schema import NodeWithScore, QueryBundle, TextNode
-from sqlalchemy import Select, select
+from sqlalchemy import bindparam, select, text
 from sqlalchemy.orm import Session
 
 from db.models import Cultura, DocumentoRag, Municipio
@@ -20,6 +19,7 @@ from rag.query.entities import (
     resolve_entities,
     slug_to_id,
 )
+from rag.query.intent import QueryIntent
 from rag.store.embedder import build_embedder
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,11 @@ class DocumentoRagRetriever(BaseRetriever):
         self._municipios: list[MunicipioRef] | None = None
         self._cultura_ids: dict[str, int] | None = None
         self._nomes_fora_mg: set[str] | None = None
+        self._intent_name: str | None = None
+
+    def bind_intent(self, intent: QueryIntent | None) -> None:
+        """Remember the parsed intent so glossary and cluster searches stay on type."""
+        self._intent_name = None if intent is None else intent.intent
 
     def _load_catalogs(self) -> tuple[list[MunicipioRef], dict[str, int]]:
         """Load MG municipalities for resolution and names that exist only outside MG."""
@@ -70,39 +75,109 @@ class DocumentoRagRetriever(BaseRetriever):
         return self._municipios, self._cultura_ids
 
     def _resolve(self, question: str) -> tuple[list[int], list[int]]:
-        """Return (municipio_ids, cultura_ids) mentioned in the question."""
+        """Return (municipio_ids, cultura_ids) mentioned in the question.
+
+        Café without a variant expands to the three slugs here only. SQL tools keep
+        the total slug so arabica and canephora are not added twice.
+        """
         municipios, cultura_ids = self._load_catalogs()
         entities: ResolvedEntities = resolve_entities(question, municipios, cultura_ids)
-        return list(entities.municipio_ids), slug_to_id(entities.cultura_slugs, cultura_ids)
+        slugs = list(entities.cultura_slugs)
+        if "cafe" in slugs and "cafe_arabica" not in slugs and "cafe_canephora" not in slugs:
+            slugs = [*slugs, "cafe_arabica", "cafe_canephora"]
+        return list(entities.municipio_ids), slug_to_id(tuple(slugs), cultura_ids)
+
+    def _doc_tipos(self) -> tuple[str, ...] | None:
+        if self._intent_name == "glossario":
+            return ("glossario",)
+        if self._intent_name == "cluster":
+            return ("cluster", "par")
+        return None
 
     def _search(
         self,
         query_embedding: list[float],
+        question: str,
         *,
         municipio_ids: list[int],
         cultura_ids: list[int],
     ) -> list[tuple[DocumentoRag, float]]:
-        """Run a vector search constrained by the given entity filters.
+        """Fuse vector and lexical ranks with reciprocal rank fusion.
 
-        Score is cosine similarity (``1 - cosine_distance``), clamped to ``[0, 1]``.
-        A non-finite distance (for example a zero embedding) scores 0.
+        The returned score is the RRF value divided by ``2 / (k + 1)``, so a
+        document that is first in both channels scores 1.
         """
-        distance = DocumentoRag.embedding.cosine_distance(query_embedding).label("dist")
-        stmt: Select[tuple[DocumentoRag, float]] = select(DocumentoRag, distance).where(
-            DocumentoRag.embedding.is_not(None)
-        )
+        clauses = ["TRUE"]
+        params: dict[str, object] = {
+            "q": "[" + ",".join(f"{value:.8f}" for value in query_embedding) + "]",
+            "t": question,
+            "n": self._settings.rag_candidates,
+            "k": self._settings.rag_rrf_k,
+            "top_k": self._similarity_top_k,
+        }
+        expanding: list[str] = []
         if municipio_ids:
-            stmt = stmt.where(DocumentoRag.municipio_id.in_(municipio_ids))
+            clauses.append("municipio_id IN :muni_ids")
+            params["muni_ids"] = list(municipio_ids)
+            expanding.append("muni_ids")
         if cultura_ids:
-            stmt = stmt.where(DocumentoRag.cultura_id.in_(cultura_ids))
-        stmt = stmt.order_by(distance).limit(self._similarity_top_k)
+            clauses.append("cultura_id IN :cultura_ids")
+            params["cultura_ids"] = list(cultura_ids)
+            expanding.append("cultura_ids")
+        doc_tipos = self._doc_tipos()
+        if doc_tipos is not None:
+            clauses.append("doc_tipo IN :doc_tipos")
+            params["doc_tipos"] = list(doc_tipos)
+            expanding.append("doc_tipos")
+        elif not municipio_ids:
+            clauses.append("doc_tipo <> 'par_sem_producao'")
+        filters = " AND ".join(clauses)
+        statement = text(
+            f"""
+            WITH vec AS (
+                SELECT id, row_number() OVER (ORDER BY embedding <=> CAST(:q AS vector)) AS rk
+                FROM documentos_rag
+                WHERE embedding IS NOT NULL AND {filters}
+                LIMIT :n
+            ),
+            lex AS (
+                SELECT id, row_number() OVER (
+                    ORDER BY ts_rank_cd(conteudo_tsv, plainto_tsquery('portuguese', :t)) DESC
+                ) AS rk
+                FROM documentos_rag
+                WHERE conteudo_tsv @@ plainto_tsquery('portuguese', :t) AND {filters}
+                LIMIT :n
+            )
+            SELECT d.id AS id,
+                   COALESCE(1.0 / (:k + vec.rk), 0)
+                       + COALESCE(1.0 / (:k + lex.rk), 0) AS score
+            FROM documentos_rag d
+            LEFT JOIN vec ON vec.id = d.id
+            LEFT JOIN lex ON lex.id = d.id
+            WHERE vec.id IS NOT NULL OR lex.id IS NOT NULL
+            ORDER BY score DESC
+            LIMIT :top_k
+            """
+        )
+        for name in expanding:
+            statement = statement.bindparams(bindparam(name, expanding=True))
+        scale = 2.0 / (self._settings.rag_rrf_k + 1)
+        ranked = list(self._session.execute(statement, params).all())
+        if not ranked:
+            return []
+        ids = [int(row.id) for row in ranked]
+        found = {
+            document.id: document
+            for document in self._session.scalars(
+                select(DocumentoRag).where(DocumentoRag.id.in_(ids))
+            ).all()
+        }
         scored: list[tuple[DocumentoRag, float]] = []
-        for document, dist in self._session.execute(stmt).all():
-            value = float(dist)
-            if not math.isfinite(value):
-                score = 0.0
-            else:
-                score = max(0.0, min(1.0, 1.0 - value))
+        for row in ranked:
+            document = found.get(int(row.id))
+            if document is None:
+                continue
+            score = max(0.0, min(1.0, float(row.score) / scale))
             scored.append((document, score))
         return scored
 
@@ -114,13 +189,17 @@ class DocumentoRagRetriever(BaseRetriever):
         logger.debug("Resolved entities: municipios=%s culturas=%s", municipio_ids, cultura_ids)
 
         scored_rows: list[tuple[DocumentoRag, float]] = []
-        # Progressively relax filters: both → municipality only → crop only → none.
-        attempts = [
-            (municipio_ids, cultura_ids),
-            (municipio_ids, []),
-            ([], cultura_ids),
-            ([], []),
-        ]
+        # Glossary stays on that type. Other questions relax entity filters.
+        attempts: list[tuple[list[int], list[int]]]
+        if self._intent_name == "glossario":
+            attempts = [([], [])]
+        else:
+            attempts = [
+                (municipio_ids, cultura_ids),
+                (municipio_ids, []),
+                ([], cultura_ids),
+                ([], []),
+            ]
         seen: set[tuple[tuple[int, ...], tuple[int, ...]]] = set()
         for muni_filter, cultura_filter in attempts:
             key = (tuple(muni_filter), tuple(cultura_filter))
@@ -129,6 +208,7 @@ class DocumentoRagRetriever(BaseRetriever):
             seen.add(key)
             scored_rows = self._search(
                 query_embedding,
+                question,
                 municipio_ids=muni_filter,
                 cultura_ids=cultura_filter,
             )
@@ -143,6 +223,8 @@ class DocumentoRagRetriever(BaseRetriever):
                     "municipio_id": row.municipio_id,
                     "cultura_id": row.cultura_id,
                     "documento_id": row.id,
+                    "doc_tipo": row.doc_tipo,
+                    "chave": row.chave,
                 }
             )
             node = TextNode(
