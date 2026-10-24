@@ -20,9 +20,13 @@ def _chunked(records: list[dict[str, object]], size: int) -> list[list[dict[str,
 
 def build_document_records(
     documents: Sequence[GeneratedDocument],
-    embeddings: Sequence[Sequence[float]],
+    embeddings: Sequence[Sequence[float] | None],
 ) -> list[dict[str, object]]:
-    """Merge generated documents with embeddings for database upsert."""
+    """Merge generated documents with embeddings for database upsert.
+
+    ``None`` embeddings are persisted as SQL NULL. Zero vectors are never used as a
+    stand-in: cosine distance against an all-zero vector is undefined.
+    """
     if len(documents) != len(embeddings):
         msg = f"Document/embedding length mismatch: {len(documents)} vs {len(embeddings)}"
         raise ValueError(msg)
@@ -35,7 +39,7 @@ def build_document_records(
                 "cultura_id": document.cultura_id,
                 "conteudo": document.conteudo,
                 "metadata_": document.metadata,
-                "embedding": list(embedding),
+                "embedding": None if embedding is None else list(embedding),
             }
         )
     return records
@@ -71,7 +75,7 @@ def upsert_documentos(
 def load_documents(
     session: Session,
     documents: Sequence[GeneratedDocument],
-    embeddings: Sequence[Sequence[float]],
+    embeddings: Sequence[Sequence[float] | None],
 ) -> int:
     """Persist generated documents with embeddings."""
     records = build_document_records(documents, embeddings)

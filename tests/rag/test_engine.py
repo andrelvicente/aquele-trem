@@ -67,10 +67,13 @@ def test_ask_returns_cited_response(
     load_documents(db_session, [sample_generated_document], [zero_embedding])
     db_session.commit()
 
-    mock_response = MagicMock()
-    mock_response.__str__ = MagicMock(
-        return_value="A produção de soja em Belo Horizonte apresentou tendência positiva."
-    )
+    class _FakeResponse:
+        source_nodes: list[NodeWithScore]
+
+        def __str__(self) -> str:
+            return "A produção de soja em Belo Horizonte apresentou tendência positiva."
+
+    mock_response = _FakeResponse()
     mock_response.source_nodes = [
         NodeWithScore(
             node=TextNode(

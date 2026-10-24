@@ -5,15 +5,15 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from db.models import DocumentoRag
+from db.models import Cultura, DocumentoRag, Municipio
 from rag.documents.generator import GeneratedDocument
 from rag.store.loader import load_documents, upsert_documentos
 
 
 def test_upsert_documentos_is_idempotent(
     db_session: Session,
-    sample_municipio: object,
-    sample_cultura: object,
+    sample_municipio: Municipio,
+    sample_cultura: Cultura,
     zero_embedding: list[float],
 ) -> None:
     """Re-upserting the same municipio/cultura pair must keep a single row."""
@@ -45,6 +45,7 @@ def test_upsert_documentos_is_idempotent(
     assert count == 1
     assert stored is not None
     assert stored.conteudo == "Texto atualizado"
+    assert stored.metadata_ is not None
     assert stored.metadata_["cv"] == 0.2
 
 
@@ -63,3 +64,17 @@ def test_load_documents_persists_embeddings(
     assert stored.conteudo.startswith("Análise agrícola municipal")
     assert stored.embedding is not None
     assert len(stored.embedding) == 1536
+
+
+def test_load_documents_accepts_null_embedding(
+    db_session: Session,
+    sample_generated_document: GeneratedDocument,
+) -> None:
+    """Missing embeddings are stored as NULL, never as a zero vector."""
+    count = load_documents(db_session, [sample_generated_document], [None])
+    db_session.commit()
+
+    stored = db_session.scalar(select(DocumentoRag))
+    assert count == 1
+    assert stored is not None
+    assert stored.embedding is None

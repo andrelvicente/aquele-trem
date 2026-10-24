@@ -64,7 +64,8 @@ def _load_clustering_report() -> dict[str, Any]:
     if not CLUSTERING_REPORT_PATH.exists():
         return {}
     with CLUSTERING_REPORT_PATH.open(encoding="utf-8") as handle:
-        return json.load(handle)
+        loaded = json.load(handle)
+    return loaded if isinstance(loaded, dict) else {}
 
 
 def _silhouette_from_report(

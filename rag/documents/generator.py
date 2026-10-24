@@ -42,6 +42,8 @@ def _to_float(value: object) -> float | None:
         return None
     if isinstance(value, Decimal):
         return float(value)
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
     return float(value)
 
 
@@ -75,13 +77,16 @@ def _stability_label(cv: float | None) -> str:
 def _production_summary(producao_df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate production statistics per municipio/cultura pair."""
     if producao_df.empty:
-        return producao_df
+        empty = producao_df.copy()
+        empty.attrs["pares_total"] = 0
+        return empty
 
     frame = producao_df.copy()
     frame["quantidade_produzida"] = pd.to_numeric(frame["quantidade_produzida"], errors="coerce")
     frame["has_production"] = frame["quantidade_produzida"].fillna(0) > 0
 
     grouped = frame.groupby(["municipio_id", "cultura_id"], as_index=False)
+    pares_total = int(grouped.ngroups)
     summary = grouped.agg(
         anos_com_dados=("has_production", "sum"),
         producao_media=("quantidade_produzida", "mean"),
@@ -89,6 +94,7 @@ def _production_summary(producao_df: pd.DataFrame) -> pd.DataFrame:
         ano_max=("ano", "max"),
     )
     summary = summary.loc[summary["anos_com_dados"] > 0].copy()
+    summary.attrs["pares_total"] = pares_total
     return summary
 
 
@@ -110,17 +116,23 @@ def read_producao_summary(session: Session, *, estado: str = TARGET_ESTADO) -> p
         .where(Municipio.estado == estado)
     ).all()
     if not rows:
-        return pd.DataFrame()
+        empty = pd.DataFrame()
+        empty.attrs["pares_total"] = 0
+        return empty
 
     frame = pd.DataFrame(rows)
     summary = _production_summary(frame)
+    pares_total = int(summary.attrs.get("pares_total", len(summary)))
     if summary.empty:
+        summary.attrs["pares_total"] = pares_total
         return summary
 
     context_cols = frame[
         ["municipio_id", "cultura_id", "municipio", "estado", "cultura_slug", "cultura_nome"]
     ].drop_duplicates()
-    return summary.merge(context_cols, on=["municipio_id", "cultura_id"], how="left")
+    merged = summary.merge(context_cols, on=["municipio_id", "cultura_id"], how="left")
+    merged.attrs["pares_total"] = pares_total
+    return merged
 
 
 def read_features(session: Session, *, estado: str = TARGET_ESTADO) -> pd.DataFrame:
@@ -168,8 +180,9 @@ def read_cluster_assignments(
 ) -> pd.DataFrame:
     """Read K-Means cluster names for the latest clustering run."""
     resolved_run_id = run_id or _latest_run_id(session, Cluster)
+    columns = ["municipio_id", "cultura_id", "cluster_id", "cluster_nome"]
     if resolved_run_id is None:
-        return pd.DataFrame()
+        return pd.DataFrame(columns=columns)
 
     rows = session.execute(
         select(
@@ -185,10 +198,7 @@ def read_cluster_assignments(
             Cluster.run_id == resolved_run_id,
         )
     ).all()
-    return pd.DataFrame(
-        rows,
-        columns=["municipio_id", "cultura_id", "cluster_id", "cluster_nome"],
-    )
+    return pd.DataFrame(rows, columns=columns)
 
 
 def read_forecasts(
@@ -200,8 +210,9 @@ def read_forecasts(
 ) -> pd.DataFrame:
     """Read XGBoost production forecasts for the latest prediction run."""
     resolved_run_id = run_id or _latest_run_id(session, Predicao)
+    columns = ["municipio_id", "cultura_id", "valor_previsto"]
     if resolved_run_id is None:
-        return pd.DataFrame()
+        return pd.DataFrame(columns=columns)
 
     rows = session.execute(
         select(
@@ -218,7 +229,7 @@ def read_forecasts(
             Predicao.run_id == resolved_run_id,
         )
     ).all()
-    return pd.DataFrame(rows, columns=["municipio_id", "cultura_id", "valor_previsto"])
+    return pd.DataFrame(rows, columns=columns)
 
 
 def build_document_text(row: pd.Series) -> str:
@@ -244,6 +255,7 @@ def build_document_text(row: pd.Series) -> str:
     )
 
     produtividade = _format_number(_to_float(row.get("produtividade_media")), decimals=1)
+    valor_medio = _format_number(_to_float(row.get("valor_medio")))
     return (
         f"Análise agrícola municipal — {municipio} ({estado}), cultura {cultura}. "
         f"Período analisado: {ano_inicio}–{ano_fim} ({anos_com_dados} anos com produção). "
@@ -251,11 +263,11 @@ def build_document_text(row: pd.Series) -> str:
         f"Tendência (CAGR): {_format_pct(cagr)}. "
         f"Estabilidade: coeficiente de variação {_format_number(cv, decimals=2)} — "
         f"perfil {_stability_label(cv)}. "
-        f"Agrupamento (K-Means): cluster \"{cluster_text}\". "
+        f'Agrupamento (K-Means): cluster "{cluster_text}". '
         f"{forecast_text} "
-        f"Produtividade média: {produtividade} sc/ha. "
+        f"Produtividade média: {produtividade} kg/ha. "
         f"Área média plantada: {_format_number(_to_float(row.get('area_media')))} ha. "
-        f"Valor médio da produção: R$ {_format_number(_to_float(row.get('valor_medio')))}."
+        f"Valor médio anual da produção: R$ {valor_medio} mil."
     )
 
 
@@ -281,9 +293,11 @@ def generate_documents(
 ) -> tuple[list[GeneratedDocument], dict[str, int]]:
     """Generate analytical documents for all valid municipio/cultura pairs."""
     summary = read_producao_summary(session, estado=estado)
+    pares_total = int(summary.attrs.get("pares_total", len(summary)))
+    skipped = pares_total - len(summary)
     if summary.empty:
         logger.warning("No production summary rows for estado=%s", estado)
-        return [], {"generated": 0, "skipped": 0}
+        return [], {"generated": 0, "skipped": skipped}
 
     features = read_features(session, estado=estado)
     clusters = read_cluster_assignments(session, estado=estado)
@@ -306,7 +320,7 @@ def generate_documents(
 
     stats = {
         "generated": len(documents),
-        "skipped": 0,
+        "skipped": skipped,
     }
     logger.info(
         "Generated %d documents for estado=%s (skipped %d pairs without production)",

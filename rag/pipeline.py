@@ -40,11 +40,12 @@ def run_rag_pipeline(
             _write_report(report, report_dir)
             return report
 
+        embeddings: list[list[float] | None]
         if skip_embed:
-            embeddings: list[list[float]] = [[0.0] * 1536 for _ in documents]
+            embeddings = [None] * len(documents)
         else:
             texts = [doc.conteudo for doc in documents]
-            embeddings = embed_texts(texts, settings=settings)
+            embeddings = [list(vector) for vector in embed_texts(texts, settings=settings)]
 
         persisted = load_documents(session, documents, embeddings)
 

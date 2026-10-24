@@ -6,7 +6,9 @@ import pandas as pd
 import pytest
 from sqlalchemy.orm import Session
 
+from db.models import Cultura, Municipio
 from rag.documents.generator import (
+    _production_summary,
     build_document_metadata,
     build_document_text,
     generate_documents,
@@ -43,6 +45,9 @@ def test_build_document_text_mentions_crop_and_cluster() -> None:
     assert "CAGR" in text
     assert "Alto rendimento" in text
     assert "estável" in text
+    assert "kg/ha" in text
+    assert "sc/ha" not in text
+    assert "mil" in text
 
 
 def test_build_document_metadata_contains_required_keys() -> None:
@@ -86,10 +91,66 @@ def test_generate_documents_from_db(
     assert documents[0].metadata["cluster_nome"] == "Alto rendimento"
 
 
+def test_production_summary_counts_pairs_without_production() -> None:
+    """Zero-production pairs stay out of the summary but count toward pares_total."""
+    frame = pd.DataFrame(
+        [
+            {
+                "municipio_id": 1,
+                "cultura_id": 1,
+                "ano": 2020,
+                "quantidade_produzida": 10,
+            },
+            {
+                "municipio_id": 2,
+                "cultura_id": 1,
+                "ano": 2020,
+                "quantidade_produzida": 0,
+            },
+        ]
+    )
+
+    summary = _production_summary(frame)
+
+    assert len(summary) == 1
+    assert int(summary.attrs["pares_total"]) == 2
+
+
+def test_generate_documents_counts_skipped_zero_production(
+    db_session: Session,
+    sample_producao_rows: list[object],
+    sample_cultura: Cultura,
+) -> None:
+    """A productive pair and a zero pair must report skipped == 1."""
+    from db.models import Municipio, ProducaoAgricola
+
+    assert sample_producao_rows
+
+    other = Municipio(id=3100104, nome="Abadia dos Dourados", estado="MG")
+    db_session.add(other)
+    db_session.flush()
+    db_session.add(
+        ProducaoAgricola(
+            municipio_id=other.id,
+            cultura_id=sample_cultura.id,
+            ano=2020,
+            quantidade_produzida=0,
+        )
+    )
+    db_session.flush()
+
+    documents, stats = generate_documents(db_session, estado="MG")
+
+    assert stats["generated"] == 1
+    assert stats["skipped"] == 1
+    assert len(documents) == 1
+    del sample_producao_rows
+
+
 def test_read_producao_summary_skips_zero_production(
     db_session: Session,
-    sample_municipio: object,
-    sample_cultura: object,
+    sample_municipio: Municipio,
+    sample_cultura: Cultura,
 ) -> None:
     """Pairs without positive production must be excluded from summaries."""
     from db.models import ProducaoAgricola

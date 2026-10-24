@@ -10,6 +10,7 @@ from rag.query.entities import (
     resolve_cultura_slugs,
     resolve_entities,
     resolve_municipio_ids,
+    resolve_out_of_scope_names,
 )
 
 MUNICIPIOS = [
@@ -65,6 +66,13 @@ def test_multiple_municipios() -> None:
 def test_resolve_cultura_slugs(question: str, expected: tuple[str, ...]) -> None:
     """Crop aliases map to catalog slugs."""
     assert resolve_cultura_slugs(question) == expected
+
+
+def test_out_of_scope_names_match_only_outside_mg() -> None:
+    """A name that exists only outside MG is flagged; an MG name is not."""
+    nomes = ("campinas", "sao paulo")
+    assert resolve_out_of_scope_names("produção em Campinas", nomes) == ("campinas",)
+    assert resolve_out_of_scope_names("soja em Uberlândia", nomes) == ()
 
 
 def test_resolve_entities_combined() -> None:

@@ -93,7 +93,9 @@ def load_mg_geojson() -> dict[str, Any]:
     except (URLError, TimeoutError, json.JSONDecodeError, OSError, TypeError) as exc:
         logger.exception("Failed to download MG GeoJSON")
         if MG_GEOJSON_PATH.exists():
-            return _load_json_from_disk(MG_GEOJSON_PATH)
+            cached = _load_json_from_disk(MG_GEOJSON_PATH)
+            if isinstance(cached, dict):
+                return cached
         msg = "Não foi possível carregar a malha municipal de MG."
         raise RuntimeError(msg) from exc
 

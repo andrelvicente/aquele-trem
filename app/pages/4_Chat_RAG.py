@@ -55,7 +55,7 @@ def _ask_rag(question: str) -> RAGResponse:
 
 
 if "rag_messages" not in st.session_state:
-    st.session_state.rag_messages: list[ChatMessage] = []
+    st.session_state.rag_messages = []
 
 configured, provider_label = _rag_configured()
 st.sidebar.header("Configuração")

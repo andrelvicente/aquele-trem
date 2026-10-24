@@ -127,3 +127,24 @@ def resolve_entities(
 def slug_to_id(slugs: Iterable[str], catalog: Mapping[str, int]) -> list[int]:
     """Map crop slugs to ids using a slug → id catalog."""
     return [catalog[slug] for slug in slugs if slug in catalog]
+
+
+def resolve_out_of_scope_names(
+    query: str,
+    nomes_fora_mg: Iterable[str],
+) -> tuple[str, ...]:
+    """Return normalized names that exist only outside MG and appear in the query.
+
+    Matching is exact (whole word, accent-insensitive). Fuzzy matching is intentionally
+    not applied here: a typo must not turn a Minas Gerais question into an out-of-scope one.
+    """
+    normalized = normalize_text(query)
+    found: list[str] = []
+    names = {normalize_text(item) for item in nomes_fora_mg if item}
+    for name in sorted(names, key=len, reverse=True):
+        match = _find_term(normalized, name)
+        if not match:
+            continue
+        found.append(name)
+        normalized = _mask_span(normalized, match)
+    return tuple(found)
