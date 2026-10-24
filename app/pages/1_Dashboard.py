@@ -64,7 +64,8 @@ def _cluster_palette(cluster_ids: list[int]) -> dict[int, str]:
 
 def _build_cluster_map(enriched_geojson: dict, clusters: pd.DataFrame) -> folium.Map:
     """Build a Folium map with municipality polygons colored by cluster."""
-    mg_map = folium.Map(location=[-18.5, -44.5], zoom_start=6, tiles="cartodbpositron")
+    # OpenStreetMap tiles need no API key (CARTO basemaps now require one).
+    mg_map = folium.Map(location=[-18.5, -44.5], zoom_start=6, tiles="OpenStreetMap")
     cluster_ids = [int(value) for value in clusters["cluster_id"].dropna().tolist()]
     palette = _cluster_palette(cluster_ids)
 
