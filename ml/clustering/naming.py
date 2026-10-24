@@ -69,3 +69,23 @@ def name_clusters(
         names[cluster_id] = " / ".join(phrases)
 
     return names
+
+
+def name_clusters_from_labels(
+    unscaled_matrix: np.ndarray,
+    labels: np.ndarray,
+    feature_names: tuple[str, ...] = CLUSTERING_FEATURE_COLUMNS,
+) -> dict[int, str]:
+    """Name clusters from per-label centroids (e.g. DBSCAN); noise (-1) is ignored.
+
+    Returns a mapping from the actual cluster label to its Portuguese name.
+    """
+    cluster_labels = sorted(int(label) for label in np.unique(labels) if label >= 0)
+    if not cluster_labels:
+        return {}
+
+    centroids = np.vstack(
+        [unscaled_matrix[labels == label].mean(axis=0) for label in cluster_labels]
+    )
+    positional = name_clusters(centroids, feature_names)
+    return {label: positional[idx] for idx, label in enumerate(cluster_labels)}

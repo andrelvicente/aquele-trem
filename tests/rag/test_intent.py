@@ -162,6 +162,13 @@ CASES: list[tuple[str, str, tuple[str, ...], tuple[int, ...], str]] = [
         "quantidade_produzida",
     ),
     (
+        "qual a diferença de produção de café em uberlandia de 2025 para 2024",
+        "variacao",
+        ("cafe",),
+        (1,),
+        "quantidade_produzida",
+    ),
+    (
         "o milho caiu em Ubá de 2000 a 2010",
         "variacao",
         ("milho",),

@@ -68,6 +68,7 @@ def render_answer(intent: QueryIntent, result: ToolResult) -> str:
         return (
             f"{row['municipio']}, {row['cultura']}, {row['ano_inicio']}–{row['ano_fim']}: "
             f"de {_valor(row, 'valor_inicio')} para {_valor(row, 'valor_fim')}{unidade}. "
+            f"Diferença absoluta {_valor(row, 'variacao_absoluta')}{unidade}. "
             f"Variação {format_pct(_ratio(row.get('variacao_percentual')))}. "
             f"CAGR {format_pct(_ratio(row.get('cagr')))}."
             f"{nota}"

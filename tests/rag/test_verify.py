@@ -39,3 +39,19 @@ def test_verify_rejects_a_municipality_outside_the_facts() -> None:
     assert not report.ok
     assert report.motivo is not None
     assert "Patrocínio" in report.motivo
+
+
+def test_verify_rejects_a_refusal_when_the_facts_have_numbers() -> None:
+    reference = "| municipio | ano | valor |\n| Uberlândia | 2024 | 883 t |"
+
+    report = verify_numbers("Não há número.", reference, allowed_names=("Uberlândia",))
+
+    assert not report.ok
+
+
+def test_verify_keeps_a_refusal_when_the_facts_also_refuse() -> None:
+    reference = "Não há número para essa consulta."
+
+    report = verify_numbers("Não há número.", reference)
+
+    assert report.ok

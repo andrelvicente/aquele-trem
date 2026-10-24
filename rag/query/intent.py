@@ -395,7 +395,7 @@ def _detect_intent(
     if len(municipio_ids) == 1 and len(cultura_slugs) >= 2:
         return "comparacao_culturas"
     has_span = ano_inicio is not None
-    if re.search(r"\b(cresceu|caiu|variacao|aumentou|diminuiu)\b", text):
+    if re.search(r"\b(cresceu|caiu|variacao|aumentou|diminuiu|diferenca|variou|mudou)\b", text):
         return "variacao"
     if has_span and re.search(r"\bevolucao\b", text):
         return "variacao"

@@ -57,6 +57,10 @@ def verify_numbers(
     Years from 2000 to 2025 are allowed even when the render does not repeat them.
     A municipality name from the catalog that is not in the tool rows fails the check.
     """
+    refusal = "nao ha numero"
+    if refusal in normalize_text(answer) and refusal not in normalize_text(reference):
+        return VerifyReport(ok=False, motivo="narrativa nega números presentes nos fatos")
+
     allowed = _numbers(reference)
     for number in _numbers(answer):
         if 2000 <= number <= 2025 and number == int(number):

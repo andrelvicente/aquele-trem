@@ -33,12 +33,14 @@ from ml.clustering.metrics import (
     compute_silhouette,
 )
 from ml.clustering.model import fit_dbscan, fit_kmeans
-from ml.clustering.naming import name_clusters
+from ml.clustering.naming import name_clusters, name_clusters_from_labels
 from ml.clustering.preprocess import prepare_crop_matrix
 from ml.clustering.visualize import save_pca_plot, save_tsne_plot
 from ml.constants import RANDOM_STATE
 
 logger = logging.getLogger(__name__)
+
+NOISE_CLUSTER_NAME = "Ruído"
 
 _FEATURE_COLUMNS_DB = (
     "municipio_id",
@@ -85,7 +87,9 @@ def _build_cluster_records(
     records: list[dict[str, object]] = []
     for municipio_id, label in zip(municipio_ids, labels, strict=True):
         cluster_nome = None
-        if cluster_names is not None and label >= 0:
+        if label < 0:
+            cluster_nome = NOISE_CLUSTER_NAME
+        elif cluster_names is not None:
             cluster_nome = cluster_names.get(int(label))
         records.append(
             {
@@ -214,13 +218,18 @@ def _cluster_crop(
         exclude_noise=True,
     )
 
+    db_cluster_names = name_clusters_from_labels(
+        preprocessed.scaler.inverse_transform(preprocessed.feature_matrix),
+        db.labels,
+    )
+
     save_pca_plot(
         preprocessed.feature_matrix,
         db.labels,
         preprocessed.municipio_ids,
         cultura_slug=cultura_slug,
         output_dir=output_dir,
-        cluster_names=None,
+        cluster_names=db_cluster_names,
         algoritmo=ALGO_DBSCAN,
     )
     save_tsne_plot(
@@ -229,7 +238,7 @@ def _cluster_crop(
         preprocessed.municipio_ids,
         cultura_slug=cultura_slug,
         output_dir=output_dir,
-        cluster_names=None,
+        cluster_names=db_cluster_names,
         algoritmo=ALGO_DBSCAN,
     )
 
@@ -251,7 +260,7 @@ def _cluster_crop(
             db.labels.tolist(),
             ALGO_DBSCAN,
             run_id,
-            None,
+            db_cluster_names,
         )
     )
 
@@ -278,6 +287,7 @@ def _cluster_crop(
             "min_samples": db.selection.min_samples,
             "noise_fraction": db.selection.noise_fraction,
             "n_clusters": db.n_clusters,
+            "cluster_names": {str(k): v for k, v in db_cluster_names.items()},
             "silhouette": db_silhouette,
             "davies_bouldin": db_davies_bouldin,
             "calinski_harabasz": db_calinski_harabasz,
