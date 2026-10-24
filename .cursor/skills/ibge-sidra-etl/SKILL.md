@@ -7,7 +7,7 @@ description: >-
 
 # IBGE SIDRA ETL
 
-Source: `data/ibge_pam_raw_dataset.csv` (table 5457, Sudeste). One wide export. Do not split tables 1612/1613. Do not use `poc/`.
+Source: `data/ibge_pam_raw_dataset.csv` (table 5457, Sudeste). One wide export. Do not split it. Do not use `poc/`.
 
 Read with `sep=";"`, `header=None`, `dtype=str`, `keep_default_na=False`, `encoding="utf-8-sig"`. `"-"` must arrive as text.
 

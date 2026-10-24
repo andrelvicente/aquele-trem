@@ -8,7 +8,7 @@ alwaysApply: true
 TCC analytics for Minas Gerais municipalities: clustering, prediction, RAG, Streamlit.
 
 - Sole source: SIDRA 5457, `data/ibge_pam_raw_dataset.csv` (the one tracked file under `data/`). Parquet stays gitignored.
-- No split of tables 1612/1613. No climate, NASA, market, or other APIs. `poc/` is reference only.
+- One wide CSV. No climate, NASA, market, or other APIs. `poc/` is reference only.
 - Sudeste (MG, SP, RJ, ES). Years 2000–2025. Crops: soja, milho, cana, café total, arábica, canephora. Measures: planted area, harvested area, production, mean yield, production value.
 - CP0–CP6 and CP8 are done. There is no CP7. CP9 is open. Definitions of done are in `README.md`.
 

@@ -2,7 +2,7 @@
 
 Agricultural analytics TCC. Hard boundaries are in the always-on rules. This file is only the index.
 
-Open one layer skill before a diff. One `ARQ` per session (`architecture-checkin`).
+Open one layer skill before a diff. One theme per session (`architecture-checkin`).
 
 | Work | Rule | Skill |
 |------|------|-------|
@@ -15,4 +15,4 @@ Open one layer skill before a diff. One `ARQ` per session (`architecture-checkin
 
 UI is Streamlit. `frontend-standards.mdc` only blocks a `frontend/` package that does not exist.
 
-Python: 3.12, `pathlib.Path`, `logging`, ruff, mypy as configured (not strict). `RANDOM_STATE = 42`. No `print` in production code.
+Python: 3.12, `pathlib.Path`, `logging`, ruff, mypy strict. `RANDOM_STATE = 42`. No `print` in production code.

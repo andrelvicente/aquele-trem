@@ -233,8 +233,8 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Eixo: regras. Severidade: baixa. Tipo: instrução que induz o agente ao desenho antigo. Esforço: P. Risco da mudança: baixo.
 - Evidência: a rule falava em tabelas 1612/1613, filtro por código IBGE `31` e `data/raw/`. O código é SIDRA 5457, Sudeste por regex `Nome (UF)`, Parquet em `data/processed/`.
 - Problema: a próxima sessão "corrige" o ETL para um desenho que o projeto abandonou.
-- Recomendação: a rule descreve o fluxo real e a sentinela alvo (`None`). Estado atual do código de sentinela continua ARQ-001.
-- Estado: fechado nesta entrega, só na rule `etl-patterns.mdc`. O código de `sentinels.py` permanece aberto em ARQ-001.
+- Recomendação: a rule descreve o fluxo real e a sentinela `None`.
+- Estado: fechado. `etl-patterns.mdc` descreve o CSV largo e a sentinela `None`. O código correspondente está fechado em ARQ-001.
 
 ### ARQ-021 — município sem código IBGE
 
@@ -258,7 +258,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `53f0877` é `fix:` sem escopo. `bc63821` é `feat(query)`, escopo fora da lista. `.github/workflows/pr-title.yml` aceita o tipo `refact`, não `refactor`.
 - Problema: um título `refactor` é recusado pelo check, e o histórico mistura os dois.
 - Recomendação: documentar `refact` como o tipo do repositório, ou alinhar o workflow a `refactor`. Não reescrever commits já publicados.
-- Estado: aberto.
+- Estado: fechado. `.github/workflows/pr-title.yml` e `git-conventions.mdc` usam `refact`. Commits já publicados não foram reescritos.
 
 ## 6. O que já está bom
 
@@ -303,7 +303,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | fechado |
 | ARQ-015 | Remover `llama-index-vector-stores-postgres` se o import continuar ausente | fechado |
 | ARQ-022 | `ttl` no cache e GeoJSON cacheado por execução | fechado |
-| ARQ-020 | Rule de ETL | fechado (só a rule) |
+| ARQ-020 | Rule de ETL alinhada ao CSV largo e à sentinela `None` | fechado |
 
 ### Estruturais (1 a 2 dias)
 
@@ -327,11 +327,11 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 - Testes de `app/queries` sem browser, e hit@5 por `chave` no golden set.
 - Fatiar `rag/query/intent.py` e `rag/tools/producao.py` sem mudar comportamento.
 - Coluna `created_at` em `clusters` no lugar de inferir ordem pelo `id`.
-- Alinhar o tipo `refact` do workflow com o histórico (ARQ-023).
+- ARQ-023: fechado. O tipo de commit é `refact`. Commits já publicados não são reescritos.
 
 ## 9. Plano de execução em PRs
 
-Um tema por branch `feature/cp9-...`. Teste junto da mudança. Ao fim: `ruff check .`, `ruff format --check .`, `mypy` e `pytest -q`. Não commitar sem pedido. Não reexecutar clustering nem predição nestes PRs.
+Este plano foi executado em `feature/cp9-architecture`. As linhas abaixo são o histórico. A fila aberta deste lote está vazia. Um tema futuro continua com teste primeiro.
 
 | Branch | Commit | Aceite | Testes |
 |--------|--------|--------|--------|
@@ -345,14 +345,11 @@ Um tema por branch `feature/cp9-...`. Teste junto da mudança. Ao fim: `ruff che
 | `feature/cp9-agent-practices` | `docs: add guardrail rules and skills from the architecture review` | Rules, skills e índice em `AGENTS.md` como na seção 11 | `ruff format --check` nos SKILL.md |
 | `feature/cp9-lockfile` | `chore: pin dependencies with a lockfile` | CI instala do lock. Polars permanece declarado. O pacote LlamaIndex de vector store sai só se continuar sem import | Install do lock no CI |
 
-O PR `feature/cp9-agent-practices` é o que esta entrega prepara em `.cursor/` e em `AGENTS.md`. O código de `etl/`, `db/`, `ml/`, `rag/` e `app/` espera a escolha dos IDs.
+As rules e as skills descrevem o código fechado. `AGENTS.md` permanece índice.
 
-## 10. ADRs a criar depois, não agora
+## 10. ADRs
 
-- `docs/decisions/009-pam-nulls-and-upsert.md` — sentinela ausente é `NULL`; recarga atualiza medida.
-- `docs/decisions/010-cluster-run-order.md` — execução vigente é a de maior `id`, não a de maior UUID.
-- `docs/decisions/011-prediction-selection-protocol.md` — só com ARQ-005 e ARQ-006: CV por ano e modelo reportado escolhido fora do teste.
-- `docs/decisions/012-vector-answers-stay-filtered.md` — filtro de entidade resolvida não é relaxado; número vetorial passa pelo mesmo verificador.
+009, 010, 011 e 012 já estão em `docs/decisions/`. Não recriar.
 
 ## 11. Guia para agentes
 

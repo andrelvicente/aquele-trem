@@ -18,4 +18,4 @@ Read `ml-patterns.mdc` and, if the change is a formula or a re-run, `research-do
 6. The forward-fill test fails if `ffill` is removed. A future-only value does not fill the past.
 7. Clustering silhouette is in-sample. Say so. Do not add a holdout unless the user asks.
 8. A formula, threshold, or protocol change needs an ADR. Archive `docs/**/results-v*/` before any re-run. Do not re-run CP4 or CP5 to refresh archived numbers.
-9. Read `docs/cp5-prediction/results-v5/report.json` before citing a metric. Do not invent one.
+9. Read `docs/cp5-prediction/results-v6/report.json` before citing a prediction metric. Do not invent one.

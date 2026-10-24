@@ -25,7 +25,7 @@ cp data/processed/clustering/*.html docs/cp4-clustering/results-vN/plots/
 
 ### Evaluation protocol
 
-ADR 011 is the selection protocol: year-expanding Ridge folds, `best_model` from 2018–2019, and multi-step area/yield frozen at the last train year. Do not re-run the pipeline in the change that edits that protocol. Archive `results-v*` before a later re-run.
+ADR 011 is the selection protocol: year-expanding Ridge folds, `best_model` from 2018–2019, and multi-step area/yield frozen at the last train year. The archived prediction report for that protocol is `docs/cp5-prediction/results-v6/`. Archive `results-v*` before a later re-run.
 
 ### 3. Analysis checklist (clustering)
 

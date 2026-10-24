@@ -6,16 +6,13 @@ alwaysApply: false
 
 # ETL Patterns
 
-Source is the wide CSV `data/ibge_pam_raw_dataset.csv` (SIDRA 5457). Output is `data/processed/pam_sudeste.parquet`. Do not split tables 1612/1613 and do not filter by IBGE code `31`.
+Source is the wide CSV `data/ibge_pam_raw_dataset.csv` (SIDRA 5457). Output is `data/processed/pam_sudeste.parquet`. Do not split the export and do not filter by IBGE code `31`.
 
 Sudeste rows match `Nome (UF)` with UF in `{MG, SP, RJ, ES}`.
 
-```python
-# BAD — missing IBGE tokens become NaN and poison NUMERIC aggregates
-if text in {"..", "..."}:
-    return float("nan")
+Absent cells are `None`. Zero is the only numeric sentinel.
 
-# GOOD — absent is None; zero is the only sentinel that is a number
+```python
 if text == "-":
     return 0.0
 if text in {"..", "..."}:

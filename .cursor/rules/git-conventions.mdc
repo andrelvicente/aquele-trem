@@ -7,7 +7,7 @@ alwaysApply: true
 
 `<type>(<scope>): <description>`
 
-Types: `feat`, `fix`, `refact`, `docs`, `test`, `chore`. The PR title check accepts `refact`, not `refactor`. Estado atual: ARQ-023 — do not rewrite published commits to align the history.
+Types: `feat`, `fix`, `refact`, `docs`, `test`, `chore`. The PR title check accepts `refact`. Do not rewrite published commits to align the history.
 
 Scopes: `etl`, `db`, `ml`, `rag`, `app`.
 
