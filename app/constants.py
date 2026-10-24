@@ -39,6 +39,9 @@ ALGO_LABELS: Final[dict[str, str]] = {
     ALGO_DBSCAN: "DBSCAN",
 }
 
+# Cached query frames expire so a new clustering run can show up without a restart.
+FRAME_CACHE_TTL: Final = 300
+
 CLUSTERING_REPORT_PATH: Final[Path] = Path("docs/cp4-clustering/results-v2/report.json")
 
 __all__ = [

@@ -250,7 +250,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `@st.cache_data` nas páginas e em `app/geo.py` não declara `ttl`. `app/pages/1_Dashboard.py:141-150` junta o GeoJSON e monta o Folium a cada rerun. Os tiles são OpenStreetMap; o dado analítico continua só PAM.
 - Problema: depois de uma nova execução de clustering, a UI mostra o frame antigo até o processo reiniciar. O mapa repete trabalho a cada expander.
 - Recomendação: `ttl` nos frames e cache do GeoJSON enriquecido por `(cultura, algoritmo, run_id)`. Hipótese: o mapa fica em branco offline.
-- Estado: aberto.
+- Estado: fechado. `tests/app/test_geo_cache.py` exige `ttl` e a chave `(cultura, algoritmo, run_id)`. Os frames das páginas usam `FRAME_CACHE_TTL`.
 
 ### ARQ-023 — convenção de commit incompleta no histórico
 
@@ -302,7 +302,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-017 | ADR 004 com 11 features | fechado |
 | ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | fechado |
 | ARQ-015 | Remover `llama-index-vector-stores-postgres` se o import continuar ausente | aberto |
-| ARQ-022 | `ttl` no cache e GeoJSON cacheado por execução | aberto |
+| ARQ-022 | `ttl` no cache e GeoJSON cacheado por execução | fechado |
 | ARQ-020 | Rule de ETL | fechado (só a rule) |
 
 ### Estruturais (1 a 2 dias)

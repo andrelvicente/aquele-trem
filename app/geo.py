@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from app.constants import (
+    FRAME_CACHE_TTL,
     MG_GEOJSON_PATH,
     MG_GEOJSON_URL,
     MG_LOCALIDADES_PATH,
@@ -75,7 +76,7 @@ def _fetch_localidades_from_api() -> list[dict[str, Any]]:
     return payload
 
 
-@st.cache_data(show_spinner="Carregando malha municipal de MG...")
+@st.cache_data(show_spinner="Carregando malha municipal de MG...", ttl=FRAME_CACHE_TTL)
 def load_mg_geojson() -> dict[str, Any]:
     """Return MG GeoJSON, using local cache when available."""
     if MG_GEOJSON_PATH.exists():
@@ -100,7 +101,7 @@ def load_mg_geojson() -> dict[str, Any]:
         raise RuntimeError(msg) from exc
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def load_mg_localidades() -> dict[str, str]:
     """Return IBGE code to municipality name mapping for MG."""
     if MG_LOCALIDADES_PATH.exists():
@@ -176,3 +177,17 @@ def join_clusters_to_geojson(
         enriched_features.append({**feature, "properties": properties})
 
     return {**geojson, "features": enriched_features}
+
+
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
+def cached_cluster_geojson(
+    cultura_slug: str,
+    algoritmo: str,
+    run_id: str,
+    geojson: dict[str, Any],
+    clusters: pd.DataFrame,
+    codarea_to_name: dict[str, str],
+) -> dict[str, Any]:
+    """Cache the enriched mesh for one crop, algorithm and clustering run."""
+    del cultura_slug, algoritmo, run_id
+    return join_clusters_to_geojson(geojson, clusters, codarea_to_name=codarea_to_name)

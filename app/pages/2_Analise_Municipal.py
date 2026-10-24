@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.constants import (
+    FRAME_CACHE_TTL,
     MODEL_LABELS,
     PRODUCAO_VARIABLES,
     TARGET_VARIABLE,
@@ -24,19 +25,19 @@ st.title("Análise Municipal")
 st.caption("Série histórica de produção e comparação com previsões dos modelos.")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_municipios() -> list[tuple[int, str]]:
     with get_session(get_cached_engine()) as session:
         return get_municipios_mg(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_culturas() -> list[tuple[int, str, str]]:
     with get_session(get_cached_engine()) as session:
         return get_culturas(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_historico(municipio_id: int, cultura_id: int, variavel: str) -> pd.DataFrame:
     with get_session(get_cached_engine()) as session:
         return get_serie_historica(
@@ -47,7 +48,7 @@ def _load_historico(municipio_id: int, cultura_id: int, variavel: str) -> pd.Dat
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_modelos(municipio_id: int, cultura_id: int, variavel: str) -> list[str]:
     with get_session(get_cached_engine()) as session:
         return get_modelos_disponiveis(
@@ -58,7 +59,7 @@ def _load_modelos(municipio_id: int, cultura_id: int, variavel: str) -> list[str
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_predicoes(
     municipio_id: int,
     cultura_id: int,

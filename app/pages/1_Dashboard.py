@@ -9,9 +9,9 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from app.constants import ALGO_DBSCAN, ALGO_KMEANS, ALGO_LABELS
+from app.constants import ALGO_DBSCAN, ALGO_KMEANS, ALGO_LABELS, FRAME_CACHE_TTL
 from app.database import get_cached_engine
-from app.geo import join_clusters_to_geojson, load_mg_geojson, load_mg_localidades
+from app.geo import cached_cluster_geojson, load_mg_geojson, load_mg_localidades
 from app.queries.clusters import get_cluster_run_ids, get_clusters_mg, get_culturas
 from db.session import get_session
 
@@ -20,13 +20,13 @@ st.title("Dashboard")
 st.caption("Mapa de Minas Gerais colorido por cluster agrícola.")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_culturas() -> list[tuple[int, str, str]]:
     with get_session(get_cached_engine()) as session:
         return get_culturas(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_clusters(cultura_slug: str, algoritmo: str, run_id: str) -> pd.DataFrame:
     with get_session(get_cached_engine()) as session:
         return get_clusters_mg(
@@ -37,7 +37,7 @@ def _load_clusters(cultura_slug: str, algoritmo: str, run_id: str) -> pd.DataFra
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_run_ids(cultura_slug: str, algoritmo: str) -> list[str]:
     with get_session(get_cached_engine()) as session:
         run_ids = get_cluster_run_ids(session, cultura_slug=cultura_slug, algoritmo=algoritmo)
@@ -140,7 +140,14 @@ if clusters.empty:
 
 geojson = load_mg_geojson()
 codarea_to_name = load_mg_localidades()
-enriched = join_clusters_to_geojson(geojson, clusters, codarea_to_name=codarea_to_name)
+enriched = cached_cluster_geojson(
+    cultura_slug,
+    algoritmo,
+    run_id,
+    geojson,
+    clusters,
+    codarea_to_name,
+)
 cluster_map = _build_cluster_map(enriched, clusters)
 palette = _cluster_palette([int(value) for value in clusters["cluster_id"].dropna().tolist()])
 legend = _cluster_legend(clusters, palette)

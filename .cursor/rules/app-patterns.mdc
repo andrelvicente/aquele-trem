@@ -17,7 +17,7 @@ select(Cluster.run_id).order_by(desc(func.max(Cluster.id)))
 ```
 
 - `st.cache_resource` for the engine and other clients.
-- `st.cache_data` for frames, with a `ttl` when a pipeline can refresh the table (ARQ-022).
+- `st.cache_data` for frames uses `ttl=FRAME_CACHE_TTL`.
 - Cache the enriched GeoJSON by `(cultura, algoritmo, run_id)`.
 - A database failure is a fixed Portuguese sentence plus `logger.exception` (ARQ-004).
 - Do not publish a private `app/` symbol for `rag/` to import (ARQ-009).
