@@ -138,7 +138,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `app/queries/clusters.py:30-35` ordena `desc(Cluster.run_id)`. `rag/tools/clusters.py:15-22` usa `Cluster.id.desc()` e o comentário explica o motivo.
 - Problema: UUID4 não é cronológico. Com duas execuções, o mapa pode mostrar a que ordena lexicograficamente, não a última. Hipótese se o banco tiver um único `run_id` por cultura: o bug fica latente.
 - Recomendação: `max(Cluster.id)` e um teste com dois UUID fora de ordem lexicográfica. Princípio: ordem de inserção é o surrogado; UUID é identidade.
-- Estado: aberto.
+- Estado: fechado. `tests/app/test_clusters.py` insere o UUID lexicograficamente maior primeiro e a query devolve o maior `id`.
 
 ### ARQ-009 — rag importa símbolo privado de app
 
@@ -292,7 +292,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 |----|------|--------|
 | ARQ-001 | `NaN` → `None` no loader, com teste | fechado |
 | ARQ-004 | Mensagem de erro fixa no chat | aberto |
-| ARQ-008 | Ordenar execução de cluster por `id`, com teste | aberto |
+| ARQ-008 | Ordenar execução de cluster por `id`, com teste | fechado |
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | aberto |
 | ARQ-009 | Quebrar o import `rag` → `app` | aberto |
 | ARQ-010 | Diagnóstico de café pelo slug | aberto |

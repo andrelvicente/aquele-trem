@@ -31,7 +31,7 @@ def get_latest_run_id(
         select(Cluster.run_id)
         .join(Cultura, Cluster.cultura_id == Cultura.id)
         .where(Cultura.slug == cultura_slug, Cluster.algoritmo == algoritmo)
-        .order_by(desc(Cluster.run_id))
+        .order_by(desc(Cluster.id))
         .limit(1)
     ).scalar_one_or_none()
     return row if row is None else uuid.UUID(str(row))
@@ -49,7 +49,7 @@ def get_cluster_run_ids(
         .join(Cultura, Cluster.cultura_id == Cultura.id)
         .where(Cultura.slug == cultura_slug, Cluster.algoritmo == algoritmo)
         .group_by(Cluster.run_id)
-        .order_by(desc(Cluster.run_id))
+        .order_by(desc(func.max(Cluster.id)))
     ).all()
     return [uuid.UUID(str(row.run_id)) for row in rows]
 

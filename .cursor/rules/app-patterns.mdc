@@ -16,8 +16,6 @@ select(Cluster.run_id).order_by(desc(Cluster.run_id))
 select(Cluster.run_id).order_by(desc(func.max(Cluster.id)))
 ```
 
-Estado atual: ARQ-008. `app/queries/clusters.py` still sorts `run_id`.
-
 - `st.cache_resource` for the engine and other clients.
 - `st.cache_data` for frames, with a `ttl` when a pipeline can refresh the table (ARQ-022).
 - Cache the enriched GeoJSON by `(cultura, algoritmo, run_id)`.
