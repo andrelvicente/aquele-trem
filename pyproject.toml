@@ -33,8 +33,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "mypy>=1.13",
+    "pandas-stubs>=2.2",
     "pytest>=8.3",
+    "pytest-cov>=6",
     "ruff>=0.8",
+    "types-psycopg2>=2.9",
 ]
 
 [tool.setuptools.packages.find]
@@ -51,11 +54,20 @@ select = ["E", "F", "I", "UP"]
 
 [tool.mypy]
 python_version = "3.12"
-ignore_missing_imports = true
-warn_return_any = true
+strict = true
 warn_unused_configs = true
 explicit_package_bases = true
 packages = ["etl", "db", "ml", "rag", "app", "tests"]
+
+[[tool.mypy.overrides]]
+module = [
+    "joblib",
+    "plotly",
+    "plotly.*",
+    "sklearn.*",
+    "streamlit_folium",
+]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -11,8 +11,8 @@ from app.geo import cached_cluster_geojson, load_mg_geojson
 
 
 def test_cluster_geojson_cache_expires_and_names_the_run() -> None:
-    assert cached_cluster_geojson._info.ttl == FRAME_CACHE_TTL
-    assert load_mg_geojson._info.ttl == FRAME_CACHE_TTL
+    assert getattr(cached_cluster_geojson._info, "ttl") == FRAME_CACHE_TTL
+    assert getattr(load_mg_geojson._info, "ttl") == FRAME_CACHE_TTL
     parameters = list(inspect.signature(cached_cluster_geojson).parameters)
     assert parameters[:3] == ["cultura_slug", "algoritmo", "run_id"]
 

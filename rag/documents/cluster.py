@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -67,7 +69,7 @@ def cluster_documents(
     grouped = frame.groupby(["slug", "cluster_id"])
     for (slug_key, cluster_key), group in grouped:
         slug = str(slug_key)
-        cluster_id = int(cluster_key)
+        cluster_id = int(cast(int, cluster_key))
         nome = group.iloc[0]["cluster_nome"]
         label = str(nome) if pd.notna(nome) else f"cluster {cluster_id}"
         examples = ", ".join(str(item) for item in group["nome"].head(5).tolist())

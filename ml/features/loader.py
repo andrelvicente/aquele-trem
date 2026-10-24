@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import cast
 
 import pandas as pd
 from sqlalchemy import func, select
@@ -62,7 +63,7 @@ def upsert_features(
     chunk_size: int = LOADER_CHUNK_SIZE,
 ) -> int:
     """Upsert feature rows idempotently. Returns number of rows attempted."""
-    records: list[dict[str, object]] = features_df.to_dict(orient="records")
+    records = cast(list[dict[str, object]], features_df.to_dict(orient="records"))
     attempted = 0
 
     for chunk in _chunked(records, chunk_size):

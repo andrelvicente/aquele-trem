@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import Numeric, func, literal, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from db.models import Cultura, Municipio, ProducaoAgricola
 from db.models.producao_agricola import PRODUCAO_COLUMNS
@@ -23,7 +23,7 @@ _CAGR_NOTA = (
 )
 
 
-def _column(variavel: str):
+def _column(variavel: str) -> InstrumentedAttribute[Decimal | None]:
     column = PRODUCAO_COLUMNS.get(variavel)
     if column is None:
         msg = f"Variável PAM desconhecida: {variavel}"

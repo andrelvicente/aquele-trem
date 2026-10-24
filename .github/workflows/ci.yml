@@ -97,7 +97,7 @@ jobs:
         run: alembic upgrade head
 
       - name: pytest
-        run: pytest --tb=short -q
+        run: pytest --tb=short -q --cov=etl --cov=db --cov=ml --cov=rag --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=65
 
       - name: Upload coverage (if pytest-cov installed)
         if: always()

@@ -7,7 +7,7 @@ import json
 import logging
 import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
@@ -160,7 +160,7 @@ def join_clusters_to_geojson(
             properties.update(
                 {
                     "municipio": match.municipio,
-                    "cluster_id": int(match.cluster_id),
+                    "cluster_id": int(cast(int, match.cluster_id)),
                     "cluster_nome": match.cluster_nome or f"Cluster {match.cluster_id}",
                     "algoritmo": match.algoritmo,
                 }

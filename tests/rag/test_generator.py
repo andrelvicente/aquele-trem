@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from sqlalchemy.orm import Session
 
-from db.models import Cultura, Municipio
+from db.models import Cultura, Municipio, ProducaoAgricola
 from rag.documents.cluster import _profile_bits
 from rag.documents.cultura import cultura_text
 from rag.documents.generator import (
@@ -82,7 +82,7 @@ def test_build_document_metadata_contains_required_keys() -> None:
 
 def test_generate_documents_from_db(
     db_session: Session,
-    sample_producao_rows: list,
+    sample_producao_rows: list[ProducaoAgricola],
     sample_features: object,
     sample_cluster: object,
     sample_predicao: object,

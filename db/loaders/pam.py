@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any, cast
 
 import pandas as pd
 from sqlalchemy import func, select
@@ -44,7 +45,7 @@ MEASURE_COLUMNS = (
 
 def _measure(value: object) -> float | None:
     """Map a missing IBGE cell to SQL NULL. PostgreSQL NaN is not NULL."""
-    if value is None or pd.isna(value):
+    if value is None or bool(pd.isna(cast(Any, value))):
         return None
     if isinstance(value, int | float):
         return float(value)
@@ -81,9 +82,9 @@ def _prepare_producao_records(
     """Map Parquet rows to producao_agricola insert records."""
     records: list[dict[str, object]] = []
     for row in df.itertuples(index=False):
-        municipio_key = (row.municipio, row.estado)
+        municipio_key = (str(row.municipio), str(row.estado))
         municipio_id = municipio_map.get(municipio_key)
-        cultura_id = cultura_map.get(row.cultura)
+        cultura_id = cultura_map.get(str(row.cultura))
         if municipio_id is None or cultura_id is None:
             msg = f"Missing FK for municipio={municipio_key}, cultura={row.cultura}"
             raise ValueError(msg)
@@ -92,7 +93,7 @@ def _prepare_producao_records(
             {
                 "municipio_id": municipio_id,
                 "cultura_id": cultura_id,
-                "ano": int(row.ano),
+                "ano": int(cast(int, row.ano)),
                 "area_plantada": _measure(row.area_plantada),
                 "area_colhida": _measure(row.area_colhida),
                 "quantidade_produzida": _measure(row.quantidade_produzida),

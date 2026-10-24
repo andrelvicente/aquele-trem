@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pandas as pd
 from sqlalchemy.orm import Session
 
@@ -62,7 +64,7 @@ def municipio_documents(
         nome = str(crops.iloc[0]["municipio"])
         documents.append(
             GeneratedDocument(
-                municipio_id=int(municipio_id),
+                municipio_id=int(cast(int, municipio_id)),
                 cultura_id=None,
                 conteudo=municipio_text(nome, crops),
                 metadata={
@@ -71,7 +73,7 @@ def municipio_documents(
                     "estado": str(crops.iloc[0]["estado"]),
                 },
                 doc_tipo="municipio",
-                chave=f"municipio:{int(municipio_id)}",
+                chave=f"municipio:{int(cast(int, municipio_id))}",
             )
         )
     return documents

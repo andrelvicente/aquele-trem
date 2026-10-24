@@ -290,9 +290,9 @@ def fit_xgboost(
         fit_rows = train_complete
         val_rows = train_complete.iloc[0:0].copy()
 
-    x_fit = fit_rows.loc[:, feature_cols]
+    x_fit = cast(pd.DataFrame, fit_rows.loc[:, feature_cols])
     y_fit = fit_rows[TARGET_VARIABLE]
-    x_val = val_rows.loc[:, feature_cols]
+    x_val = cast(pd.DataFrame, val_rows.loc[:, feature_cols])
     y_val = val_rows[TARGET_VARIABLE]
 
     selected_depth, validation_rmse = _select_xgboost_max_depth(x_fit, y_fit, x_val, y_val)

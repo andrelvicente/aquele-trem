@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -78,20 +80,21 @@ def _extra(group: pd.DataFrame, peers: str, rank: float | None, total: float | N
 
     quantity = group.dropna(subset=["quantidade_produzida"])
     if not quantity.empty:
-        best = quantity.loc[quantity["quantidade_produzida"].idxmax()]
-        worst = quantity.loc[quantity["quantidade_produzida"].idxmin()]
+        best = quantity.loc[cast(int, quantity["quantidade_produzida"].idxmax())]
+        worst = quantity.loc[cast(int, quantity["quantidade_produzida"].idxmin())]
         last = quantity.sort_values("ano").iloc[-1]
-        best_t = format_number(float(best["quantidade_produzida"]))
-        worst_t = format_number(float(worst["quantidade_produzida"]))
-        last_t = format_number(float(last["quantidade_produzida"]))
+        best_t = format_number(float(cast(float, best["quantidade_produzida"])))
+        worst_t = format_number(float(cast(float, worst["quantidade_produzida"])))
+        last_t = format_number(float(cast(float, last["quantidade_produzida"])))
         parts.append(
-            f"Melhor ano {int(best['ano'])} ({best_t} t); "
-            f"pior ano {int(worst['ano'])} ({worst_t} t); "
-            f"último valor {int(last['ano'])}: {last_t} t."
+            f"Melhor ano {int(cast(int, best['ano']))} ({best_t} t); "
+            f"pior ano {int(cast(int, worst['ano']))} ({worst_t} t); "
+            f"último valor {int(cast(int, last['ano']))}: {last_t} t."
         )
         tail = quantity.sort_values("ano").tail(5)
         recent = ", ".join(
-            f"{int(item.ano)} {format_number(float(item.quantidade_produzida))} t"
+            f"{int(cast(int, item.ano))} "
+            f"{format_number(float(cast(float, item.quantidade_produzida)))} t"
             for item in tail.itertuples()
         )
         parts.append(f"Últimos anos: {recent}.")
@@ -137,11 +140,13 @@ def pair_documents(session: Session, *, estado: str = TARGET_ESTADO) -> list[Gen
             members = [str(name) for name in group["municipio"].tolist()]
             for _, row in group.iterrows():
                 others = [name for name in members if name != str(row["municipio"])][:3]
-                peer_map[(int(row["municipio_id"]), int(row["cultura_id"]))] = ", ".join(others)
+                peer_map[
+                    (int(cast(int, row["municipio_id"])), int(cast(int, row["cultura_id"])))
+                ] = ", ".join(others)
 
     yearly = _yearly(session, estado)
     grouped = {
-        (int(key[0]), int(key[1])): group
+        (int(cast(int, key[0])), int(cast(int, key[1]))): group
         for key, group in yearly.groupby(["municipio_id", "cultura_id"])
     }
 

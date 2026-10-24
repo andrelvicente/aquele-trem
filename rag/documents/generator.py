@@ -6,7 +6,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 from sqlalchemy import select
@@ -41,7 +41,7 @@ class GeneratedDocument:
 
 def _to_float(value: object) -> float | None:
     """Convert numeric DB values to float, preserving None."""
-    if value is None or pd.isna(value):
+    if value is None or bool(pd.isna(cast(Any, value))):
         return None
     if isinstance(value, Decimal):
         return float(value)
@@ -183,8 +183,8 @@ def read_pairs_without_production(
         first = group.iloc[0]
         records.append(
             {
-                "municipio_id": int(municipio_id),
-                "cultura_id": int(cultura_id),
+                "municipio_id": int(cast(int, municipio_id)),
+                "cultura_id": int(cast(int, cultura_id)),
                 "municipio": str(first["municipio"]),
                 "estado": str(first["estado"]),
                 "cultura_slug": str(first["cultura_slug"]),

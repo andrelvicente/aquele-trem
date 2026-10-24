@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 import folium
 import pandas as pd
@@ -62,14 +63,14 @@ def _cluster_palette(cluster_ids: list[int]) -> dict[int, str]:
     return {cluster_id: colors[index % len(colors)] for index, cluster_id in enumerate(unique_ids)}
 
 
-def _build_cluster_map(enriched_geojson: dict, clusters: pd.DataFrame) -> folium.Map:
+def _build_cluster_map(enriched_geojson: dict[str, Any], clusters: pd.DataFrame) -> folium.Map:
     """Build a Folium map with municipality polygons colored by cluster."""
     # OpenStreetMap tiles need no API key (CARTO basemaps now require one).
     mg_map = folium.Map(location=[-18.5, -44.5], zoom_start=6, tiles="OpenStreetMap")
     cluster_ids = [int(value) for value in clusters["cluster_id"].dropna().tolist()]
     palette = _cluster_palette(cluster_ids)
 
-    def style_function(feature: dict) -> dict:
+    def style_function(feature: dict[str, Any]) -> dict[str, Any]:
         properties = feature.get("properties") or {}
         cluster_id = properties.get("cluster_id")
         if cluster_id is None:

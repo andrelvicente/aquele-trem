@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import plotly.express as px
@@ -21,7 +22,7 @@ def _build_scatter_df(
     labels: np.ndarray,
     municipio_ids: np.ndarray,
     cluster_names: dict[int, str] | None,
-) -> dict[str, list]:
+) -> dict[str, list[Any]]:
     label_series = labels.astype(int)
     display = []
     for label in label_series:
@@ -42,7 +43,7 @@ def _build_scatter_df(
 
 
 def _save_scatter(
-    data: dict[str, list],
+    data: dict[str, list[Any]],
     *,
     title: str,
     output_path: Path,

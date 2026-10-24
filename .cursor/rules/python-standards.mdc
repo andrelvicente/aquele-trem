@@ -8,7 +8,8 @@ alwaysApply: false
 
 - Python 3.12, `pathlib.Path`, `logging`. No `print` in production code. No `os.path`.
 - Lint: `ruff`. Tests: `pytest`, mirroring the source tree.
-- Types: `mypy` as configured in `pyproject.toml`. That config is not strict. Do not call it strict until `strict = true` is set.
+- Types: `mypy` is strict for `etl`, `db`, `ml`, `rag`, `app`, and `tests`. `ignore_missing_imports` applies only to libraries without stubs.
+- Coverage of those packages, except `tests`, fails in CI below `--cov-fail-under`.
 - Public functions have type hints and docstrings.
 - Config comes from the environment. No absolute paths and no secrets in source.
 

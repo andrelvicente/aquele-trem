@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -94,8 +94,10 @@ def build_coffee_quality_metrics(df: pd.DataFrame) -> dict[str, int]:
             continue
 
         for key, row in wide.iterrows():
+            if not isinstance(key, tuple):
+                continue
             estado, municipio, ano = key
-            key_tuple = (str(estado), str(municipio), int(ano))
+            key_tuple = (str(estado), str(municipio), int(cast(int, ano)))
 
             total = row.get("cafe")
             arabica = row.get("cafe_arabica")
@@ -108,10 +110,10 @@ def build_coffee_quality_metrics(df: pd.DataFrame) -> dict[str, int]:
             if has_arabica or has_canephora:
                 if has_total and has_arabica and has_canephora:
                     metrics["aggregation_checks"] += 1
-                    expected = float(arabica) + float(canephora)
-                    if abs(float(total) - expected) > COFFEE_AGGREGATION_TOLERANCE:
+                    expected = float(cast(float, arabica)) + float(cast(float, canephora))
+                    if abs(float(cast(float, total)) - expected) > COFFEE_AGGREGATION_TOLERANCE:
                         metrics["aggregation_mismatches"] += 1
-            elif has_total and float(total) > 0 and key_tuple not in checked_keys:
+            elif has_total and float(cast(float, total)) > 0 and key_tuple not in checked_keys:
                 metrics["only_total_rows"] += 1
 
             checked_keys.add(key_tuple)

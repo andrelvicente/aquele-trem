@@ -293,7 +293,7 @@ def iter_records() -> Iterator[dict[str, Any]]:
             "fora_escopo",
             municipios=list(item.get("municipios", [])),
             culturas=list(item.get("culturas", [])),
-            ano=item.get("ano"),  # type: ignore[arg-type]
+            ano=item.get("ano"),
             origem="manual",
         )
 

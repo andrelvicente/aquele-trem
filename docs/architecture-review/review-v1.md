@@ -320,7 +320,8 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 
 ### Opcionais / pós-TCC
 
-- mypy estrito, ruff `B`, pre-commit, `pytest-cov` com teto modesto.
+- ruff `B` e pre-commit.
+- mypy estrito e `pytest-cov`: fechados. `strict = true` em `pyproject.toml`. O CI falha abaixo de 65, um ponto abaixo dos 66% medidos em `etl`, `db`, `ml`, `rag` e `app`.
 - O extrato SIDRA 5457 não tem código de município. A limitação está em `docs/cp4-clustering/analysis-v3.md`. Não acrescentar coluna nem outra fonte.
 - O estimador da execução fica em `estimator.joblib`, com o sha256 no `report.json`. O binário não entra no git.
 - Testes de `app/queries` sem browser, e hit@5 por `chave` no golden set.

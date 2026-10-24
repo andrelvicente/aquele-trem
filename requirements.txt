@@ -68,6 +68,8 @@ cloudpickle==3.1.2
 colorama==0.4.6
     # via
     #   griffecli
+coverage==7.17.0
+    # via pytest-cov
 cryptography==50.0.1
     # via
     #   google-auth
@@ -272,6 +274,7 @@ numpy==2.5.3
     #   folium
     #   llama-index-core
     #   pandas
+    #   pandas-stubs
     #   pydeck
     #   scikit-learn
     #   scipy
@@ -295,6 +298,8 @@ pandas==3.0.5
     # via
     #   aquele-trem (pyproject.toml)
     #   streamlit
+pandas-stubs==3.0.5.260914
+    # via aquele-trem (pyproject.toml)
 pathspec==1.1.1
     # via
     #   mypy
@@ -316,6 +321,7 @@ plotly==7.1.0
 pluggy==1.6.0
     # via
     #   pytest
+    #   pytest-cov
 polars==1.44.2
     # via
     #   aquele-trem (pyproject.toml)
@@ -382,6 +388,9 @@ pyparsing==3.3.2
 pytest==9.1.1
     # via
     #   aquele-trem (pyproject.toml)
+    #   pytest-cov
+pytest-cov==7.1.0
+    # via aquele-trem (pyproject.toml)
 python-dateutil==2.9.0.post0
     # via
     #   pandas
@@ -468,6 +477,8 @@ tqdm==4.70.1
     #   llama-index-core
     #   nltk
     #   openai
+types-psycopg2==2.9.21.20261008
+    # via aquele-trem (pyproject.toml)
 typing-extensions==4.16.0
     # via
     #   aiohttp

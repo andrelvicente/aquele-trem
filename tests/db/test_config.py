@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from pytest import MonkeyPatch
+
 from db.config import get_database_url
 
 
-def test_constructed_url_quotes_password(monkeypatch) -> None:
+def test_constructed_url_quotes_password(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr("db.config.load_dotenv", lambda path=None: None)
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("POSTGRES_USER", "owner")

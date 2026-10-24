@@ -7,6 +7,7 @@ import logging
 import time
 from typing import Literal
 
+from llama_index.core.llms import LLM
 from llama_index.core.prompts import PromptTemplate
 from llama_index.core.query_engine import RetrieverQueryEngine
 from llama_index.core.response_synthesizers import get_response_synthesizer
@@ -57,7 +58,7 @@ class RAGResponse(BaseModel):
     log_id: int | None = None
 
 
-def build_llm(settings: RagSettings):
+def build_llm(settings: RagSettings) -> LLM:
     """Instantiate the configured generation LLM."""
     provider: LLMProvider = settings.llm_provider
     model = settings.resolved_llm_model

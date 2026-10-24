@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -49,7 +51,8 @@ def cultura_text(slug: str, nome: str, frame: pd.DataFrame) -> str:
         .sort_index()
     )
     annual = ", ".join(
-        f"{int(ano)}: {format_number(float(valor))} t ({int(producers.get(ano, 0))} municípios)"
+        f"{int(cast(int, ano))}: {format_number(float(cast(float, valor)))} t "
+        f"({int(cast(int, producers.get(ano, 0)))} municípios)"
         for ano, valor in by_year.items()
     )
     weight = frame["area_colhida"]

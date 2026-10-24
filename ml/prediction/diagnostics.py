@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
@@ -15,7 +15,7 @@ def count_raw_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> dict[i
     """Count raw production rows per year for one crop."""
     crop = producao_df.loc[producao_df["cultura_id"] == cultura_id]
     counts = crop.groupby("ano").size()
-    return {int(year): int(count) for year, count in counts.items()}
+    return {int(cast(int, year)): int(count) for year, count in counts.items()}
 
 
 def count_feature_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> dict[int, int]:
@@ -25,7 +25,7 @@ def count_feature_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> di
         return {}
     feat_df = build_prediction_features(crop)
     counts = feat_df.groupby("ano").size()
-    return {int(year): int(count) for year, count in counts.items()}
+    return {int(cast(int, year)): int(count) for year, count in counts.items()}
 
 
 def diagnose_cultura_coverage(
@@ -72,7 +72,9 @@ def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str,
     sections: dict[str, Any] = {}
     for row in present.itertuples(index=False):
         slug = str(row.cultura_slug)
-        sections[slug] = diagnose_cultura_coverage(producao_df, int(row.cultura_id), slug)
+        sections[slug] = diagnose_cultura_coverage(
+            producao_df, int(cast(int, row.cultura_id)), slug
+        )
 
     arabica = sections["cafe_arabica"]
     canephora = sections["cafe_canephora"]
