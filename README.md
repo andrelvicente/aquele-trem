@@ -32,11 +32,11 @@ Plataforma inteligente para análise, agrupamento, predição e consulta da prod
 | Período | 2000–2025 |
 | Culturas | Soja, milho, cana-de-açúcar, café (total, arábica, canephora) |
 | Variáveis | Produção, área plantada, produtividade, valor da produção |
-| Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`) |
+| Fonte | IBGE PAM — SIDRA **5457** (`data/ibge_pam_raw_dataset.csv`, versionado) |
 
 **Fora do escopo:** clima, mercado/preços, visão computacional, IoT, fine-tuning de LLM, deep learning avançado, escopo nacional, mobile.
 
-O arquivo `data/ibge_pam_raw_dataset.csv` contém a tabela SIDRA 5457, que unifica lavouras temporárias e permanentes em um único export wide-format (anos 2000–2025, 6 culturas, variáveis com marcador `Variável -`). O ETL descarta anos fora de 2000–2025. Não é necessário harmonizar fontes distintas.
+O arquivo `data/ibge_pam_raw_dataset.csv` está no git e é a exceção de `data/`. Parquet e saídas de modelo ficam de fora. Ele contém a tabela SIDRA 5457, que unifica lavouras temporárias e permanentes em um único export wide-format (anos 2000–2025, 6 culturas, variáveis com marcador `Variável -`). A primeira coluna é `Brasil, Grande Região e Município`, no formato `Nome (UF)`. O extrato não traz código de município: a identidade municipal é o par nome e UF. O ETL descarta anos fora de 2000–2025. Não é necessário harmonizar fontes distintas.
 
 ---
 
@@ -137,12 +137,18 @@ pip install -e ".[dev]"
 
 # 2. Variáveis de ambiente
 cp .env.example .env
-# Se a porta 5432 já estiver em uso, use POSTGRES_PORT=5433 no .env
+# A porta do Postgres é POSTGRES_PORT. A aplicação monta a URL com ela.
+# Se definir DATABASE_URL, use a mesma porta.
 
 # 3. Banco de dados
 docker compose up -d
+alembic upgrade head
 
-# 4. App Streamlit (CP8)
+# 4. Dados — o CSV SIDRA 5457 já está versionado
+python -m etl.pipeline
+python -m db.loaders
+
+# 5. App Streamlit (CP8)
 streamlit run app/main.py
 ```
 
@@ -153,7 +159,7 @@ streamlit run app/main.py
 - [x] Extractor SIDRA 5457 (`data/ibge_pam_raw_dataset.csv`): detecção de seções `Variável -`, parse wide-format, pivot para formato longo (`etl/extractors/sidra_5457.py`)
 - [x] Filtro Sudeste (MG, SP, RJ, ES): `etl/transformers/region_filter.py`
 - [x] 5 variáveis: `area_plantada`, `area_colhida`, `quantidade_produzida`, `rendimento_medio`, `valor_producao`
-- [x] Tratamento de sentinelas `-` → `0.0`, `..` → `None`, `...` → `NaN` (`etl/transformers/sentinels.py`)
+- [x] Tratamento de sentinelas `-` → `0.0`, `..` e `...` → `None` (`etl/transformers/sentinels.py`)
 - [x] Saída Parquet em `data/processed/pam_sudeste.parquet` (259.272 linhas); relatório de qualidade JSON
 - [x] 13 testes passando em `tests/etl/`
 
@@ -227,7 +233,7 @@ Pré-requisito: `features_ml` populada (`python -m ml.features`).
 ### CP5 — Predição `[x]`
 
 - [x] Regressão Linear, XGBoost, Ridge, `linear_within`, baseline persistência
-- [x] Features temporais + exógenas PAM (12 features); ffill PAM (v4)
+- [x] Features temporais + exógenas PAM (11 features); ffill PAM (v4)
 - [x] Validação temporal (treino ≤2019, teste 2020–2025)
 - [x] Métricas: MAE, RMSE, R², R² within, MAE relativo; persistência em `predicoes`
 - [x] Diagnósticos de cobertura, simulação multi-step, plots HTML

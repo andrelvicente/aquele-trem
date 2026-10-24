@@ -62,6 +62,8 @@ Nenhuma cultura passa de 60% em PC1. O primeiro componente segue associado a esc
 - Soja segue com `coverage_warning` (63,7% descartados).
 - Features agregadas até 2025 misturam o ano novo com toda a história; um choque em 2025 altera CAGR e CV de todos os pares, não só o último ponto.
 - v1 e v2 permanecem arquivadas e não são substituídas por esta execução.
+- O k e o Silhouette saem da mesma matriz. A partição é descritiva. Esta análise não escolhe outro k.
+- A identidade municipal é o par nome e UF. O extrato SIDRA 5457 não traz código de município: a primeira coluna é `Brasil, Grande Região e Município`.
 
 ## Artefatos
 

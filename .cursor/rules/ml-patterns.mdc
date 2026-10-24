@@ -20,5 +20,5 @@ RidgeCV(cv=YearExpandingSplit(n_splits=3, year_index=year_index)).fit(x_train, y
 - Multi-step RMSE is the inner join with the one-step row index. Area and yield lags in the test window stay at the last train year.
 - Resolve crops by slug, never by a hardcoded id (ARQ-010).
 - `FEATURE_COLUMNS` has 11 names. Do not write "12 features".
-- Clustering silhouette is in-sample. Say so (ARQ-013). K-Means searches k=2–10. DBSCAN noise cap is 15%.
+- Clustering silhouette is in-sample. Say so. K-Means searches k=2–10. DBSCAN noise cap is 15%.
 - Archive `docs/**/results-v*/` before a re-run. A formula, threshold, or selection change needs an ADR. Do not re-run CP5 only to refresh archived numbers.

@@ -16,6 +16,11 @@ setup:
 		echo "   ...aguardando PostgreSQL..."; \
 		sleep 2; \
 	done
+	@echo "==> Aplicando migrações..."
+	.venv/bin/alembic upgrade head
+	@echo "==> Carregando PAM..."
+	.venv/bin/python -m etl.pipeline
+	.venv/bin/python -m db.loaders
 	@echo "==> Ambiente pronto."
 
 ## Cria o venv e instala dependências

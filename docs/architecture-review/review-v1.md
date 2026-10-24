@@ -178,7 +178,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `ml/clustering/model.py:60-77` escolhe k pelo silhouette da matriz que depois reporta. `ml/clustering/preprocess.py` faz `fit` do scaler na amostra inteira. CP5 não lê `features_ml`.
 - Problema: a qualidade do cluster é otimista. Para a defesa, o clustering é descritivo. v1–v3 escolheram k=2.
 - Recomendação: manter o fit descritivo e escrever a limitação. Não impor holdout antes da banca. Princípio: métrica de seleção e métrica reportada não são a mesma coisa; quando forem, dizer isso.
-- Estado: aberto como limitação. Não tratar como bug a corrigir com nova execução.
+- Estado: fechado como limitação escrita. `docs/cp4-clustering/analysis-v3.md` registra que k e Silhouette saem da mesma matriz e que o k não foi reescolhido.
 
 ### ARQ-014 — a UI usa o usuário que escreve
 
@@ -202,7 +202,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `.cursor/rules/project-context.mdc` dizia CP2–CP9 pendentes. README e `AGENTS.md` marcam CP2–CP6 e CP8 concluídos, CP9 aberto. `docs/index.md` não lista CP8 nem CP9 e não linka CP6 no índice de seções. README linhas 133–146 e `make setup` não rodam `alembic upgrade head` nem os loaders. `.env.example` fixa a porta 5432 dentro de `DATABASE_URL`; mudar só `POSTGRES_PORT` desloca o container e deixa a app na porta antiga.
 - Problema: o agente always-apply e o quickstart levam a um sistema vazio ou a um checkpoint errado.
 - Recomendação: um bloco "do zero" (compose, migração, ETL, loaders, Streamlit) e `DATABASE_URL` alinhado a `POSTGRES_PORT`. A rule de contexto é atualizada nesta entrega. README, Makefile e `docs/index.md` ficam no PR `feature/cp9-repro-docs`.
-- Estado: parcial. A rule `project-context.mdc` passa a bater com o README. O quickstart continua aberto.
+- Estado: fechado. O README sobe compose, `alembic upgrade head`, ETL, loaders e Streamlit. `.env.example` deixa a URL sair de `POSTGRES_PORT`. `docs/index.md` lista CP6, CP8 e CP9.
 
 ### ARQ-017 — ADR 004 conta 12 features; o vetor tem 11
 
@@ -210,7 +210,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `docs/decisions/004-v3-exogenous-features.md` linhas 30 e 36. `ml/prediction/constants.py:54-76`: 3 lags, 2 médias móveis, `ano`, `delta_pct`, 3 lags PAM, `mun_baseline`.
 - Problema: um slide de "12 features" não corresponde à matriz. Não falta coluna no código.
 - Recomendação: corrigir o ADR e a análise que repetir 12. Princípio: o texto da defesa cita o vetor que o código treina.
-- Estado: aberto. Não editar o ADR nesta entrega.
+- Estado: fechado. O ADR 004 e `docs/cp5-prediction/analysis-v3.md` contam 11 features, as de `ml/prediction/constants.py`.
 
 ### ARQ-018 — o CSV bruto está no git
 
@@ -218,7 +218,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `.gitignore:51` desfaz o ignore de `data/ibge_pam_raw_dataset.csv`. `AGENTS.md` chamava o arquivo de gitignored.
 - Problema: o pipeline do zero depende desse CSV. Dizer que ele não está no git faz o próximo agente apagá-lo do índice.
 - Recomendação: declarar a exceção. O Parquet em `data/processed/` continua de fora.
-- Estado: parcial. `project-context.mdc` e `AGENTS.md` passam a declarar a exceção. O README fica para o PR de docs.
+- Estado: fechado. O README declara o CSV versionado como exceção de `data/`.
 
 ### ARQ-019 — estimador não é persistido
 
@@ -242,7 +242,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `db/models/municipio.py` usa `UNIQUE (nome, estado)`. A contagem travada é 1.662. A malha atual do Sudeste soma 1.668. A causa dos seis nomes não foi auditada nesta leitura.
 - Problema: homônimos entre UFs dependem do texto do nome. Não há como auditar ausência contra o código oficial sem uma coluna que o extrato talvez nem tenha.
 - Recomendação: persistir o código só se o CSV 5457 já o trouxer. Não integrar outra fonte. Registrar a limitação na defesa.
-- Estado: aberto, hipótese.
+- Estado: fechado como limitação escrita. A primeira coluna do extrato é `Brasil, Grande Região e Município`; não há código. A identidade fica no par nome e UF, em `docs/cp4-clustering/analysis-v3.md` e no README.
 
 ### ARQ-022 — cache sem validade e mapa reconstruído
 
@@ -298,9 +298,9 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-010 | Diagnóstico de café pelo slug | aberto |
 | ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |
 | ARQ-011 | Teste de igualdade dos slugs ETL e DB | aberto |
-| ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | parcial |
-| ARQ-017 | ADR 004 com 11 features | aberto |
-| ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | parcial |
+| ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | fechado |
+| ARQ-017 | ADR 004 com 11 features | fechado |
+| ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | fechado |
 | ARQ-015 | Remover `llama-index-vector-stores-postgres` se o import continuar ausente | aberto |
 | ARQ-022 | `ttl` no cache e GeoJSON cacheado por execução | aberto |
 | ARQ-020 | Rule de ETL | fechado (só a rule) |
@@ -322,7 +322,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 
 - Role de banco com `SELECT` nas tabelas analíticas e escrita só em `rag_query_log`.
 - mypy estrito, ruff `B`, pre-commit, `pytest-cov` com teto modesto.
-- `codigo_ibge` se o CSV 5457 já tiver a coluna (ARQ-021).
+- O extrato SIDRA 5457 não tem código de município. A limitação está em `docs/cp4-clustering/analysis-v3.md`. Não acrescentar coluna nem outra fonte.
 - Persistir o estimador ao lado do `report.json` (ARQ-019).
 - Testes de `app/queries` sem browser, e hit@5 por `chave` no golden set.
 - Fatiar `rag/query/intent.py` e `rag/tools/producao.py` sem mudar comportamento.
