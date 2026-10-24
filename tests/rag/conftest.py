@@ -140,6 +140,8 @@ def sample_generated_document(
             "anos_com_dados": 5,
             "periodo": "2020-2025",
         },
+        doc_tipo="par",
+        chave=f"par:{sample_municipio.id}:{sample_cultura.id}",
     )
 
 

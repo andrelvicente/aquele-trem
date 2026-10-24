@@ -31,10 +31,12 @@ logger = logging.getLogger(__name__)
 class GeneratedDocument:
     """Analytical document ready for embedding and persistence."""
 
-    municipio_id: int
-    cultura_id: int
+    municipio_id: int | None
+    cultura_id: int | None
     conteudo: str
     metadata: dict[str, Any]
+    doc_tipo: str
+    chave: str
 
 
 def _to_float(value: object) -> float | None:
@@ -310,6 +312,8 @@ def generate_documents(
                 cultura_id=int(row["cultura_id"]),
                 conteudo=build_document_text(row),
                 metadata=build_document_metadata(row),
+                doc_tipo="par",
+                chave=f"par:{int(row['municipio_id'])}:{int(row['cultura_id'])}",
             )
         )
 
