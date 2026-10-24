@@ -114,7 +114,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `ml/prediction/features.py:38` ordena por município, cultura e ano. `ml/prediction/model.py:179-183` aplica `TimeSeriesSplit` nessa ordem.
 - Problema: um fold pode treinar em 2019 do município A e validar em 2005 do município B. O teste 2020–2025 não entra nesse CV. O alpha escolhido não é temporalmente honesto. Os rótulos de teste continuam fora do `fit`.
 - Recomendação: ordenar a matriz de treino por `ano`, ou usar janela expansiva por ano, com teste em que todo ano de validação é posterior ao treino do fold. Princípio: validação respeita a seta do tempo em painel, não a posição da linha.
-- Estado: aberto.
+- Estado: fechado. `tests/ml/prediction/test_year_split.py` exige que o menor ano de validação do fold seja posterior ao maior ano de treino, com 2019 nas primeiras linhas.
 
 ### ARQ-006 — best_model é escolhido no teste
 
@@ -312,7 +312,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 | ID | Item | Status |
 |----|------|--------|
 | ARQ-002 | `on_conflict_do_update` das medidas e de `nome_display` | fechado |
-| ARQ-005 | CV do Ridge por ano, com ADR | aberto |
+| ARQ-005 | CV do Ridge por ano, com ADR | fechado |
 | ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | aberto |
 | ARQ-007 | RMSEs do multi-step na mesma amostra | aberto |
 | ARQ-014 | Log de recusa e resposta vetorial; `verify_numbers` no texto vetorial. A role de banco fica no grupo opcional | aberto |

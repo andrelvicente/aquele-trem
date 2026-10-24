@@ -10,14 +10,11 @@ alwaysApply: false
 
 ```python
 # BAD — TimeSeriesSplit follows municipio order, so 2019 can validate 2005
-frame.sort_values(["municipio_id", "ano"])
 RidgeCV(cv=TimeSeriesSplit(n_splits=3)).fit(x_train, y_train)
 
 # GOOD — every validation year is after every training year in that fold
-x_train = x_train.sort_values("ano")
+RidgeCV(cv=YearExpandingSplit(n_splits=3, year_index=year_index)).fit(x_train, y_train)
 ```
-
-Estado atual: ARQ-005. `fit_ridge` splits the panel by row position.
 
 - Pick the reported model on 2018–2019, not on test RMSE (ARQ-006).
 - Multi-step RMSE uses the intersection with one-step rows (ARQ-007).
