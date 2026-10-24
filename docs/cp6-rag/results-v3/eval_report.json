@@ -1,0 +1,21 @@
+{
+  "n_golden": 291,
+  "n": 291.0,
+  "intent_accuracy": 1.0,
+  "entity_f1": 1.0,
+  "variable_accuracy": 1.0,
+  "period_accuracy": 1.0,
+  "tools_checked": 129.0,
+  "tools_accuracy": 1.0,
+  "csv_checked": 26.0,
+  "csv_accuracy": 1.0,
+  "retrieval_n": 10.0,
+  "hit_at_5": 1.0,
+  "e2e_n": 40,
+  "e2e_fidelity": 1.0,
+  "e2e_fallbacks": 0,
+  "e2e_latency_p50_ms": 958.8795029994799,
+  "e2e_latency_p95_ms": 1214.139071000318,
+  "e2e_model": "gpt-4o-mini",
+  "e2e_date": "2026-10-23"
+}

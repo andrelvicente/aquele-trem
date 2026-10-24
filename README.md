@@ -246,8 +246,10 @@ Documentação: `docs/cp5-prediction/`
 ### CP6 — RAG `[x]`
 
 - [x] Documentos analíticos por (município, cultura): produção, tendência, cluster, estabilidade
+- [x] Documentos também por município, cultura estadual, cluster, glossário e par sem produção
 - [x] Embeddings em pgvector; orquestração LlamaIndex (sem fine-tuning)
-- [x] Fluxo: pergunta → embedding → busca → contexto → resposta com citação de fontes
+- [x] Fluxo numérico: pergunta → parser → ferramenta SQL → render citado (o LLM não escreve SQL)
+- [x] Fluxo de glossário e narrativa: busca lexical + vetorial (RRF) → resposta com citação
 
 **DoD:** perguntas de referência retornam respostas coerentes e rastreáveis. ✅
 
@@ -279,7 +281,7 @@ Pré-requisitos: CP1–CP6 executados; PostgreSQL ativo; chave LLM no `.env` par
 
 ### CP9 — Integração `[ ]`
 
-- [ ] Teste ponta a ponta (raw → chat)
+- [ ] Teste ponta a ponta (raw → chat). A amostra já executada no CP6 cobre pergunta → roteador → ferramenta → resposta citada (`docs/cp6-rag/analysis-v3.md`)
 - [ ] Reprodutibilidade (seeds, versões, instruções de execução)
 - [ ] Resultados documentados para o TCC
 

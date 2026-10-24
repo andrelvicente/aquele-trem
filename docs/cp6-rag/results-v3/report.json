@@ -1,0 +1,19 @@
+{
+  "estado": "MG",
+  "documents_generated": 6002,
+  "documents_skipped": 1620,
+  "skipped_pairs": 1620,
+  "documents_by_type": {
+    "par": 3498,
+    "par_sem_producao": 1620,
+    "municipio": 851,
+    "cultura_mg": 6,
+    "cluster": 12,
+    "glossario": 15
+  },
+  "documents_persisted": 6002,
+  "embedding_model": "text-embedding-3-small",
+  "embedding_batch_size": 100,
+  "embedding_tokens_estimate": 1003969,
+  "skip_embed": false
+}

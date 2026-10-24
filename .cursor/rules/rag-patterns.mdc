@@ -14,22 +14,29 @@ alwaysApply: false
 
 ## Document Structure
 
-One analytical document per (municipality, crop) covering:
-- Production history and trend
-- Cluster assignment
-- Stability metrics
+Documents are keyed by `(doc_tipo, chave)`, not only by municipality and crop:
 
-## Retrieval Flow
+- `par` / `par_sem_producao`: `par:{municipio_id}:{cultura_id}`
+- `municipio`, `cultura_mg`, `cluster`, `glossario` as in ADR 008
+
+Pair documents still carry production history, cluster assignment and stability.
+
+## Query Flow
 
 ```
-query → embed → vector search (pgvector) → context assembly → LLM response
+question → QueryIntent → router
+  → SQL tool → deterministic render → optional LLM narrative → numeric check
+  → or hybrid retrieval (vector + lexical RRF) for glossary and narrative
+  → or refusal / clarification without an LLM
 ```
+
+The LLM never writes SQL. Numbers in an answer come from `ToolResult`. "Café" without a variant is the `cafe` slug in tools; the three coffee slugs are expanded only in the vector filter.
 
 ## Response Requirements
 
-- Every response must cite source documents
-- Include municipality name, crop, and year range in citations
-- Return traceable references (document ID or metadata)
+- Tool answers cite the tool, the unit and the municipality or crop on the row
+- Vector answers cite document id, municipality, crop and an excerpt
+- A narrative that adds a number or a municipality absent from the facts is discarded
 
 ## Example Citation Format
 

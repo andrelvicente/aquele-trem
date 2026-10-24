@@ -18,7 +18,7 @@ Documentação exploratória e evidências para o TCC. Todo experimento, decisã
 | CP0–CP3 | Concluídos | Ver `README.md` na raiz |
 | CP4 | Concluído (v3, janela 2000–2025) | [cp4-clustering/](cp4-clustering/) — v1–v2 arquivados |
 | CP5 | Concluído (v5, teste 2020–2025) | [cp5-prediction/](cp5-prediction/) — v1–v4 arquivados |
-| CP6 | Concluído (v2; embeddings reais pendentes de API key) | [cp6-rag/](cp6-rag/) |
+| CP6 | Concluído (v3, ferramentas SQL + documentos multigranulares) | [cp6-rag/](cp6-rag/) |
 
 ## Princípio de preservação
 
