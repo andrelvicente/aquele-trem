@@ -25,7 +25,7 @@ cp data/processed/clustering/*.html docs/cp4-clustering/results-vN/plots/
 
 ### Evaluation protocol
 
-Changing the split, Ridge CV, the `best_model` rule, or multi-step scoring is ADR `docs/decisions/011-prediction-selection-protocol.md` when that work starts. Do not re-run the pipeline in that same change. Open only ARQ-005, ARQ-006, or ARQ-007.
+ADR 011 is the selection protocol: year-expanding Ridge folds, `best_model` from 2018–2019, and multi-step area/yield frozen at the last train year. Do not re-run the pipeline in the change that edits that protocol. Archive `results-v*` before a later re-run.
 
 ### 3. Analysis checklist (clustering)
 

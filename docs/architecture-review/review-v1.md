@@ -130,7 +130,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `ml/prediction/multistep.py:99-105` lê PAM observado, inclusive rendimento. `ml/prediction/multistep.py:185-190` compara a cadeia com o histórico real e substitui só a produção prevista. Em `docs/cp5-prediction/results-v5/report.json`, soja tem 1.373 linhas no teste pontuado, 1.525 no diagnóstico e 1.403 no encadeado (`rmse_degradation_ratio` 1,20). Café total tem razão 0,94 com 3.103 linhas encadeadas contra 3.040 pontuadas.
 - Problema: a razão não mede "quanto a cadeia degrada". Rendimento observado devolve produção passada para um forecast que afirma ter esquecido essa produção. O próprio JSON avisa que área e rendimento usam o ano anterior observado.
 - Recomendação: inner join com o índice one-step antes das duas RMSEs. Documentar que a cadeia não é fechada enquanto `rendimento_medio_lag_1` for observado. Princípio: métricas comparadas saem da mesma amostra.
-- Estado: aberto.
+- Estado: fechado. `tests/ml/prediction/test_multistep.py` descarta a linha encadeada fora do one-step e mostra que o rendimento observado de 2020 não muda a previsão encadeada de 2021. ADR 011.
 
 ### ARQ-008 — execução de clustering ordenada por UUID
 
@@ -314,7 +314,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 | ARQ-002 | `on_conflict_do_update` das medidas e de `nome_display` | fechado |
 | ARQ-005 | CV do Ridge por ano, com ADR | fechado |
 | ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | fechado |
-| ARQ-007 | RMSEs do multi-step na mesma amostra | aberto |
+| ARQ-007 | RMSEs do multi-step na mesma amostra | fechado |
 | ARQ-014 | Log de recusa e resposta vetorial; `verify_numbers` no texto vetorial. A role de banco fica no grupo opcional | aberto |
 | Lockfile | `uv lock` ou pip-tools, e o CI instala do lock | aberto |
 

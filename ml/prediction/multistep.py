@@ -96,7 +96,7 @@ def _build_chained_row(
         "mun_baseline": mun_baseline,
     }
 
-    pam_prev = pam_by_year.get(ano - 1, {})
+    pam_prev = pam_by_year.get(min(ano - 1, TRAIN_CUTOFF_YEAR), {})
     for column in PAM_SOURCE_COLUMNS:
         lag_col = f"{column}_lag_1"
         value = pam_prev.get(column)
@@ -105,6 +105,91 @@ def _build_chained_row(
         row[lag_col] = value
 
     return row
+
+
+def _chained_frame(
+    crop_df: pd.DataFrame,
+    *,
+    cultura_id: int,
+    estimator: Any,
+    mun_baselines: pd.Series,
+    forecast_years: list[int],
+) -> pd.DataFrame:
+    """One chained prediction per municipality and forecast year."""
+    rows: list[dict[str, float | int]] = []
+    for municipio_id in sorted(crop_df["municipio_id"].unique()):
+        if municipio_id not in mun_baselines.index:
+            continue
+
+        series = (
+            crop_df.loc[crop_df["municipio_id"] == municipio_id]
+            .sort_values("ano")
+            .reset_index(drop=True)
+        )
+        history_by_year = _production_history(series)
+        pam_by_year = _pam_history(series)
+        mun_baseline = float(mun_baselines.loc[municipio_id])
+
+        if TRAIN_CUTOFF_YEAR not in history_by_year:
+            continue
+
+        for forecast_year in forecast_years:
+            if forecast_year not in history_by_year:
+                continue
+
+            row = _build_chained_row(
+                municipio_id=int(municipio_id),
+                cultura_id=int(cultura_id),
+                ano=int(forecast_year),
+                history_by_year=history_by_year,
+                pam_by_year=pam_by_year,
+                mun_baseline=mun_baseline,
+            )
+            if row is None:
+                continue
+
+            feature_frame = pd.DataFrame([row])
+            y_pred = float(estimator.predict(feature_frame.loc[:, FEATURE_COLUMNS])[0])
+            rows.append(
+                {
+                    "municipio_id": int(municipio_id),
+                    "ano": int(forecast_year),
+                    "y_pred": y_pred,
+                }
+            )
+            history_by_year[forecast_year] = y_pred
+
+    return pd.DataFrame(rows, columns=["municipio_id", "ano", "y_pred"])
+
+
+def _shared_scores(
+    one_step: FitResult,
+    chained: pd.DataFrame,
+) -> tuple[float, float, int] | None:
+    """Score both forecasts on the inner join of their municipality-year rows."""
+    one = pd.DataFrame(
+        {
+            "municipio_id": np.asarray(one_step.municipio_ids, dtype=int),
+            "ano": np.asarray(one_step.anos, dtype=int),
+            "y_true": np.asarray(one_step.y_true, dtype=float),
+            "y_pred_one": np.asarray(one_step.y_pred, dtype=float),
+        }
+    )
+    if chained.empty or one.empty:
+        return None
+    shared = one.merge(
+        chained.loc[:, ["municipio_id", "ano", "y_pred"]],
+        on=["municipio_id", "ano"],
+        how="inner",
+    )
+    if shared.empty:
+        return None
+    actual = shared["y_true"].to_numpy(dtype=float)
+    return (
+        rmse(actual, shared["y_pred_one"].to_numpy(dtype=float)),
+        rmse(actual, shared["y_pred"].to_numpy(dtype=float)),
+        int(len(shared)),
+    )
 
 
 def simulate_multistep_forecast(
@@ -146,50 +231,17 @@ def simulate_multistep_forecast(
         }
 
     estimator = single_step_result.estimator
-    chained_predictions: list[float] = []
-    chained_actuals: list[float] = []
-    forecast_years = sorted(test["ano"].unique())
+    forecast_years = sorted(int(year) for year in test["ano"].unique())
+    chained = _chained_frame(
+        crop_df,
+        cultura_id=cultura_id,
+        estimator=estimator,
+        mun_baselines=mun_baselines,
+        forecast_years=forecast_years,
+    )
+    shared = _shared_scores(single_step_result, chained)
 
-    for municipio_id in sorted(crop_df["municipio_id"].unique()):
-        if municipio_id not in mun_baselines.index:
-            continue
-
-        series = (
-            crop_df.loc[crop_df["municipio_id"] == municipio_id]
-            .sort_values("ano")
-            .reset_index(drop=True)
-        )
-        history_by_year = _production_history(series)
-        pam_by_year = _pam_history(series)
-        mun_baseline = float(mun_baselines.loc[municipio_id])
-
-        if TRAIN_CUTOFF_YEAR not in history_by_year:
-            continue
-
-        for forecast_year in forecast_years:
-            if forecast_year not in history_by_year:
-                continue
-
-            row = _build_chained_row(
-                municipio_id=int(municipio_id),
-                cultura_id=int(cultura_id),
-                ano=int(forecast_year),
-                history_by_year=history_by_year,
-                pam_by_year=pam_by_year,
-                mun_baseline=mun_baseline,
-            )
-            if row is None:
-                continue
-
-            feature_frame = pd.DataFrame([row])
-            y_pred = float(estimator.predict(feature_frame.loc[:, FEATURE_COLUMNS])[0])
-            y_true = history_by_year[forecast_year]
-
-            chained_predictions.append(y_pred)
-            chained_actuals.append(y_true)
-            history_by_year[forecast_year] = y_pred
-
-    if not chained_predictions:
+    if shared is None:
         return {
             "cultura_slug": cultura_slug,
             "skipped": True,
@@ -197,25 +249,23 @@ def simulate_multistep_forecast(
             "single_step_rmse": single_step_rmse,
         }
 
-    chained_rmse = rmse(
-        np.asarray(chained_actuals, dtype=float),
-        np.asarray(chained_predictions, dtype=float),
+    shared_single_rmse, chained_rmse, n_rows = shared
+    degradation_ratio = (
+        chained_rmse / shared_single_rmse if shared_single_rmse > 0 else float("nan")
     )
-
-    degradation_ratio = chained_rmse / single_step_rmse if single_step_rmse > 0 else float("nan")
 
     return {
         "cultura_slug": cultura_slug,
-        "forecast_years": [int(year) for year in forecast_years],
+        "forecast_years": forecast_years,
         "model": "linear_regression",
-        "single_step_rmse": single_step_rmse,
+        "single_step_rmse": shared_single_rmse,
         "multistep_rmse": chained_rmse,
         "rmse_degradation_ratio": degradation_ratio,
-        "n_forecast_rows": len(chained_predictions),
+        "n_forecast_rows": n_rows,
         "note": (
-            f"Multi-step encadeia previsões no período de teste {TEST_START_YEAR}–{YEAR_MAX}, "
-            "com dados reais da PAM até o último ano do recorte. "
-            "Features exógenas PAM (área, rendimento) usam valores observados do ano anterior."
+            f"Multi-step encadeia a produção prevista em {TEST_START_YEAR}–{YEAR_MAX}. "
+            f"Área e rendimento ficam no último ano de treino ({TRAIN_CUTOFF_YEAR}). "
+            "As duas RMSEs usam só as linhas presentes no one-step."
         ),
     }
 

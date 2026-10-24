@@ -17,7 +17,7 @@ RidgeCV(cv=YearExpandingSplit(n_splits=3, year_index=year_index)).fit(x_train, y
 ```
 
 - Pick the reported model on 2018–2019 `rmse_validacao`. Test RMSE does not vote.
-- Multi-step RMSE uses the intersection with one-step rows (ARQ-007).
+- Multi-step RMSE is the inner join with the one-step row index. Area and yield lags in the test window stay at the last train year.
 - Resolve crops by slug, never by a hardcoded id (ARQ-010).
 - `FEATURE_COLUMNS` has 11 names. Do not write "12 features".
 - Clustering silhouette is in-sample. Say so (ARQ-013). K-Means searches k=2–10. DBSCAN noise cap is 15%.

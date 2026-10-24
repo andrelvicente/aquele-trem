@@ -12,6 +12,8 @@ O Ridge usava `TimeSeriesSplit` na ordem município–ano, então um fold podia 
 
 Cada fold do Ridge valida um ano estritamente posterior a todos os anos de treino daquele fold. O modelo reportado é o de menor `rmse_validacao`, medido em 2018–2019 com ajuste em `ano <= 2017`. O RMSE de teste não vota.
 
+Na cadeia multi-step, área e rendimento da janela de teste ficam no último ano de treino (`ano <= 2019`). A produção prevista continua alimentando o lag seguinte. As duas RMSEs saem do inner join com as linhas do one-step.
+
 ## Consequências
 
 Um relatório novo pode nomear outro modelo que o `results-v5`. Os dois protocolos permanecem comparáveis só com essa nota.
