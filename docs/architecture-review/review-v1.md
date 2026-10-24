@@ -154,7 +154,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `ml/prediction/diagnostics.py:14-19` fixa café nos ids 2, 3 e 4. `docs/cp5-prediction/results-v5/report.json` está consistente (soja=1, café=2). `db/constants.py:9-16` semeia café primeiro. v2 e v4 tinham soja=7.
 - Problema: um banco novo pela ordem atual do seed receberia café=1 e o diagnóstico trocaria os rótulos. O id não é contrato. O relatório v5 não está errado.
 - Recomendação: resolver pelo slug no frame. Princípio: chave natural estável, não surrogate de uma carga antiga.
-- Estado: aberto.
+- Estado: fechado. `tests/ml/prediction/test_diagnostics.py` usa ids 10, 11 e 12 e exige as seções `cafe`, `cafe_arabica` e `cafe_canephora`.
 
 ### ARQ-011 — slugs de cultura duplicados
 
@@ -280,7 +280,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Não há clima, preço nem outra fonte. É limite de escopo.
 - Dependências não estão pinadas. Reproduzir o ambiente da banca exige o venv atual ou um lock ainda inexistente.
 - O golden set mede parser e ferramenta. Não mede se o documento certo (a `chave`) veio no top-5.
-- Café arábica e canephora têm histórico curto. O diagnóstico que os separa depende de ids fixos (ARQ-010).
+- Café arábica e canephora têm histórico curto. O diagnóstico que os separa resolve o slug no frame.
 
 ## 8. Backlog priorizado
 
@@ -295,7 +295,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-008 | Ordenar execução de cluster por `id`, com teste | fechado |
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | fechado |
 | ARQ-009 | Quebrar o import `rag` → `app` | fechado |
-| ARQ-010 | Diagnóstico de café pelo slug | aberto |
+| ARQ-010 | Diagnóstico de café pelo slug | fechado |
 | ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |
 | ARQ-011 | Teste de igualdade dos slugs ETL e DB | aberto |
 | ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | fechado |

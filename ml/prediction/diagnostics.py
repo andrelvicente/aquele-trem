@@ -6,17 +6,9 @@ from typing import Any
 
 import pandas as pd
 
-from etl.constants import YEAR_MAX
+from etl.constants import COFFEE_CROPS, YEAR_MAX
 from ml.prediction.constants import TEST_START_YEAR, TRAIN_CUTOFF_YEAR
 from ml.prediction.features import build_prediction_features
-
-# Coffee sub-crops that diverge from total coffee in train row counts.
-COFFEE_CULTURA_IDS: tuple[int, ...] = (2, 3, 4)
-COFFEE_CULTURA_SLUGS: dict[int, str] = {
-    2: "cafe",
-    3: "cafe_arabica",
-    4: "cafe_canephora",
-}
 
 
 def count_raw_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> dict[int, int]:
@@ -75,10 +67,12 @@ def diagnose_cultura_coverage(
 
 def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str, Any]:
     """Compare café total vs arábica/canephora to explain train < test inversion."""
+    present = producao_df.loc[:, ["cultura_id", "cultura_slug"]].drop_duplicates()
+    present = present.loc[present["cultura_slug"].isin(COFFEE_CROPS)]
     sections: dict[str, Any] = {}
-    for cultura_id in COFFEE_CULTURA_IDS:
-        slug = COFFEE_CULTURA_SLUGS[cultura_id]
-        sections[slug] = diagnose_cultura_coverage(producao_df, cultura_id, slug)
+    for row in present.itertuples(index=False):
+        slug = str(row.cultura_slug)
+        sections[slug] = diagnose_cultura_coverage(producao_df, int(row.cultura_id), slug)
 
     arabica = sections["cafe_arabica"]
     canephora = sections["cafe_canephora"]
