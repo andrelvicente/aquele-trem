@@ -21,6 +21,4 @@ logger.exception("RAG query failed")
 st.write("Não foi possível responder agora.")
 ```
 
-Estado atual: ARQ-004. `app/pages/4_Chat_RAG.py` still interpolates the exception.
-
 Do not show a traceback as the product UI. Do not commit large datasets.

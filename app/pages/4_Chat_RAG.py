@@ -8,6 +8,7 @@ from typing import Any
 import streamlit as st
 
 from app.database import get_cached_engine
+from app.errors import chat_failure_message
 from db.session import get_session
 from rag.config import get_rag_settings
 from rag.query.engine import RAGQueryEngine, RAGResponse
@@ -164,10 +165,10 @@ prompt = pending or st.chat_input("Pergunte sobre municípios, culturas ou clust
 if isinstance(prompt, str) and prompt:
     try:
         response = _ask_rag(prompt)
-    except Exception as exc:
+    except Exception:
         st.session_state.rag_messages.append(ChatMessage(role="user", content=prompt))
         st.session_state.rag_messages.append(
-            ChatMessage(role="assistant", content=f"Erro ao processar a pergunta: {exc}")
+            ChatMessage(role="assistant", content=chat_failure_message())
         )
         st.rerun()
     else:

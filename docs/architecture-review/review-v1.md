@@ -106,7 +106,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `app/pages/4_Chat_RAG.py:167-170` grava `f"Erro ao processar a pergunta: {exc}"`. As páginas 1–3 não capturam falha de banco.
 - Problema: mensagem de SQLAlchemy pode incluir a URL. Hipótese: a senha nem sempre aparece; o código não filtra nada. Confirmado que a exceção vai para a tela.
 - Recomendação: frase fixa em português e `logger.exception`. Princípio: o cliente não é canal de diagnóstico.
-- Estado: aberto.
+- Estado: fechado. `tests/app/test_errors.py` mostra que a frase fixa não contém a exceção.
 
 ### ARQ-005 — RidgeCV não é um split temporal
 
@@ -291,7 +291,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ID | Item | Status |
 |----|------|--------|
 | ARQ-001 | `NaN` → `None` no loader, com teste | fechado |
-| ARQ-004 | Mensagem de erro fixa no chat | aberto |
+| ARQ-004 | Mensagem de erro fixa no chat | fechado |
 | ARQ-008 | Ordenar execução de cluster por `id`, com teste | fechado |
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | fechado |
 | ARQ-009 | Quebrar o import `rag` → `app` | aberto |
