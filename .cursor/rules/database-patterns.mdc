@@ -1,48 +1,27 @@
 ---
 description: Database patterns for SQLAlchemy models, Alembic migrations, and pgvector
-globs: "db/**/*.py"
+globs: "{db,alembic}/**/*.py"
 alwaysApply: false
 ---
 
 # Database Patterns
 
-## ORM
-
-- SQLAlchemy declarative models with type annotations
-- All schema changes via Alembic migrations — never alter tables manually
-
-## Canonical Tables
-
-| Table | Purpose |
-|-------|---------|
-| `municipios` | MG municipalities (IBGE codes) |
-| `culturas` | Crop reference (soy, corn, sugarcane, coffee) |
-| `producao_agricola` | Normalized production time series |
-| `features_ml` | Engineered features per municipality/crop |
-| `clusters` | Clustering results |
-| `predicoes` | Prediction outputs |
-| `documentos_rag` | RAG documents with vector embeddings |
-
-## pgvector
-
-- `documentos_rag.embedding` stores vector embeddings
-- Create an index on the embedding column for similarity search
-
-## Idempotent Loads
-
-Use upsert pattern — safe to re-run without duplicates:
+Schema changes go through Alembic. Map `pd.isna` to `None` before `insert`. PostgreSQL `NaN` is not `NULL`.
 
 ```python
-from sqlalchemy.dialects.postgresql import insert
+# BAD — first write wins, and NaN is stored
+stmt.on_conflict_do_nothing(constraint="uq_producao_municipio_cultura_ano")
 
-stmt = insert(Model).values(records).on_conflict_do_update(
+# GOOD — reload refreshes measures
+stmt.on_conflict_do_update(
     index_elements=["municipio_id", "cultura_id", "ano"],
-    set_={c.name: c for c in insert(Model).excluded if c.name not in ("municipio_id", "cultura_id", "ano")},
+    set_={name: getattr(stmt.excluded, name) for name in MEASURE_COLUMNS},
 )
-session.execute(stmt)
 ```
 
-## Config
+Estado atual: ARQ-001 and ARQ-002. `db/loaders/pam.py` still uses `on_conflict_do_nothing` and passes NaN through.
 
-- Connection string via `DATABASE_URL` environment variable
-- Never hardcode credentials
+- `rag_query_log` needs an ORM model before `alembic revision --autogenerate`.
+- The latest clustering run is `max(Cluster.id)`, not UUID order (ARQ-008).
+- Quote user and password with `urllib.parse.quote_plus` when building the URL.
+- Connection string comes from `DATABASE_URL`. Never hardcode credentials.

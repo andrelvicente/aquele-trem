@@ -1,0 +1,14 @@
+---
+description: One adaptation item per session; points at the check-in skill
+alwaysApply: true
+---
+
+# Architecture north
+
+Queue and check-in live in the skill `architecture-checkin`. Evidence lives in `docs/architecture-review/review-v1.md`. Open that file only at the `ARQ` you are closing.
+
+One backlog item per session. Do not start the next branch in the same turn.
+
+A line `Estado atual: ARQ-xxx` means the code still violates the practice.
+
+Never overwrite `docs/**/results-v*/`. Do not integrate climate or any source besides IBGE PAM. Do not evolve `poc/`. Do not commit unless the user asks.

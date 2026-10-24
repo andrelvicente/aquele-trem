@@ -6,46 +6,21 @@ alwaysApply: false
 
 # RAG Patterns
 
-## Stack
+The LLM never writes SQL. Numeric answers come from an allowlisted tool, then `verify_numbers`. "Café" without a variant is the `cafe` slug in tools.
 
-- Orchestration: LlamaIndex
-- Vector store: pgvector (`documentos_rag.embedding`)
-- No LLM fine-tuning
+```python
+# BAD — drop the resolved municipality and answer from the whole corpus
+attempts = [(muni_ids, cultura_ids), (muni_ids, []), ([], cultura_ids), ([], [])]
 
-## Document Structure
-
-Documents are keyed by `(doc_tipo, chave)`, not only by municipality and crop:
-
-- `par` / `par_sem_producao`: `par:{municipio_id}:{cultura_id}`
-- `municipio`, `cultura_mg`, `cluster`, `glossario` as in ADR 008
-
-Pair documents still carry production history, cluster assignment and stability.
-
-## Query Flow
-
-```
-question → QueryIntent → router
-  → SQL tool → deterministic render → optional LLM narrative → numeric check
-  → or hybrid retrieval (vector + lexical RRF) for glossary and narrative
-  → or refusal / clarification without an LLM
+# GOOD — a resolved municipality that misses stays a refusal
+if municipio_ids and not scored_rows:
+    return []
 ```
 
-The LLM never writes SQL. Numbers in an answer come from `ToolResult`. "Café" without a variant is the `cafe` slug in tools; the three coffee slugs are expanded only in the vector filter.
+Estado atual: ARQ-003. `rag/query/retriever.py` relaxes filters, and the vector return skips `verify_numbers`.
 
-## Response Requirements
-
-- Tool answers cite the tool, the unit and the municipality or crop on the row
-- Vector answers cite document id, municipality, crop and an excerpt
-- A narrative that adds a number or a municipality absent from the facts is discarded
-
-## Example Citation Format
-
-```
-Based on [municipio: Uberlândia, cultura: soja, period: 2001-2024]:
-production grew at CAGR 3.2%, assigned to cluster "High-productivity grain belt".
-```
-
-## Config
-
-- LLM and embedding API keys via environment variables
-- Never hardcode API keys or model endpoints
+- Vector text goes through `verify_numbers` before it is shown.
+- `rag/` does not import `app/` (ARQ-009). Put shared column maps in `rag/` or `db/`.
+- Production SQL uses bound parameters. Golden-set SQL does too.
+- Cite the tool row, or the document id, municipality, crop and an excerpt.
+- Keys and model names come from the environment.

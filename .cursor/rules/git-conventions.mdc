@@ -1,49 +1,16 @@
 ---
-description: Git commit and branch conventions for Aquele Trem
+description: Commit types and branch names
 alwaysApply: true
 ---
 
-# Git Conventions
+# Git
 
-## Conventional Commits
+`<type>(<scope>): <description>`
 
-Format: `<type>(<scope>): <description>`
+Types: `feat`, `fix`, `refact`, `docs`, `test`, `chore`. The PR title check accepts `refact`, not `refactor`. Estado atual: ARQ-023 — do not rewrite published commits to align the history.
 
-### Types
+Scopes: `etl`, `db`, `ml`, `rag`, `app`.
 
-| Type | Use |
-|------|-----|
-| `feat` | New feature |
-| `fix` | Bug fix |
-| `refact` | Refactoring (no behavior change) |
-| `docs` | Documentation only |
-| `test` | Tests only |
-| `chore` | Tooling, deps, config |
+Branches: `feature/cp{N}-{short-description}`. One theme per branch.
 
-### Scopes
-
-Match project layers: `etl`, `db`, `ml`, `rag`, `app`, `frontend`, `poc`
-
-### Examples
-
-```
-feat(etl): add SIDRA 1612 extractor for temporary crops
-fix(app): correct municipality filter for MG codes
-docs: update CP1 DoD in README
-test(ml): add temporal split validation for prediction
-```
-
-## Branches
-
-Pattern: `feature/cp{N}-{short-description}`
-
-Examples:
-- `feature/cp0-foundation`
-- `feature/cp1-sidra-etl`
-- `feature/cp4-kmeans-clustering`
-
-## Rules
-
-- One feature per branch; merge when CP DoD is met
-- Do not commit large datasets (`*.csv`, `*.parquet`, `data/`)
-- Keep `poc/ibge/pam/` as reference — do not evolve it in feature branches
+Do not commit `*.parquet` or other `data/` files. `data/ibge_pam_raw_dataset.csv` stays tracked. Do not evolve `poc/`.

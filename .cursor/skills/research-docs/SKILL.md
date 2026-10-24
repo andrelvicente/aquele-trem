@@ -5,31 +5,27 @@ description: Document ML experiments, critical findings, and versioned results f
 
 # Research Documentation Skill
 
-## When to use
-
-- After running `python -m ml.clustering`, `python -m ml.features`, or prediction pipelines
-- When changing feature formulas, hyperparameters, or evaluation metrics
-- Before re-executing a pipeline after code changes
-- When the user asks for analysis, critical review, or thesis-ready documentation
-
 ## Workflow
 
 ### 1. Before re-running (archive current version)
 
 ```bash
-# Example for clustering v1 → v2
-mkdir -p docs/cp4-clustering/results-v1/plots
-cp data/processed/clustering/report.json docs/cp4-clustering/results-v1/
-cp data/processed/clustering/*.html docs/cp4-clustering/results-v1/plots/
+mkdir -p docs/cp4-clustering/results-vN/plots
+cp data/processed/clustering/report.json docs/cp4-clustering/results-vN/
+cp data/processed/clustering/*.html docs/cp4-clustering/results-vN/plots/
 ```
 
-Increment version number (`v1`, `v2`, ...) for each archived snapshot.
+`vN` is the next unused version. Never replace an existing `results-v*` directory.
 
 ### 2. After running (document findings)
 
 1. Read `data/processed/{area}/report.json`
 2. Create or update `docs/cp{N}-{area}/analysis-v{N}.md` using the checklist below
 3. If a design decision changed, add ADR in `docs/decisions/`
+
+### Evaluation protocol
+
+Changing the split, Ridge CV, the `best_model` rule, or multi-step scoring is ADR `docs/decisions/011-prediction-selection-protocol.md` when that work starts. Do not re-run the pipeline in that same change. Open only ARQ-005, ARQ-006, or ARQ-007.
 
 ### 3. Analysis checklist (clustering)
 
@@ -74,17 +70,6 @@ What was changed (file, function, constant).
 ## Consequências
 Reprocessing steps, metric impact, version comparison.
 ```
-
-## File locations
-
-| Content | Path |
-|---------|------|
-| Master index | `docs/index.md` |
-| Conventions | `docs/conventions.md` |
-| CP4 clustering | `docs/cp4-clustering/` |
-| ADRs | `docs/decisions/` |
-| Active outputs | `data/processed/{area}/` |
-| Archived snapshots | `docs/cp{N}-*/results-v{N}/` |
 
 ## Rules
 

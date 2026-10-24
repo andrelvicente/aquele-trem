@@ -6,62 +6,22 @@ alwaysApply: false
 
 # ML Patterns
 
-## Reproducibility
-
-Single constant imported everywhere:
+`RANDOM_STATE = 42` from `ml/constants.py` on every stochastic estimator. Train `ano <= 2019`, test `ano >= 2020`. Never shuffle. `mun_baseline` is the training mean only. CP3 `features_ml` stays out of the CP5 matrix.
 
 ```python
-# ml/constants.py
-RANDOM_STATE = 42
+# BAD — TimeSeriesSplit follows municipio order, so 2019 can validate 2005
+frame.sort_values(["municipio_id", "ano"])
+RidgeCV(cv=TimeSeriesSplit(n_splits=3)).fit(x_train, y_train)
+
+# GOOD — every validation year is after every training year in that fold
+x_train = x_train.sort_values("ano")
 ```
 
-Pass `random_state=RANDOM_STATE` to all sklearn/XGBoost estimators.
+Estado atual: ARQ-005. `fit_ridge` splits the panel by row position.
 
-## Temporal Split
-
-Never shuffle time-series data:
-
-| Split | Years |
-|-------|-------|
-| Train | ≤ 2019 |
-| Test | 2020–2025 |
-
-```python
-train = df[df["ano"] <= 2019]
-test = df[df["ano"] >= 2020]  # through YEAR_MAX (2025)
-```
-
-## Clustering (CP4)
-
-| Algorithm | Selection |
-|-----------|-----------|
-| K-Means | K via Silhouette (k=2–10); inertia curve in report |
-| DBSCAN | Grid search on eps/min_samples; max noise 15% |
-
-Metrics: Silhouette, Davies-Bouldin, Calinski-Harabasz. Run per crop. Persist to `clusters` table.
-
-Report diagnostics (per cultura):
-
-- `pca_variance_explained` — variance ratio for PC1 and PC2
-- `multicollinearity_warning` — true when PC1 > 60%
-- `silhouette_plateau` — k values within 95% of max Silhouette
-- `coverage_warning` — true when >50% municipalities dropped for incomplete features
-
-Archive previous runs to `docs/cp4-clustering/results-v{N}/` before re-executing after code changes.
-
-## Prediction (CP5)
-
-| Model | Use |
-|-------|-----|
-| Linear Regression | Baseline pooled |
-| Ridge | Regularized baseline |
-| XGBoost | Primary (tuned max_depth 2–5) |
-| Persistence | Naive baseline ŷ = y(t−1) |
-| linear_within | Exploratory (≈ OLS with mun_baseline) |
-
-Features (v4): lags, rolling means, `ano`, `delta_pct`, PAM lags (ffill), `mun_baseline`.  
-Metrics: MAE, RMSE, R², R² within, MAE relative. Persist to `predicoes`; plots in `data/processed/prediction/plots/`.
-
-## Feature Engineering (CP3)
-
-Per municipality/crop: mean productivity, CAGR (log-linear OLS), volatility, stability (CV), mean area, mean value. Store in `features_ml`.
+- Pick the reported model on 2018–2019, not on test RMSE (ARQ-006).
+- Multi-step RMSE uses the intersection with one-step rows (ARQ-007).
+- Resolve crops by slug, never by a hardcoded id (ARQ-010).
+- `FEATURE_COLUMNS` has 11 names. Do not write "12 features".
+- Clustering silhouette is in-sample. Say so (ARQ-013). K-Means searches k=2–10. DBSCAN noise cap is 15%.
+- Archive `docs/**/results-v*/` before a re-run. A formula, threshold, or selection change needs an ADR. Do not re-run CP5 only to refresh archived numbers.

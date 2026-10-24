@@ -6,66 +6,21 @@ alwaysApply: false
 
 # Python Standards
 
-## Version and Tooling
-
-- Python 3.12+
-- Lint: `ruff`
-- Type check: `mypy` (strict)
-- Test: `pytest`
-
-## Type Hints
-
-All public functions must have type hints:
+- Python 3.12, `pathlib.Path`, `logging`. No `print` in production code. No `os.path`.
+- Lint: `ruff`. Tests: `pytest`, mirroring the source tree.
+- Types: `mypy` as configured in `pyproject.toml`. That config is not strict. Do not call it strict until `strict = true` is set.
+- Public functions have type hints and docstrings.
+- Config comes from the environment. No absolute paths and no secrets in source.
 
 ```python
-# BAD
-def load_municipalities(path):
-    ...
+# BAD — the user sees the driver error, which may include the URL
+st.write(f"Erro ao processar a pergunta: {exc}")
 
-# GOOD
-def load_municipalities(path: Path) -> pd.DataFrame:
-    ...
+# GOOD — fixed sentence on screen, detail in the log
+logger.exception("RAG query failed")
+st.write("Não foi possível responder agora.")
 ```
 
-## Paths
+Estado atual: ARQ-004. `app/pages/4_Chat_RAG.py` still interpolates the exception.
 
-Use `pathlib.Path` — never `os.path`:
-
-```python
-from pathlib import Path
-
-data_dir = Path("data/processed")
-output = data_dir / "pam_mg.parquet"
-```
-
-## Logging
-
-Use `logging` — never `print` in production code:
-
-```python
-import logging
-
-logger = logging.getLogger(__name__)
-logger.info("Loaded %d rows", len(df))
-```
-
-## Docstrings
-
-Public functions require docstrings:
-
-```python
-def filter_mg(df: pd.DataFrame, code_col: str = "municipio_code") -> pd.DataFrame:
-    """Filter DataFrame to Minas Gerais municipalities (IBGE codes starting with 31)."""
-    return df[df[code_col].str.startswith("31")]
-```
-
-## Tests
-
-- Mirror source structure under `tests/`
-- Name files `test_<module>.py`
-- Use fixtures for shared data; never commit large datasets
-
-## Config
-
-- 12-factor: all config via environment variables
-- Never hardcode absolute paths or secrets
+Do not show a traceback as the product UI. Do not commit large datasets.
