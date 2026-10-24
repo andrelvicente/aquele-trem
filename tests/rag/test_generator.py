@@ -7,6 +7,8 @@ import pytest
 from sqlalchemy.orm import Session
 
 from db.models import Cultura, Municipio
+from rag.documents.cluster import _profile_bits
+from rag.documents.cultura import cultura_text
 from rag.documents.generator import (
     _production_summary,
     build_document_metadata,
@@ -14,6 +16,9 @@ from rag.documents.generator import (
     generate_documents,
     read_producao_summary,
 )
+from rag.documents.glossario import glossary_documents
+from rag.documents.municipio import municipio_text
+from rag.documents.par import empty_pair_text
 
 
 def test_build_document_text_mentions_crop_and_cluster() -> None:
@@ -84,11 +89,15 @@ def test_generate_documents_from_db(
 ) -> None:
     """End-to-end document generation must produce one row for the seeded pair."""
     documents, stats = generate_documents(db_session, estado="MG")
+    by_type = stats["documents_by_type"]
+    assert isinstance(by_type, dict)
+    pairs = [doc for doc in documents if doc.doc_tipo == "par"]
 
-    assert stats["generated"] == 1
-    assert len(documents) == 1
-    assert "Belo Horizonte" in documents[0].conteudo
-    assert documents[0].metadata["cluster_nome"] == "Alto rendimento"
+    assert by_type["par"] == 1
+    assert len(pairs) == 1
+    assert "Belo Horizonte" in pairs[0].conteudo
+    assert pairs[0].metadata["cluster_nome"] == "Alto rendimento"
+    assert by_type["glossario"] >= 15
 
 
 def test_production_summary_counts_pairs_without_production() -> None:
@@ -140,10 +149,13 @@ def test_generate_documents_counts_skipped_zero_production(
     db_session.flush()
 
     documents, stats = generate_documents(db_session, estado="MG")
+    by_type = stats["documents_by_type"]
+    assert isinstance(by_type, dict)
 
-    assert stats["generated"] == 1
+    assert by_type["par"] == 1
+    assert by_type["par_sem_producao"] == 1
     assert stats["skipped"] == 1
-    assert len(documents) == 1
+    assert any("Abadia dos Dourados" in doc.conteudo for doc in documents)
     del sample_producao_rows
 
 
@@ -168,3 +180,99 @@ def test_read_producao_summary_skips_zero_production(
     summary = read_producao_summary(db_session, estado="MG")
 
     assert summary.empty
+
+
+def test_empty_pair_text_separates_zero_and_null() -> None:
+    """A pair without production must say how many years are zero and how many are null."""
+    text = empty_pair_text(
+        pd.Series(
+            {
+                "municipio": "Abadia dos Dourados",
+                "cultura_nome": "Soja (em grão)",
+                "ano_min": 2000,
+                "ano_max": 2025,
+                "anos_zero": 2,
+                "anos_nulos": 3,
+            }
+        )
+    )
+
+    assert "valores zero em 2 anos" in text
+    assert "dado não disponível em 3 anos" in text
+
+
+def test_glossary_documents_cover_the_method_notes() -> None:
+    """Glossary entries have no foreign keys and include the coffee and CAGR notes."""
+    documents = glossary_documents()
+    text = " ".join(document.conteudo for document in documents)
+
+    assert len(documents) >= 15
+    assert all(document.doc_tipo == "glossario" for document in documents)
+    assert all(document.municipio_id is None for document in documents)
+    assert all(document.cultura_id is None for document in documents)
+    assert "arábica" in text
+    assert "log-OLS" in text
+
+
+def test_municipio_text_names_dominant_crops() -> None:
+    """The municipality document names the leading crop by value and by area."""
+    crops = pd.DataFrame(
+        [
+            {
+                "cultura_nome": "Soja (em grão)",
+                "valor_medio": 100.0,
+                "area_media": 10.0,
+                "cluster_nome": "Alto",
+            },
+            {
+                "cultura_nome": "Milho (em grão)",
+                "valor_medio": 40.0,
+                "area_media": 80.0,
+                "cluster_nome": "Baixo",
+            },
+        ]
+    )
+
+    text = municipio_text("Uberlândia", crops)
+
+    assert "dominante por valor: Soja" in text
+    assert "dominante por área média plantada: Milho" in text
+
+
+def test_cultura_text_weights_yield_and_notes_total_coffee() -> None:
+    """State crop text uses an area-weighted yield and warns that total coffee is a sum."""
+    frame = pd.DataFrame(
+        [
+            {
+                "ano": 2000,
+                "quantidade_produzida": 100.0,
+                "area_colhida": 10.0,
+                "rendimento_medio": 1000.0,
+                "municipio": "A",
+            },
+            {
+                "ano": 2025,
+                "quantidade_produzida": 200.0,
+                "area_colhida": 10.0,
+                "rendimento_medio": 3000.0,
+                "municipio": "B",
+            },
+        ]
+    )
+
+    text = cultura_text("cafe", "Café (em grão) Total", frame)
+
+    assert "kg/ha" in text
+    assert "arábica e canephora" in text
+
+
+def test_cluster_profile_uses_feature_means() -> None:
+    """Cluster text reports mean CAGR, CV and yield with PAM units."""
+    group = pd.DataFrame(
+        {"cagr": [0.02], "cv": [0.10], "produtividade_media": [3200.0]},
+    )
+
+    text = _profile_bits(group)
+
+    assert "kg/ha" in text
+    assert "CV médio" in text

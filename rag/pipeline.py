@@ -24,12 +24,13 @@ def run_rag_pipeline(
     estado: str = TARGET_ESTADO,
     report_dir: Path = DEFAULT_REPORT_DIR,
     skip_embed: bool = False,
+    types: set[str] | None = None,
 ) -> dict[str, Any]:
     """Generate analytical documents, embed them, and upsert into documentos_rag."""
     settings = get_rag_settings()
 
     with get_session() as session:
-        documents, generation_stats = generate_documents(session, estado=estado)
+        documents, generation_stats = generate_documents(session, estado=estado, types=types)
         if not documents:
             report = {
                 "estado": estado,
@@ -49,13 +50,18 @@ def run_rag_pipeline(
 
         persisted = load_documents(session, documents, embeddings)
 
+    by_type = generation_stats.get("documents_by_type", {})
     report = {
         "estado": estado,
         "documents_generated": generation_stats["generated"],
         "documents_skipped": generation_stats["skipped"],
+        "skipped_pairs": generation_stats["skipped"],
+        "documents_by_type": by_type,
         "documents_persisted": persisted,
         "embedding_model": settings.embedding_model,
         "embedding_batch_size": settings.rag_batch_size,
+        "embedding_tokens_estimate": sum(len(document.conteudo) // 4 for document in documents),
+        "skip_embed": skip_embed,
     }
     report_path = _write_report(report, report_dir)
     report["report_path"] = str(report_path)
@@ -89,7 +95,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--skip-embed",
         action="store_true",
-        help="Skip OpenAI embedding calls (uses zero vectors; for local testing only)",
+        help="Skip OpenAI embedding calls and store NULL embeddings",
+    )
+    parser.add_argument(
+        "--types",
+        default="",
+        help="Comma-separated document types to regenerate (default: all)",
     )
     parser.add_argument(
         "--log-level",
@@ -107,10 +118,12 @@ def main() -> None:
         level=getattr(logging, args.log_level),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    selected = {item.strip() for item in args.types.split(",") if item.strip()} or None
     run_rag_pipeline(
         estado=args.estado,
         report_dir=args.report_dir,
         skip_embed=args.skip_embed,
+        types=selected,
     )
 
 

@@ -132,6 +132,74 @@ def read_producao_summary(session: Session, *, estado: str = TARGET_ESTADO) -> p
     return merged
 
 
+def read_pairs_without_production(
+    session: Session,
+    *,
+    estado: str = TARGET_ESTADO,
+) -> pd.DataFrame:
+    """Pairs whose production is never positive, split into zero years and null years.
+
+    ``read_producao_summary`` still drops these pairs. This function is the source
+    of ``par_sem_producao`` documents.
+    """
+    columns = [
+        "municipio_id",
+        "cultura_id",
+        "municipio",
+        "estado",
+        "cultura_slug",
+        "cultura_nome",
+        "ano_min",
+        "ano_max",
+        "anos_zero",
+        "anos_nulos",
+    ]
+    rows = session.execute(
+        select(
+            ProducaoAgricola.municipio_id,
+            ProducaoAgricola.cultura_id,
+            ProducaoAgricola.ano,
+            ProducaoAgricola.quantidade_produzida,
+            Municipio.nome.label("municipio"),
+            Municipio.estado,
+            Cultura.slug.label("cultura_slug"),
+            Cultura.nome_display.label("cultura_nome"),
+        )
+        .join(Municipio, ProducaoAgricola.municipio_id == Municipio.id)
+        .join(Cultura, ProducaoAgricola.cultura_id == Cultura.id)
+        .where(Municipio.estado == estado)
+    ).all()
+    if not rows:
+        return pd.DataFrame(columns=columns)
+
+    frame = pd.DataFrame(rows)
+    frame["quantidade_produzida"] = pd.to_numeric(frame["quantidade_produzida"], errors="coerce")
+    records: list[dict[str, object]] = []
+    grouped = frame.groupby(["municipio_id", "cultura_id"], as_index=False)
+    for (municipio_id, cultura_id), group in grouped:
+        quantity = group["quantidade_produzida"]
+        if bool((quantity.fillna(0) > 0).any()):
+            continue
+        first = group.iloc[0]
+        records.append(
+            {
+                "municipio_id": int(municipio_id),
+                "cultura_id": int(cultura_id),
+                "municipio": str(first["municipio"]),
+                "estado": str(first["estado"]),
+                "cultura_slug": str(first["cultura_slug"]),
+                "cultura_nome": str(first["cultura_nome"]),
+                "ano_min": int(group["ano"].min()),
+                "ano_max": int(group["ano"].max()),
+                "anos_zero": int((quantity == 0).sum()),
+                "anos_nulos": int(quantity.isna().sum()),
+            }
+        )
+    if not records:
+        return pd.DataFrame(columns=columns)
+    return pd.DataFrame(records)
+
+
 def read_features(session: Session, *, estado: str = TARGET_ESTADO) -> pd.DataFrame:
     """Read engineered features for municipalities in the target state."""
     rows = session.execute(
@@ -207,7 +275,7 @@ def read_forecasts(
 ) -> pd.DataFrame:
     """Read XGBoost production forecasts for the latest prediction run."""
     resolved_run_id = run_id or _latest_run_id(session, Predicao)
-    columns = ["municipio_id", "cultura_id", "valor_previsto"]
+    columns = ["municipio_id", "cultura_id", "valor_previsto", "valor_real"]
     if resolved_run_id is None:
         return pd.DataFrame(columns=columns)
 
@@ -216,6 +284,7 @@ def read_forecasts(
             Predicao.municipio_id,
             Predicao.cultura_id,
             Predicao.valor_previsto,
+            Predicao.valor_real,
         )
         .join(Municipio, Predicao.municipio_id == Municipio.id)
         .where(
@@ -244,12 +313,21 @@ def build_document_text(row: pd.Series) -> str:
     valor_previsto = _to_float(row.get("valor_previsto"))
 
     cluster_text = str(cluster_nome) if pd.notna(cluster_nome) else "não classificado"
-    forecast_text = (
-        f"Previsão ({FORECAST_MODEL}) para {FORECAST_YEAR}: "
-        f"{_format_number(valor_previsto)} toneladas."
-        if valor_previsto is not None
-        else f"Previsão ({FORECAST_MODEL}) para {FORECAST_YEAR}: n/d."
-    )
+    observado = _to_float(row.get("valor_real"))
+    if valor_previsto is not None and observado is not None and observado != 0:
+        erro = (valor_previsto - observado) / observado
+        forecast_text = (
+            f"Backtest {FORECAST_YEAR}: previsto {_format_number(valor_previsto)} t, "
+            f"observado {_format_number(observado)} t, erro {_format_pct(erro)} "
+            f"({FORECAST_MODEL}; treinado até 2019)."
+        )
+    elif valor_previsto is not None:
+        forecast_text = (
+            f"Previsão ({FORECAST_MODEL}) para {FORECAST_YEAR}: "
+            f"{_format_number(valor_previsto)} toneladas."
+        )
+    else:
+        forecast_text = f"Previsão ({FORECAST_MODEL}) para {FORECAST_YEAR}: n/d."
 
     produtividade = _format_number(_to_float(row.get("produtividade_media")), decimals=1)
     valor_medio = _format_number(_to_float(row.get("valor_medio")))
@@ -280,51 +358,69 @@ def build_document_metadata(row: pd.Series) -> dict[str, Any]:
         "cv": _to_float(row.get("cv")),
         "anos_com_dados": int(row["anos_com_dados"]),
         "periodo": f"{int(row['ano_min'])}-{int(row['ano_max'])}",
+        "doc_tipo": "par",
     }
+
+
+DOCUMENT_TYPES = (
+    "par",
+    "par_sem_producao",
+    "municipio",
+    "cultura_mg",
+    "cluster",
+    "glossario",
+)
 
 
 def generate_documents(
     session: Session,
     *,
     estado: str = TARGET_ESTADO,
-) -> tuple[list[GeneratedDocument], dict[str, int]]:
-    """Generate analytical documents for all valid municipio/cultura pairs."""
+    types: set[str] | None = None,
+) -> tuple[list[GeneratedDocument], dict[str, int | dict[str, int]]]:
+    """Generate pair, municipality, crop, cluster and glossary documents."""
+    from rag.documents.cluster import cluster_documents
+    from rag.documents.cultura import cultura_documents
+    from rag.documents.glossario import glossary_documents
+    from rag.documents.municipio import municipio_documents
+    from rag.documents.par import empty_pair_documents, pair_documents
+
+    selected = set(DOCUMENT_TYPES) if types is None else set(types)
+    unknown = selected - set(DOCUMENT_TYPES)
+    if unknown:
+        msg = f"Tipos de documento desconhecidos: {sorted(unknown)}"
+        raise ValueError(msg)
+
     summary = read_producao_summary(session, estado=estado)
     pares_total = int(summary.attrs.get("pares_total", len(summary)))
     skipped = pares_total - len(summary)
-    if summary.empty:
-        logger.warning("No production summary rows for estado=%s", estado)
-        return [], {"generated": 0, "skipped": skipped}
-
-    features = read_features(session, estado=estado)
-    clusters = read_cluster_assignments(session, estado=estado)
-    forecasts = read_forecasts(session, estado=estado)
-
-    merged = summary.merge(features, on=["municipio_id", "cultura_id"], how="left")
-    merged = merged.merge(clusters, on=["municipio_id", "cultura_id"], how="left")
-    merged = merged.merge(forecasts, on=["municipio_id", "cultura_id"], how="left")
 
     documents: list[GeneratedDocument] = []
-    for _, row in merged.iterrows():
-        documents.append(
-            GeneratedDocument(
-                municipio_id=int(row["municipio_id"]),
-                cultura_id=int(row["cultura_id"]),
-                conteudo=build_document_text(row),
-                metadata=build_document_metadata(row),
-                doc_tipo="par",
-                chave=f"par:{int(row['municipio_id'])}:{int(row['cultura_id'])}",
-            )
-        )
+    if "par" in selected:
+        documents.extend(pair_documents(session, estado=estado))
+    if "par_sem_producao" in selected:
+        documents.extend(empty_pair_documents(session, estado=estado))
+    if "municipio" in selected:
+        documents.extend(municipio_documents(session, estado=estado))
+    if "cultura_mg" in selected:
+        documents.extend(cultura_documents(session, estado=estado))
+    if "cluster" in selected:
+        documents.extend(cluster_documents(session, estado=estado))
+    if "glossario" in selected:
+        documents.extend(glossary_documents())
 
-    stats = {
+    by_type: dict[str, int] = {kind: 0 for kind in DOCUMENT_TYPES}
+    for document in documents:
+        by_type[document.doc_tipo] = by_type.get(document.doc_tipo, 0) + 1
+    stats: dict[str, int | dict[str, int]] = {
         "generated": len(documents),
         "skipped": skipped,
+        "documents_by_type": by_type,
     }
     logger.info(
         "Generated %d documents for estado=%s (skipped %d pairs without production)",
-        stats["generated"],
+        len(documents),
         estado,
-        stats["skipped"],
+        skipped,
     )
     return documents, stats
