@@ -12,9 +12,11 @@ Os tokens IBGE `".."` e `"..."` viravam `NaN` de ponto flutuante. No PostgreSQL,
 
 `"-"` continua `0.0`. `".."` e `"..."` viram `None` no transformador. O loader grava `None` quando `pd.isna`, para a coluna nascer `NULL`.
 
+A segunda carga da mesma chave `(municipio, cultura, ano)` atualiza as cinco medidas. O seed de cultura atualiza `nome_display` no conflito de `slug`.
+
 ## Consequências
 
-Uma carga nova não grava `NaN`. Linhas já gravadas só mudam numa recarga com upsert (passo seguinte deste ADR).
+Uma carga nova não grava `NaN`. Uma recarga substitui o valor antigo e o nome de exibição, sem duplicar a linha.
 
 ## Referências
 

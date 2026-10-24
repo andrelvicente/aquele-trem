@@ -90,7 +90,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `db/loaders/pam.py:102` usa `on_conflict_do_nothing`. `db/loaders/pam.py:123-131` só confere 6 culturas, 1.662 municípios e 259.272 linhas.
 - Problema: um Parquet corrigido com a mesma cardinalidade passa na validação e deixa o valor antigo. Loaders de ML e RAG já usam `do_update`. A rule `database-patterns.mdc` já pedia atualização; o loader não seguia.
 - Recomendação: `on_conflict_do_update` nas cinco medidas e em `nome_display`, mais um teste que altera uma célula e relê. Princípio: carga idempotente de verdade (upsert), não só ausência de duplicata.
-- Estado: aberto.
+- Estado: fechado. `tests/db/test_loaders.py` altera a quantidade e relê 99 sem duplicar a linha.
 
 ### ARQ-003 — filtro vetorial é abandonado
 
@@ -311,7 +311,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 
 | ID | Item | Status |
 |----|------|--------|
-| ARQ-002 | `on_conflict_do_update` das medidas e de `nome_display` | aberto |
+| ARQ-002 | `on_conflict_do_update` das medidas e de `nome_display` | fechado |
 | ARQ-005 | CV do Ridge por ano, com ADR | aberto |
 | ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | aberto |
 | ARQ-007 | RMSEs do multi-step na mesma amostra | aberto |

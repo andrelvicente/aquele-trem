@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from db.constants import (
@@ -102,3 +102,47 @@ def test_missing_measure_loads_as_null(db_session: Session) -> None:
     harvested = db_session.scalar(text("SELECT area_colhida IS NULL FROM producao_agricola"))
     assert is_null is True
     assert harvested is True
+
+
+def test_reload_updates_measure_without_duplicating(db_session: Session) -> None:
+    """A second load with the same key writes the new number and keeps one row."""
+    first = pd.DataFrame(
+        [
+            {
+                "municipio": "Reload",
+                "estado": "MG",
+                "ano": 2001,
+                "cultura": "milho",
+                "area_plantada": 10.0,
+                "area_colhida": 10.0,
+                "quantidade_produzida": 10.0,
+                "rendimento_medio": 1.0,
+                "valor_producao": 2.0,
+            }
+        ]
+    )
+    second = first.copy()
+    second["quantidade_produzida"] = 99.0
+    cultura_map = seed_culturas(db_session)
+    municipio_map = load_municipios(db_session, first)
+    load_producao(db_session, first, municipio_map, cultura_map)
+    load_producao(db_session, second, municipio_map, cultura_map)
+    db_session.commit()
+
+    stored = db_session.scalar(select(ProducaoAgricola.quantidade_produzida))
+    count = db_session.scalar(select(func.count()).select_from(ProducaoAgricola))
+    assert stored is not None
+    assert float(stored) == 99.0
+    assert count == 1
+
+
+def test_seed_refreshes_display_name(db_session: Session) -> None:
+    """Reloading the crop seed replaces a stale display name."""
+    seed_culturas(db_session)
+    db_session.execute(update(Cultura).where(Cultura.slug == "soja").values(nome_display="Antigo"))
+    db_session.commit()
+    seed_culturas(db_session)
+    db_session.commit()
+
+    stored = db_session.scalar(select(Cultura.nome_display).where(Cultura.slug == "soja"))
+    assert stored == "Soja (em grão)"

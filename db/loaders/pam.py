@@ -116,7 +116,10 @@ def load_producao(
 
     for chunk in _chunked(records, chunk_size):
         stmt = insert(ProducaoAgricola).values(chunk)
-        stmt = stmt.on_conflict_do_nothing(constraint="uq_producao_municipio_cultura_ano")
+        stmt = stmt.on_conflict_do_update(
+            constraint="uq_producao_municipio_cultura_ano",
+            set_={column: getattr(stmt.excluded, column) for column in MEASURE_COLUMNS},
+        )
         session.execute(stmt)
         inserted_attempts += len(chunk)
 
