@@ -17,10 +17,7 @@ if municipio_ids and not scored_rows:
     return []
 ```
 
-Estado atual: ARQ-009. `rag/tools/producao.py` still imports a private symbol from `app/`.
-
-- Vector text goes through `verify_numbers` before it is shown.
-- `rag/` does not import `app/` (ARQ-009). Put shared column maps in `rag/` or `db/`.
+- `rag/` does not import `app/`. Shared column maps live in `db/`.
 - Production SQL uses bound parameters. Golden-set SQL does too.
 - Cite the tool row, or the document id, municipality, crop and an excerpt.
 - Keys and model names come from the environment.

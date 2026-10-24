@@ -9,8 +9,8 @@ from typing import Any
 from sqlalchemy import Numeric, func, literal, select
 from sqlalchemy.orm import Session
 
-from app.queries.producao import _PRODUCAO_COLUMNS
 from db.models import Cultura, Municipio, ProducaoAgricola
+from db.models.producao_agricola import PRODUCAO_COLUMNS
 from etl.constants import YEAR_MAX, YEAR_MIN
 from ml.prediction.constants import TARGET_ESTADO
 from rag.tools.result import UNIDADES, ToolResult, VariavelNome
@@ -24,7 +24,7 @@ _CAGR_NOTA = (
 
 
 def _column(variavel: str):
-    column = _PRODUCAO_COLUMNS.get(variavel)
+    column = PRODUCAO_COLUMNS.get(variavel)
     if column is None:
         msg = f"Variável PAM desconhecida: {variavel}"
         raise ValueError(msg)

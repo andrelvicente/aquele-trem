@@ -146,7 +146,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `rag/tools/producao.py:12` faz `from app.queries.producao import _PRODUCAO_COLUMNS`.
 - Problema: a direção fica `app → rag → app`. A ferramenta depende do pacote de UI.
 - Recomendação: mover o mapa de colunas para `rag/tools` ou `db` e importar dos dois lados. Princípio: dependências apontam para dentro (UI depende de domínio, não o contrário).
-- Estado: aberto.
+- Estado: fechado. `tests/rag/test_imports.py` percorre `rag/` e não encontra import de `app`.
 
 ### ARQ-010 — ids de café são mágicos
 
@@ -294,7 +294,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-004 | Mensagem de erro fixa no chat | fechado |
 | ARQ-008 | Ordenar execução de cluster por `id`, com teste | fechado |
 | ARQ-003 | Não relaxar filtro quando o município foi resolvido | fechado |
-| ARQ-009 | Quebrar o import `rag` → `app` | aberto |
+| ARQ-009 | Quebrar o import `rag` → `app` | fechado |
 | ARQ-010 | Diagnóstico de café pelo slug | aberto |
 | ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |
 | ARQ-011 | Teste de igualdade dos slugs ETL e DB | aberto |

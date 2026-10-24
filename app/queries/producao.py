@@ -6,15 +6,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from db.models import ProducaoAgricola
-
-_PRODUCAO_COLUMNS = {
-    "quantidade_produzida": ProducaoAgricola.quantidade_produzida,
-    "area_plantada": ProducaoAgricola.area_plantada,
-    "area_colhida": ProducaoAgricola.area_colhida,
-    "rendimento_medio": ProducaoAgricola.rendimento_medio,
-    "valor_producao": ProducaoAgricola.valor_producao,
-}
+from db.models.producao_agricola import PRODUCAO_COLUMNS, ProducaoAgricola
 
 
 def get_serie_historica(
@@ -25,7 +17,7 @@ def get_serie_historica(
     variavel: str,
 ) -> pd.DataFrame:
     """Return historical production values for a municipality and crop."""
-    column = _PRODUCAO_COLUMNS.get(variavel)
+    column = PRODUCAO_COLUMNS.get(variavel)
     if column is None:
         msg = f"Unsupported production variable: {variavel}"
         raise ValueError(msg)
