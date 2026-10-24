@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from db.models import Cultura, DocumentoRag, Municipio
 from rag.config import RagSettings
 from rag.query.intent import QueryIntent
-from rag.query.retriever import DocumentoRagRetriever
+from rag.query.retriever import DocumentoRagRetriever, filter_attempts
 
 
 def _unit(index: int) -> list[float]:
@@ -281,3 +281,41 @@ def test_glossary_intent_restricts_doc_tipo(
     nodes = retriever.retrieve("o que significa cagr")
 
     assert [node.node.metadata["marcador"] for node in nodes] == ["glossario"]
+
+
+def test_resolved_municipality_is_not_dropped() -> None:
+    """A named municipality stays in every attempt."""
+    attempts = filter_attempts([10], [2], glossary=False)
+    assert attempts == [([10], [2]), ([10], [])]
+    assert ([], []) not in attempts
+
+
+def test_resolved_municipality_does_not_return_another_city(
+    db_session: Session,
+    rag_settings: RagSettings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A question about Belo Horizonte does not cite an Uberlândia document."""
+    belo = Municipio(id=3106200, nome="Belo Horizonte", estado="MG")
+    uber = Municipio(id=3170206, nome="Uberlândia", estado="MG")
+    soja = Cultura(slug="soja", nome_display="Soja (em grão)")
+    db_session.add_all([belo, uber, soja])
+    db_session.flush()
+    query = _unit(0)
+    db_session.add(
+        DocumentoRag(
+            municipio_id=uber.id,
+            cultura_id=soja.id,
+            doc_tipo="par",
+            chave=f"par:{uber.id}:{soja.id}",
+            conteudo="producao de soja em Uberlandia",
+            metadata_={"marcador": "uber"},
+            embedding=query,
+        )
+    )
+    db_session.commit()
+    retriever = _retriever(db_session, rag_settings, monkeypatch, query)
+
+    nodes = retriever.retrieve("producao de soja em Belo Horizonte")
+
+    assert nodes == []

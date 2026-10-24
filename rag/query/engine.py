@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from db.models import Municipio
 from rag.answer.render import render_answer
 from rag.answer.synth import synthesize
-from rag.answer.verify import verify_numbers
+from rag.answer.verify import grounded_narrative, verify_numbers
 from rag.config import LLMProvider, RagSettings, get_rag_settings
 from rag.constants import QA_PROMPT_TEMPLATE
 from rag.query.entities import PREFERRED_STATE, MunicipioRef, normalize_text
@@ -185,11 +185,20 @@ class RAGQueryEngine:
         )
         chosen = route(intent)
         if chosen.modo in {"recusa", "esclarecimento"}:
+            log_id = self._log(
+                question,
+                intent,
+                ferramenta=None,
+                modo=chosen.modo,
+                latencia_ms=int((time.perf_counter() - started) * 1000),
+                verificado=None,
+            )
             return RAGResponse(
                 answer=chosen.mensagem or "",
                 intent=intent,
                 modo=chosen.modo,
                 sugestoes=chosen.sugestoes,
+                log_id=log_id,
             )
         if chosen.modo == "ferramenta":
             result = execute(self._session, intent, chosen)
@@ -250,11 +259,28 @@ class RAGQueryEngine:
                 modo="vetorial",
             )
         sources = _extract_citations(list(response.source_nodes))
+        reference = "\n".join(item.node.get_content() for item in response.source_nodes)
+        allowed = tuple(source.municipio for source in sources if source.municipio)
+        narrative, verified = grounded_narrative(
+            str(response),
+            reference,
+            allowed_names=allowed,
+            catalog_names=tuple(item.nome for item in catalog.municipios),
+        )
+        log_id = self._log(
+            question,
+            intent,
+            ferramenta=None,
+            modo="vetorial",
+            latencia_ms=int((time.perf_counter() - started) * 1000),
+            verificado=verified,
+        )
         return RAGResponse(
-            answer=str(response),
+            answer=narrative,
             sources=sources,
             intent=intent,
             modo="vetorial",
+            log_id=log_id,
         )
 
     def _log(

@@ -17,7 +17,7 @@ if municipio_ids and not scored_rows:
     return []
 ```
 
-Estado atual: ARQ-003. `rag/query/retriever.py` relaxes filters, and the vector return skips `verify_numbers`.
+Estado atual: ARQ-009. `rag/tools/producao.py` still imports a private symbol from `app/`.
 
 - Vector text goes through `verify_numbers` before it is shown.
 - `rag/` does not import `app/` (ARQ-009). Put shared column maps in `rag/` or `db/`.

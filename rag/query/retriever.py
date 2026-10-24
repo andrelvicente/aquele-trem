@@ -25,13 +25,30 @@ from rag.store.embedder import build_embedder
 logger = logging.getLogger(__name__)
 
 
+def filter_attempts(
+    municipio_ids: list[int],
+    cultura_ids: list[int],
+    *,
+    glossary: bool,
+) -> list[tuple[list[int], list[int]]]:
+    """Entity filters that may be tried. A resolved municipality is never dropped."""
+    if glossary:
+        return [([], [])]
+    if municipio_ids:
+        return [(municipio_ids, cultura_ids), (municipio_ids, [])]
+    if cultura_ids:
+        return [([], cultura_ids), ([], [])]
+    return [([], [])]
+
+
 class DocumentoRagRetriever(BaseRetriever):
     """Retrieve analytical documents using pgvector cosine distance.
 
     Pure semantic search represents proper nouns poorly (e.g. "Uberlândia" matches
     "Urucânia"). Municipalities and crops named in the question are therefore
     resolved against the reference tables and applied as hard filters before ranking
-    by vector similarity. If the filters match nothing, the retriever relaxes them.
+    by vector similarity. A resolved municipality is never dropped. Glossary search
+    stays on that document type.
     """
 
     def __init__(
@@ -189,17 +206,11 @@ class DocumentoRagRetriever(BaseRetriever):
         logger.debug("Resolved entities: municipios=%s culturas=%s", municipio_ids, cultura_ids)
 
         scored_rows: list[tuple[DocumentoRag, float]] = []
-        # Glossary stays on that type. Other questions relax entity filters.
-        attempts: list[tuple[list[int], list[int]]]
-        if self._intent_name == "glossario":
-            attempts = [([], [])]
-        else:
-            attempts = [
-                (municipio_ids, cultura_ids),
-                (municipio_ids, []),
-                ([], cultura_ids),
-                ([], []),
-            ]
+        attempts = filter_attempts(
+            municipio_ids,
+            cultura_ids,
+            glossary=self._intent_name == "glossario",
+        )
         seen: set[tuple[tuple[int, ...], tuple[int, ...]]] = set()
         for muni_filter, cultura_filter in attempts:
             key = (tuple(muni_filter), tuple(cultura_filter))

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rag.answer.verify import verify_numbers
+from rag.answer.verify import grounded_narrative, verify_numbers
 
 
 def test_verify_accepts_numbers_copied_from_the_render() -> None:
@@ -55,3 +55,12 @@ def test_verify_keeps_a_refusal_when_the_facts_also_refuse() -> None:
     report = verify_numbers("Não há número.", reference)
 
     assert report.ok
+
+
+def test_grounded_narrative_drops_a_new_number() -> None:
+    narrative, verified = grounded_narrative(
+        "O município produziu 999 t.",
+        "O município produziu 10 t.",
+    )
+    assert verified is False
+    assert "999" not in narrative

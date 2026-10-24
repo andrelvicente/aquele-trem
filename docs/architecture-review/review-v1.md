@@ -98,7 +98,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `rag/query/retriever.py:192-216` tenta município e cultura, depois só município, só cultura e por fim o corpus inteiro. `rag/query/engine.py:236-258` devolve `str(response)` sem `verify_numbers`. O caminho de ferramenta verifica em `rag/query/engine.py:203-218`.
 - Problema: uma pergunta sobre um município pode citar números de outro. A garantia do ADR 007 vale só para a ferramenta SQL.
 - Recomendação: se a pergunta resolveu município, não buscar o corpus inteiro; recusar ou mostrar só o texto que passou no mesmo verificador. Princípio: grounding e citação no mesmo caminho que produz a resposta.
-- Estado: aberto.
+- Estado: fechado. `tests/rag/test_retriever.py` não devolve documento de outra cidade; `tests/rag/test_verify.py` rejeita número novo.
 
 ### ARQ-004 — exceção crua no chat
 
@@ -293,7 +293,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-001 | `NaN` → `None` no loader, com teste | fechado |
 | ARQ-004 | Mensagem de erro fixa no chat | aberto |
 | ARQ-008 | Ordenar execução de cluster por `id`, com teste | fechado |
-| ARQ-003 | Não relaxar filtro quando o município foi resolvido | aberto |
+| ARQ-003 | Não relaxar filtro quando o município foi resolvido | fechado |
 | ARQ-009 | Quebrar o import `rag` → `app` | aberto |
 | ARQ-010 | Diagnóstico de café pelo slug | aberto |
 | ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |

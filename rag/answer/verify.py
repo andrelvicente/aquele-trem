@@ -77,3 +77,25 @@ def verify_numbers(
         if re.search(rf"\b{re.escape(token)}\b", normalized_answer):
             return VerifyReport(ok=False, motivo=f"município fora dos fatos: {name}")
     return VerifyReport(ok=True)
+
+
+VECTOR_REJECTION = "Não foi possível confirmar os números dessa resposta nos documentos."
+
+
+def grounded_narrative(
+    narrative: str,
+    reference: str,
+    *,
+    allowed_names: tuple[str, ...] = (),
+    catalog_names: tuple[str, ...] = (),
+) -> tuple[str, bool]:
+    """Return the narrative only when every number and municipality is in the reference."""
+    check = verify_numbers(
+        narrative,
+        reference,
+        allowed_names=allowed_names,
+        catalog_names=catalog_names,
+    )
+    if check.ok:
+        return narrative, True
+    return VECTOR_REJECTION, False
