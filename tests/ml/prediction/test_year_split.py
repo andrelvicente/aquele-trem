@@ -22,3 +22,16 @@ def test_every_validation_year_is_after_that_folds_training_years() -> None:
     assert len(folds) == RIDGE_CV_SPLITS
     for train_idx, val_idx in folds:
         assert matrix[val_idx, _YEAR_INDEX].min() > matrix[train_idx, _YEAR_INDEX].max()
+
+
+def test_short_series_uses_fewer_folds_than_requested() -> None:
+    """Three distinct years cannot fill three folds and still keep a prior training year."""
+    matrix = np.zeros((3, len(FEATURE_COLUMNS)))
+    matrix[:, _YEAR_INDEX] = [2017, 2018, 2019]
+    splitter = YearExpandingSplit(n_splits=RIDGE_CV_SPLITS, year_index=_YEAR_INDEX)
+    folds = list(splitter.split(matrix))
+
+    assert len(folds) == 2
+    assert splitter.get_n_splits(matrix) == 2
+    for train_idx, val_idx in folds:
+        assert matrix[val_idx, _YEAR_INDEX].min() > matrix[train_idx, _YEAR_INDEX].max()

@@ -113,7 +113,12 @@ def _ridge_validation_rmse(frame: pd.DataFrame, feature_cols: tuple[str, ...]) -
         alphas=list(RIDGE_ALPHAS),
         cv=YearExpandingSplit(n_splits=RIDGE_CV_SPLITS, year_index=_YEAR_INDEX),
     )
-    side.fit(fit_rows.loc[:, feature_cols], fit_rows[TARGET_VARIABLE])
+    try:
+        side.fit(fit_rows.loc[:, feature_cols], fit_rows[TARGET_VARIABLE])
+    except ValueError as exc:
+        if "YearExpandingSplit" not in str(exc):
+            raise
+        return None
     return _score_holdout(val_rows[TARGET_VARIABLE], side.predict(val_rows.loc[:, feature_cols]))
 
 

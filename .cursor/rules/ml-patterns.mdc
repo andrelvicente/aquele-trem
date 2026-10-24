@@ -12,7 +12,8 @@ alwaysApply: false
 # BAD — TimeSeriesSplit follows municipio order, so 2019 can validate 2005
 RidgeCV(cv=TimeSeriesSplit(n_splits=3)).fit(x_train, y_train)
 
-# GOOD — every validation year is after every training year in that fold
+# GOOD — every validation year is after every training year in that fold.
+# A short crop uses fewer folds than requested, still with a prior training year.
 RidgeCV(cv=YearExpandingSplit(n_splits=3, year_index=year_index)).fit(x_train, y_train)
 ```
 

@@ -11,7 +11,7 @@ description: >-
 Read `ml-patterns.mdc` and, if the change is a formula or a re-run, `research-docs`.
 
 1. Write a unit test that needs no PostgreSQL and fails on today's behavior.
-2. Every Ridge validation year is after that fold's training years. Sorting by `municipio_id` is not a time split.
+2. Every Ridge validation year is after that fold's training years. A crop with fewer years uses fewer folds. Sorting by `municipio_id` is not a time split.
 3. The reported model is chosen on 2018–2019, not on 2020–2025 RMSE.
 4. Multi-step RMSE and one-step RMSE share the same row index. Test-window area and yield lags stay at the last train year.
 5. Crops resolve by slug. `FEATURE_COLUMNS` has 11 names.
