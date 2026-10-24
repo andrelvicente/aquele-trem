@@ -49,6 +49,34 @@ FUZZY_ACCEPT = 90
 FUZZY_SUGGEST = 75
 MAX_TOP_N = 50
 
+_NOT_PLACE = frozenset(
+    {
+        "maior",
+        "maiores",
+        "menor",
+        "menores",
+        "produtor",
+        "produtores",
+        "producao",
+        "minas",
+        "gerais",
+        "estado",
+        "ranking",
+        "historico",
+        "serie",
+        "total",
+        "cluster",
+        "previsao",
+        "municipio",
+        "municipios",
+        "cultura",
+        "culturas",
+        "ano",
+        "anos",
+        "top",
+    }
+)
+
 _STOPWORDS = frozenset(
     {
         "de",
@@ -148,6 +176,8 @@ class QueryIntent(BaseModel):
     sugestoes: tuple[str, ...] = ()
     nomes_fora_escopo: tuple[str, ...] = ()
     termos_glossario: tuple[str, ...] = ()
+    narrativa: bool = False
+    cluster_vista: Literal["of", "peers", "profile"] = "of"
     variavel_explicita: bool = Field(default=False, exclude=True)
 
 
@@ -191,7 +221,10 @@ def _fuzzy_municipalities(
         if size > len(tokens):
             continue
         for start in range(len(tokens) - size + 1):
-            window = " ".join(tokens[start : start + size])
+            chunk = tokens[start : start + size]
+            if any(token in _NOT_PLACE for token in chunk):
+                continue
+            window = " ".join(chunk)
             if len(window) < 5:
                 continue
             found = process.extractOne(
@@ -362,7 +395,9 @@ def _detect_intent(
     if len(municipio_ids) == 1 and len(cultura_slugs) >= 2:
         return "comparacao_culturas"
     has_span = ano_inicio is not None
-    if has_span and re.search(r"\b(cresceu|caiu|variacao|evolucao|aumentou|diminuiu)\b", text):
+    if re.search(r"\b(cresceu|caiu|variacao|aumentou|diminuiu)\b", text):
+        return "variacao"
+    if has_span and re.search(r"\bevolucao\b", text):
         return "variacao"
     if has_span or re.search(r"\b(evolucao|historico|ao longo|serie)\b", text):
         return "serie"
@@ -496,6 +531,14 @@ def parse_intent(
         sugestoes=suggestions,
         nomes_fora_escopo=nomes_fora,
         termos_glossario=_glossary_terms(normalized) if intent_name == "glossario" else (),
+        narrativa=bool(re.search(r"\b(por que|porque|perfil|explique)\b", normalized)),
+        cluster_vista=(
+            "peers"
+            if re.search(r"\b(pares|semelhantes)\b", normalized)
+            else "profile"
+            if re.search(r"\bperfil\b", normalized)
+            else "of"
+        ),
         variavel_explicita=variavel_explicita,
     )
     inherited = _inherit(parsed, previous)

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from db.models import Cluster, Cultura, FeaturesMl, Municipio, Predicao, ProducaoAgricola
 from ml.prediction.constants import TARGET_ESTADO
+from rag.answer.format import format_number, format_pct
 from rag.constants import (
     CLUSTER_ALGORITHM,
     CV_MODERATE_THRESHOLD,
@@ -49,18 +50,12 @@ def _to_float(value: object) -> float | None:
 
 def _format_number(value: float | None, *, decimals: int = 0) -> str:
     """Format numeric values for Portuguese narrative text."""
-    if value is None:
-        return "n/d"
-    if decimals == 0:
-        return f"{value:,.0f}".replace(",", ".")
-    return f"{value:,.{decimals}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return format_number(value, decimals=decimals)
 
 
 def _format_pct(value: float | None) -> str:
     """Format a ratio as percentage text."""
-    if value is None:
-        return "n/d"
-    return f"{value * 100:+.1f}%".replace(".", ",")
+    return format_pct(value)
 
 
 def _stability_label(cv: float | None) -> str:
