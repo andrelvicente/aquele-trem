@@ -122,7 +122,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `ml/prediction/report.py:17-26` escolhe o menor RMSE entre as métricas de teste. O grid do XGBoost usa 2018–2019 em `ml/prediction/model.py:86-90`.
 - Problema: o rótulo "melhor modelo" e os gráficos desse vencedor são escolha no conjunto de teste. A tabela completa permanece em `report.json`.
 - Recomendação: escolher na fatia 2018–2019, ou renomear para `lowest_test_rmse_model`. Princípio: o conjunto de teste não escolhe o modelo.
-- Estado: aberto.
+- Estado: fechado. `tests/ml/prediction/test_model_selection.py` dá o menor RMSE de teste a um modelo e exige que vença o de menor `rmse_validacao`. O `results-v5` não foi reescrito. ADR 011.
 
 ### ARQ-007 — RMSE multi-step não é o mesmo experimento
 
@@ -313,7 +313,7 @@ Sem reexecutar ML, salvo pedido explícito. Se reexecutar, copiar o `results-v*`
 |----|------|--------|
 | ARQ-002 | `on_conflict_do_update` das medidas e de `nome_display` | fechado |
 | ARQ-005 | CV do Ridge por ano, com ADR | fechado |
-| ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | aberto |
+| ARQ-006 | Rótulo de modelo escolhido fora do teste, com ADR | fechado |
 | ARQ-007 | RMSEs do multi-step na mesma amostra | aberto |
 | ARQ-014 | Log de recusa e resposta vetorial; `verify_numbers` no texto vetorial. A role de banco fica no grupo opcional | aberto |
 | Lockfile | `uv lock` ou pip-tools, e o CI instala do lock | aberto |

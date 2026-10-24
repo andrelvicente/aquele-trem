@@ -8,7 +8,7 @@ description: >-
 
 # ML evaluation
 
-Read `ml-patterns.mdc` and, if the change is a formula or a re-run, `research-docs`. Open only the `ARQ` you are closing (ARQ-006, ARQ-007, ARQ-010, ARQ-012, ARQ-013).
+Read `ml-patterns.mdc` and, if the change is a formula or a re-run, `research-docs`. Open only the `ARQ` you are closing (ARQ-007, ARQ-010, ARQ-012, ARQ-013).
 
 1. Write a unit test that needs no PostgreSQL and fails on today's behavior.
 2. Every Ridge validation year is after that fold's training years. Sorting by `municipio_id` is not a time split.

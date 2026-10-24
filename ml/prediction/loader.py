@@ -224,6 +224,8 @@ def _predict_cultura(
             feature_importances=result.feature_importances,
             hyperparams=result.hyperparams,
         )
+        if result.validation_rmse is not None:
+            models_metrics[result.modelo]["rmse_validacao"] = result.validation_rmse
         all_records.extend(build_predicao_records(result, run_id=run_id))
 
     section = build_cultura_section(

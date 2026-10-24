@@ -16,7 +16,7 @@ RidgeCV(cv=TimeSeriesSplit(n_splits=3)).fit(x_train, y_train)
 RidgeCV(cv=YearExpandingSplit(n_splits=3, year_index=year_index)).fit(x_train, y_train)
 ```
 
-- Pick the reported model on 2018–2019, not on test RMSE (ARQ-006).
+- Pick the reported model on 2018–2019 `rmse_validacao`. Test RMSE does not vote.
 - Multi-step RMSE uses the intersection with one-step rows (ARQ-007).
 - Resolve crops by slug, never by a hardcoded id (ARQ-010).
 - `FEATURE_COLUMNS` has 11 names. Do not write "12 features".

@@ -15,10 +15,10 @@ from ml.prediction.constants import (
 
 
 def _select_best_model(models_metrics: dict[str, dict[str, Any]]) -> str | None:
-    """Return model with lowest RMSE among those with finite metrics."""
+    """Return the model with the lowest 2018–2019 RMSE. Test RMSE is not a vote."""
     candidates: list[tuple[str, float]] = []
     for model_name, metrics in models_metrics.items():
-        rmse_value = metrics.get("rmse")
+        rmse_value = metrics.get("rmse_validacao")
         if rmse_value is not None and rmse_value == rmse_value:
             candidates.append((model_name, float(rmse_value)))
     if not candidates:
