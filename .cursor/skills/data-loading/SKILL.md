@@ -7,7 +7,7 @@ description: >-
 
 # Data loading
 
-Read `etl-patterns.mdc` and `database-patterns.mdc`. Open only the `ARQ` you are closing in `docs/architecture-review/review-v1.md` (ARQ-001, ARQ-002, ARQ-011).
+Read `etl-patterns.mdc` and `database-patterns.mdc`. Sentinel `None`, measure upsert and the shared slug set are already in the code.
 
 1. Write the test that fails on today's loader before changing it.
 2. `"-"` becomes `0.0`. `".."` and `"..."` become `None`. A sentinel cell reads back as SQL `NULL`.

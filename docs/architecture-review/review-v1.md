@@ -162,7 +162,7 @@ Status inicial de todos: **aberto**, salvo onde a etapa de produtividade desta m
 - Evidência: `etl/constants.py:27-34` e `db/constants.py:9-16` listam os mesmos seis slugs em estruturas invertidas. Nenhum teste compara os conjuntos.
 - Problema: um slug só de um lado falha tarde, no loader, quando o Parquet de teste existe.
 - Recomendação: uma tupla compartilhada ou um teste de igualdade de conjuntos. Princípio: uma fonte de verdade para o contrato.
-- Estado: aberto.
+- Estado: fechado. `tests/etl/test_crop_slugs.py` exige o mesmo conjunto de slugs em `TARGET_CROPS` e `CULTURA_SEED`.
 
 ### ARQ-012 — o teste de forward-fill não exercita o fill
 
@@ -297,7 +297,7 @@ Ordem dentro de cada grupo: impacto dividido pelo esforço. Status `aberto` espe
 | ARQ-009 | Quebrar o import `rag` → `app` | fechado |
 | ARQ-010 | Diagnóstico de café pelo slug | fechado |
 | ARQ-012 | Fixture de `ffill` que falha se o fill sumir | aberto |
-| ARQ-011 | Teste de igualdade dos slugs ETL e DB | aberto |
+| ARQ-011 | Teste de igualdade dos slugs ETL e DB | fechado |
 | ARQ-016 | README, `docs/index.md` e quickstart. A rule de contexto já foi alinhada | fechado |
 | ARQ-017 | ADR 004 com 11 features | fechado |
 | ARQ-018 | Texto do README sobre o CSV. A exceção já está na rule e em `AGENTS.md` | fechado |

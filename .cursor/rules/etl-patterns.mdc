@@ -26,3 +26,4 @@ if text in {"..", "..."}:
 - Stop the pipeline when a natural key is duplicated. Do not write the Parquet first.
 - Re-runs must be idempotent. The quality report keeps row counts, null rates and year coverage.
 - `poc/` is reference only. Do not import it.
+- Crop slugs match `db.constants.CULTURA_SEED`. One set, checked by test.
