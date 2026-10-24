@@ -91,6 +91,8 @@ def test_retrieve_orders_by_cosine_similarity(
             DocumentoRag(
                 municipio_id=municipio.id,
                 cultura_id=cultura.id,
+                doc_tipo="par",
+                chave=f"par:{municipio.id}:{cultura.id}",
                 conteudo=label,
                 metadata_={"marcador": label},
                 embedding=vector,
