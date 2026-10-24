@@ -184,7 +184,7 @@ def test_rrf_prefers_doc_present_in_both_channels(
                 cultura_id=milho.id,
                 doc_tipo="par",
                 chave=f"par:{municipio.id}:{milho.id}",
-                conteudo="producao de soja no municipio",
+                conteudo="coeficiente de variacao da serie historica",
                 metadata_={"marcador": "ambos"},
                 embedding=_unit(1),
             ),
@@ -193,7 +193,7 @@ def test_rrf_prefers_doc_present_in_both_channels(
     db_session.commit()
     retriever = _retriever(db_session, rag_settings, monkeypatch, query)
 
-    nodes = retriever.retrieve("producao de soja no municipio")
+    nodes = retriever.retrieve("coeficiente de variacao da serie historica")
 
     assert nodes[0].node.metadata["marcador"] == "ambos"
 

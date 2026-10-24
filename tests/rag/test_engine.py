@@ -94,7 +94,7 @@ def test_ask_returns_cited_response(
     mock_query_engine.query.return_value = mock_response
 
     monkeypatch.setattr(
-        "rag.query.engine.build_embedder",
+        "rag.query.retriever.build_embedder",
         lambda settings=None: MagicMock(get_query_embedding=lambda q: zero_embedding),
     )
     monkeypatch.setattr(
