@@ -1,4 +1,4 @@
-.PHONY: setup venv dev stop
+.PHONY: setup venv dev stop run
 
 ## Cria o ambiente virtual, instala dependências e sobe os serviços
 setup:
@@ -37,6 +37,14 @@ venv:
 	@echo ""
 	@echo "    source .venv/bin/activate"
 	@echo ""
+
+## Sobe o Docker, ativa o ambiente virtual e abre o Streamlit
+run:
+	@test -d .venv || $(MAKE) venv
+	@echo "==> Subindo serviços com Docker..."
+	docker compose up -d
+	@echo "==> Subindo Streamlit..."
+	. .venv/bin/activate && exec streamlit run app/main.py
 
 ## Sobe os serviços (ambiente já criado)
 dev:
