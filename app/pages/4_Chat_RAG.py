@@ -56,9 +56,11 @@ def _format_sources(response: RAGResponse) -> tuple[str, ...]:
 
 
 def _facts_rows(response: RAGResponse) -> tuple[dict[str, object], ...] | None:
+    """Project tool rows onto the declared columns. Internal ids stay out of the table."""
     if response.facts is None or not response.facts.linhas:
         return None
-    return tuple(dict(row) for row in response.facts.linhas)
+    columns = response.facts.colunas
+    return tuple({column: row.get(column) for column in columns} for row in response.facts.linhas)
 
 
 def _previous_intent() -> QueryIntent | None:

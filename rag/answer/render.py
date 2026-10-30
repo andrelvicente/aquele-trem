@@ -23,6 +23,20 @@ def _valor(row: Mapping[str, Any], key: str = "valor", *, decimals: int = 0) -> 
     return format_number(float(raw), decimals=decimals)
 
 
+def _ranking_lead(result: ToolResult) -> str:
+    """Name the crop and the window, so a narrative cannot claim the year is missing."""
+    raw_cultura = result.linhas[0].get("cultura") if result.linhas else None
+    cultura = "" if raw_cultura is None else str(raw_cultura)
+    subject = f"Ranking de {cultura}" if cultura else "Ranking"
+    inicio = result.proveniencia.get("ano_inicio")
+    fim = result.proveniencia.get("ano_fim")
+    if isinstance(inicio, int) and isinstance(fim, int):
+        if inicio == fim:
+            return f"{subject} em {inicio}."
+        return f"{subject} pela média anual de {inicio} a {fim}."
+    return f"{subject}."
+
+
 def render_answer(intent: QueryIntent, result: ToolResult) -> str:
     """Turn a ToolResult into a sentence, list or markdown table."""
     if result.vazio or not result.linhas:
@@ -61,7 +75,10 @@ def render_answer(intent: QueryIntent, result: ToolResult) -> str:
                 else:
                     cells.append("" if value is None else str(value))
             body.append("| " + " | ".join(cells) + " |")
-        return "\n".join([header, sep, *body]) + nota
+        table = "\n".join([header, sep, *body])
+        if ferramenta == "rank_municipios":
+            table = _ranking_lead(result) + "\n\n" + table
+        return table + nota
 
     if ferramenta == "growth_between":
         row = result.linhas[0]

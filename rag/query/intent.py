@@ -57,7 +57,17 @@ _NOT_PLACE = frozenset(
         "menores",
         "produtor",
         "produtores",
+        "produtiva",
+        "produtivas",
+        "produtivo",
+        "produtivos",
+        "produz",
+        "produzem",
+        "produziu",
         "producao",
+        "cidade",
+        "cidades",
+        "mais",
         "minas",
         "gerais",
         "estado",
@@ -319,7 +329,7 @@ def _parse_time(text: str) -> tuple[int | None, int | None, int | None, bool]:
 
 def _parse_top_n(text: str) -> tuple[int, Literal["desc", "asc"]]:
     """Return ranking size and direction. Defaults are top 10, descending."""
-    menor = re.search(r"\b(menor|menores|piores)\b", text)
+    menor = re.search(r"\b(menor|menores|piores)\b|\bmenos\s+produtiv", text)
     ordem: Literal["desc", "asc"] = "asc" if menor else "desc"
     match = re.search(r"\btop\s+(\d{1,2})\b", text)
     if match is None:
@@ -388,7 +398,12 @@ def _detect_intent(
         r"\b(total de minas|em minas|no estado|soma|em mg|minas gerais)\b", text
     ):
         return "total_estado"
-    if re.search(r"\b(maior|maiores|top|ranking|lider|menor|menores)\b", text):
+    if re.search(
+        r"\b(maior|maiores|top|ranking|lider|menor|menores)\b"
+        r"|\bmais\s+produtiv|\bmenos\s+produtiv"
+        r"|\bque\s+mais\s+produz|\bproduz(?:em|e|iu)?\s+mais\b",
+        text,
+    ):
         return "ranking"
     if len(municipio_ids) >= 2:
         return "comparacao_municipios"

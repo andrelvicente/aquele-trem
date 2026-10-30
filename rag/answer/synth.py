@@ -16,6 +16,8 @@ SYNTH_PROMPT = (
     "Cite município, cultura, período e unidade quando aparecerem em FATOS.\n"
     "Se FATOS disser que não há número, diga isso e pare.\n"
     "Se FATOS trouxer números, nunca diga que não há número: descreva-os. "
+    "Se FATOS citar um ano ou um período, os números são desse recorte. "
+    "Não diga que o ano pedido está ausente quando ele aparece em FATOS.\n"
     "Se a pergunta pedir um cálculo que FATOS não traz, apresente os valores de FATOS "
     "e diga que a diferença não foi calculada.\n\n"
     "FATOS:\n{fatos}\n\n"

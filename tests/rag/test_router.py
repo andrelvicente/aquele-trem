@@ -29,6 +29,14 @@ def test_ranking_routes_to_rank() -> None:
     assert chosen.ferramenta == "rank_municipios"
 
 
+def test_most_productive_cities_route_to_rank() -> None:
+    """'Cidades mais produtivas' is a ranking, not a document search."""
+    intent = parse_intent("quais as cidades mais produtivas em cafe arabica", CATALOG)
+    chosen = route(intent)
+    assert chosen.modo == "ferramenta"
+    assert chosen.ferramenta == "rank_municipios"
+
+
 def test_out_of_scope_is_refused_without_a_tool() -> None:
     intent = parse_intent("qual o clima de Uberlândia", CATALOG)
     chosen = route(intent)

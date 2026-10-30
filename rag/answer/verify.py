@@ -8,6 +8,15 @@ from dataclasses import dataclass
 from rag.query.entities import normalize_text
 
 _NUMBER = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?")
+_DENIALS: tuple[str, ...] = (
+    "nao ha numero",
+    "nao ha dados",
+    "nao ha informac",
+    "nao incluem",
+    "nao posso fornecer",
+    "nao esta disponivel",
+    "nao estao disponiveis",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +54,12 @@ def _close(number: float, allowed: list[float]) -> bool:
     return any(abs(number - candidate) <= 0.5 for candidate in allowed)
 
 
+def _denies_data(text: str) -> bool:
+    """Return True when the text claims the requested figures are unavailable."""
+    normalized = normalize_text(text)
+    return any(phrase in normalized for phrase in _DENIALS)
+
+
 def verify_numbers(
     answer: str,
     reference: str,
@@ -56,9 +71,9 @@ def verify_numbers(
 
     Years from 2000 to 2025 are allowed even when the render does not repeat them.
     A municipality name from the catalog that is not in the tool rows fails the check.
+    A narrative that denies the figures is rejected when the render contains numbers.
     """
-    refusal = "nao ha numero"
-    if refusal in normalize_text(answer) and refusal not in normalize_text(reference):
+    if _denies_data(answer) and not _denies_data(reference) and _numbers(reference):
         return VerifyReport(ok=False, motivo="narrativa nega números presentes nos fatos")
 
     allowed = _numbers(reference)

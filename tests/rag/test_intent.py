@@ -211,6 +211,27 @@ CASES: list[tuple[str, str, tuple[str, ...], tuple[int, ...], str]] = [
         "area_plantada",
     ),
     (
+        "quais as cidades mais produtivas em cafe arabica",
+        "ranking",
+        ("cafe_arabica",),
+        (),
+        "quantidade_produzida",
+    ),
+    (
+        "quais cidades produzem mais café arábica",
+        "ranking",
+        ("cafe_arabica",),
+        (),
+        "quantidade_produzida",
+    ),
+    (
+        "municípios que mais produzem soja",
+        "ranking",
+        ("soja",),
+        (),
+        "quantidade_produzida",
+    ),
+    (
         "compare Uberlândia e Uberaba na soja em 2020",
         "comparacao_municipios",
         ("soja",),
@@ -480,6 +501,11 @@ def test_ranking_size_and_direction() -> None:
 
     capped = parse_intent("top 80 produtores de milho", CATALOG)
     assert capped.top_n == 50
+
+    least = parse_intent("cidades menos produtivas em café arábica", CATALOG)
+    assert least.intent == "ranking"
+    assert least.ordem == "asc"
+    assert least.cultura_slugs == ("cafe_arabica",)
 
 
 def test_fuzzy_typo_is_accepted_above_90() -> None:

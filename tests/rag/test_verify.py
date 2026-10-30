@@ -49,6 +49,24 @@ def test_verify_rejects_a_refusal_when_the_facts_have_numbers() -> None:
     assert not report.ok
 
 
+def test_verify_rejects_a_claim_that_the_requested_year_is_missing() -> None:
+    """A narrative that denies the year cannot replace a ranking that already has it."""
+    reference = (
+        "Ranking de Café (em grão) Arábica em 2025.\n"
+        "| posicao | municipio | valor |\n"
+        "| 1 | Patrocínio | 40.869 t |"
+    )
+    answer = (
+        "Os dados disponíveis não incluem informações sobre a produção de café arábica em 2025. "
+        "Portanto, não posso fornecer essa informação."
+    )
+
+    report = verify_numbers(answer, reference, allowed_names=("Patrocínio",))
+
+    assert not report.ok
+    assert report.motivo is not None
+
+
 def test_verify_keeps_a_refusal_when_the_facts_also_refuse() -> None:
     reference = "Não há número para essa consulta."
 
