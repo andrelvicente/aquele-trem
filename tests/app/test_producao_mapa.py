@@ -68,7 +68,7 @@ def test_historical_sum_and_single_year_value(db_session: Session) -> None:
 
 
 def test_historical_yield_is_recalculated_not_averaged(db_session: Session) -> None:
-    """Yield over the full series is production divided by harvested area."""
+    """Full-series yield is tonnes converted to kg, divided by harvested area."""
     cultura = Cultura(slug="soja", nome_display="Soja (em grão)")
     patos = Municipio(nome="Patos de Minas", estado="MG")
     db_session.add_all([cultura, patos])
@@ -81,7 +81,7 @@ def test_historical_yield_is_recalculated_not_averaged(db_session: Session) -> N
         ano=2020,
         quantidade=100,
         area_colhida=10,
-        rendimento=10,
+        rendimento=10_000,
     )
     _add_producao(
         db_session,
@@ -90,7 +90,7 @@ def test_historical_yield_is_recalculated_not_averaged(db_session: Session) -> N
         ano=2021,
         quantidade=100,
         area_colhida=50,
-        rendimento=2,
+        rendimento=2_000,
     )
     db_session.flush()
 
@@ -107,9 +107,9 @@ def test_historical_yield_is_recalculated_not_averaged(db_session: Session) -> N
         ano=2020,
     )
 
-    assert frame["valor"].iloc[0] == pytest.approx(200 / 60)
-    assert frame["valor"].iloc[0] != pytest.approx(6)
-    assert single_year["valor"].iloc[0] == pytest.approx(10)
+    assert frame["valor"].iloc[0] == pytest.approx(200 * 1000 / 60)
+    assert frame["valor"].iloc[0] != pytest.approx(6_000)
+    assert single_year["valor"].iloc[0] == pytest.approx(10_000)
 
 
 def test_null_measure_stays_null(db_session: Session) -> None:

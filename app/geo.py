@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import math
 import unicodedata
 from pathlib import Path
 from typing import Any, cast
@@ -191,3 +192,85 @@ def cached_cluster_geojson(
     """Cache the enriched mesh for one crop, algorithm and clustering run."""
     del cultura_slug, algoritmo, run_id
     return join_clusters_to_geojson(geojson, clusters, codarea_to_name=codarea_to_name)
+
+
+def _valor_ou_nulo(value: object) -> float | None:
+    """Return a finite float, or None when the measure is missing."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    numeric = float(value)
+    if math.isnan(numeric):
+        return None
+    return numeric
+
+
+def format_valor_mapa(value: float | None) -> str:
+    """Format a map value in Brazilian notation, or the missing-data label."""
+    if value is None:
+        return "Sem dado"
+    formatted = f"{value:,.2f}"
+    return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def join_valores_to_geojson(
+    geojson: dict[str, Any],
+    valores: pd.DataFrame,
+    *,
+    codarea_to_name: dict[str, str],
+) -> dict[str, Any]:
+    """Attach one production value to each municipality polygon."""
+    lookup: dict[str, object] = {}
+    if not valores.empty:
+        lookup = {
+            normalize_municipio_name(str(row.municipio)): row.valor
+            for row in valores.itertuples(index=False)
+        }
+
+    enriched_features: list[dict[str, Any]] = []
+    for feature in geojson.get("features", []):
+        codarea = _feature_codarea(feature)
+        name = codarea_to_name.get(codarea, "")
+        normalized = normalize_municipio_name(name) if name else ""
+        valor = _valor_ou_nulo(lookup.get(normalized)) if normalized in lookup else None
+        properties = dict(feature.get("properties") or {})
+        properties["nome"] = name or properties.get("nome", "")
+        properties["municipio"] = name or codarea
+        properties["valor"] = valor
+        properties["valor_exibicao"] = format_valor_mapa(valor)
+        enriched_features.append({**feature, "properties": properties})
+
+    return {**geojson, "features": enriched_features}
+
+
+def choropleth_breaks(values: pd.Series) -> list[float]:
+    """Return color thresholds, using quantiles when a few municipalities dominate."""
+    clean = pd.to_numeric(values, errors="coerce").dropna()
+    if clean.empty:
+        return [0.0, 1.0]
+    minimum = float(clean.min())
+    maximum = float(clean.max())
+    if minimum == maximum:
+        return [minimum, maximum]
+    median = float(clean.median())
+    skewed = median <= 0 or maximum / median >= 10
+    if not skewed:
+        return [minimum, maximum]
+    quantiles = [float(item) for item in clean.quantile([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])]
+    breaks = sorted(set(quantiles))
+    if len(breaks) < 2:
+        return [minimum, maximum]
+    return breaks
+
+
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
+def cached_valor_geojson(
+    cultura_slug: str,
+    variavel: str,
+    ano: str,
+    geojson: dict[str, Any],
+    valores: pd.DataFrame,
+    codarea_to_name: dict[str, str],
+) -> dict[str, Any]:
+    """Cache the enriched mesh for one crop, measure and period."""
+    del cultura_slug, variavel, ano
+    return join_valores_to_geojson(geojson, valores, codarea_to_name=codarea_to_name)

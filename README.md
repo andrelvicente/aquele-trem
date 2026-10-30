@@ -271,17 +271,18 @@ Documentação: `docs/cp6-rag/`
 ### CP8 — Interface Streamlit `[x]`
 
 - [x] Dashboard: mapa MG por cluster (folium), filtros cultura/algoritmo
+- [x] Mapa de calor: municípios de MG por cultura, medida e período
 - [x] Análise municipal: série histórica + previsão (Plotly)
 - [x] Tabelas de clusters (`st.dataframe`)
 - [x] Chat RAG (`st.chat_message` / `st.chat_input`)
 
-**DoD:** quatro telas integradas; `streamlit run app/main.py` sem erros. ✅
+**DoD:** cinco telas integradas; `streamlit run app/main.py` sem erros. ✅
 
 ```bash
 streamlit run app/main.py
 ```
 
-Estrutura: `app/main.py`, `app/pages/` (4 telas), `app/queries/` (acesso ao PostgreSQL).
+Estrutura: `app/main.py`, `app/pages/` (5 telas), `app/queries/` (acesso ao PostgreSQL).
 Pré-requisitos: CP1–CP6 executados; PostgreSQL ativo; chave LLM no `.env` para o chat RAG.
 
 ---

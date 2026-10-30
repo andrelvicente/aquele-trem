@@ -20,6 +20,7 @@ st.markdown(
     - **Análise Municipal** — série histórica e previsões por município
     - **Clusters** — tabela detalhada de agrupamentos e features
     - **Chat RAG** — perguntas em linguagem natural sobre os dados
+    - **Mapa de Calor** — municípios de MG por cultura, medida e período
     """
 )
 

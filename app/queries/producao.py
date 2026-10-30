@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pandas as pd
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.constants import TARGET_ESTADO
 from db.models.cultura import Cultura
@@ -62,22 +65,24 @@ def get_producao_mapa(
     """Return one value per MG municipality for a crop, measure and period.
 
     With ``ano`` omitted, additive measures are summed. Yield is recalculated
-    as total production divided by total harvested area, not averaged.
+    as total production divided by total harvested area. Production is stored
+    in tonnes and yield in kg/ha, so that ratio is multiplied by 1000.
     """
     column = PRODUCAO_COLUMNS.get(variavel)
     if column is None:
         msg = f"Unsupported production variable: {variavel}"
         raise ValueError(msg)
 
+    value_expr: ColumnElement[Any]
     if ano is None and variavel == "rendimento_medio":
-        value_expr = func.sum(ProducaoAgricola.quantidade_produzida) / func.nullif(
+        value_expr = func.sum(ProducaoAgricola.quantidade_produzida) * 1000 / func.nullif(
             func.sum(ProducaoAgricola.area_colhida),
             0,
         )
     elif ano is None:
         value_expr = func.sum(column)
     else:
-        value_expr = column
+        value_expr = cast("ColumnElement[Any]", column)
 
     statement = (
         select(Municipio.nome.label("municipio"), value_expr.label("valor"))
