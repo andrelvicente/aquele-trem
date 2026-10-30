@@ -6,7 +6,12 @@ import pandas as pd
 import pytest
 from sqlalchemy.orm import Session
 
-from app.queries.producao import get_anos_disponiveis, get_producao_mapa
+from app.queries.producao import (
+    get_anos_disponiveis,
+    get_anos_predominante,
+    get_cultura_predominante,
+    get_producao_mapa,
+)
 from db.models import Cultura, Municipio, ProducaoAgricola
 
 
@@ -159,6 +164,83 @@ def test_null_measure_stays_null(db_session: Session) -> None:
     assert unai_valor == pytest.approx(100)
     assert pd.isna(araxa_ano)
     assert pd.isna(araxa_rendimento)
+
+
+def test_predominant_crop_uses_the_period_and_ignores_coffee_total(db_session: Session) -> None:
+    """The winning crop depends on the period, and café total is not a candidate."""
+    soja = Cultura(slug="soja", nome_display="Soja (em grão)")
+    milho = Cultura(slug="milho", nome_display="Milho (em grão)")
+    cafe = Cultura(slug="cafe", nome_display="Café (em grão) Total")
+    arabica = Cultura(slug="cafe_arabica", nome_display="Café (em grão) Arábica")
+    uberaba = Municipio(nome="Uberaba", estado="MG")
+    patos = Municipio(nome="Patos de Minas", estado="MG")
+    campinas = Municipio(nome="Campinas", estado="SP")
+    db_session.add_all([soja, milho, cafe, arabica, uberaba, patos, campinas])
+    db_session.flush()
+
+    _add_producao(db_session, municipio=uberaba, cultura=soja, ano=2020, quantidade=100)
+    _add_producao(db_session, municipio=uberaba, cultura=soja, ano=2021, quantidade=80)
+    _add_producao(db_session, municipio=uberaba, cultura=milho, ano=2020, quantidade=50)
+    _add_producao(db_session, municipio=uberaba, cultura=milho, ano=2021, quantidade=200)
+    _add_producao(db_session, municipio=patos, cultura=cafe, ano=2020, quantidade=999)
+    _add_producao(db_session, municipio=patos, cultura=arabica, ano=2020, quantidade=40)
+    _add_producao(db_session, municipio=patos, cultura=soja, ano=2020, quantidade=10)
+    _add_producao(db_session, municipio=campinas, cultura=milho, ano=2019, quantidade=9999)
+    _add_producao(db_session, municipio=patos, cultura=cafe, ano=2018, quantidade=1)
+    db_session.flush()
+
+    historico = get_cultura_predominante(
+        db_session,
+        variavel="quantidade_produzida",
+        ano=None,
+    )
+    ano = get_cultura_predominante(
+        db_session,
+        variavel="quantidade_produzida",
+        ano=2020,
+    )
+    por_municipio = historico.set_index("municipio")
+    ano_por_municipio = ano.set_index("municipio")
+
+    assert por_municipio.loc["Uberaba", "cultura_slug"] == "milho"
+    assert por_municipio.loc["Uberaba", "valor"] == pytest.approx(250)
+    assert ano_por_municipio.loc["Uberaba", "cultura_slug"] == "soja"
+    assert ano_por_municipio.loc["Uberaba", "valor"] == pytest.approx(100)
+    assert por_municipio.loc["Patos de Minas", "cultura_slug"] == "cafe_arabica"
+    assert "Campinas" not in por_municipio.index
+    assert get_anos_predominante(db_session) == [2021, 2020]
+
+
+def test_null_measure_does_not_win_and_ties_follow_display_name(db_session: Session) -> None:
+    """A missing measure loses to a recorded one, and a tie keeps a stable name."""
+    soja = Cultura(slug="soja", nome_display="Soja (em grão)")
+    milho = Cultura(slug="milho", nome_display="Milho (em grão)")
+    unai = Municipio(nome="Unaí", estado="MG")
+    araxa = Municipio(nome="Araxá", estado="MG")
+    db_session.add_all([soja, milho, unai, araxa])
+    db_session.flush()
+
+    _add_producao(db_session, municipio=unai, cultura=soja, ano=2020, quantidade=None)
+    _add_producao(db_session, municipio=unai, cultura=milho, ano=2020, quantidade=5)
+    _add_producao(db_session, municipio=araxa, cultura=soja, ano=2020, quantidade=10)
+    _add_producao(db_session, municipio=araxa, cultura=milho, ano=2020, quantidade=10)
+    db_session.flush()
+
+    frame = get_cultura_predominante(
+        db_session,
+        variavel="quantidade_produzida",
+        ano=2020,
+    )
+    por_municipio = frame.set_index("municipio")
+
+    assert por_municipio.loc["Unaí", "cultura_slug"] == "milho"
+    assert por_municipio.loc["Unaí", "valor"] == pytest.approx(5)
+    assert por_municipio.loc["Araxá", "cultura"] == "Milho (em grão)"
+
+
+def test_predominant_crop_rejects_unknown_variable(db_session: Session) -> None:
+    with pytest.raises(ValueError, match="Unsupported production variable"):
+        get_cultura_predominante(db_session, variavel="preco", ano=None)
 
 
 def test_unknown_variable_is_rejected(db_session: Session) -> None:

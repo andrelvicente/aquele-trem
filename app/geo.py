@@ -274,3 +274,56 @@ def cached_valor_geojson(
     """Cache the enriched mesh for one crop, measure and period."""
     del cultura_slug, variavel, ano
     return join_valores_to_geojson(geojson, valores, codarea_to_name=codarea_to_name)
+
+
+def join_predominante_to_geojson(
+    geojson: dict[str, Any],
+    predominante: pd.DataFrame,
+    *,
+    codarea_to_name: dict[str, str],
+) -> dict[str, Any]:
+    """Attach the leading crop of each municipality to the MG mesh."""
+    lookup: dict[str, Any] = {}
+    if not predominante.empty:
+        lookup = {
+            normalize_municipio_name(str(row.municipio)): row
+            for row in predominante.itertuples(index=False)
+        }
+
+    enriched_features: list[dict[str, Any]] = []
+    for feature in geojson.get("features", []):
+        codarea = _feature_codarea(feature)
+        name = codarea_to_name.get(codarea, "")
+        normalized = normalize_municipio_name(name) if name else ""
+        match = lookup.get(normalized)
+        valor = _valor_ou_nulo(match.valor) if match is not None else None
+        cultura = str(match.cultura) if match is not None and valor is not None else None
+        cultura_slug = str(match.cultura_slug) if match is not None and valor is not None else None
+        properties = dict(feature.get("properties") or {})
+        properties["nome"] = name or properties.get("nome", "")
+        properties["municipio"] = name or codarea
+        properties["cultura"] = cultura
+        properties["cultura_slug"] = cultura_slug
+        properties["cultura_exibicao"] = cultura or "Sem dado"
+        properties["valor"] = valor
+        properties["valor_exibicao"] = format_valor_mapa(valor)
+        enriched_features.append({**feature, "properties": properties})
+
+    return {**geojson, "features": enriched_features}
+
+
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
+def cached_predominante_geojson(
+    variavel: str,
+    ano: str,
+    geojson: dict[str, Any],
+    predominante: pd.DataFrame,
+    codarea_to_name: dict[str, str],
+) -> dict[str, Any]:
+    """Cache the enriched mesh for one measure and period of the predominant map."""
+    del variavel, ano
+    return join_predominante_to_geojson(
+        geojson,
+        predominante,
+        codarea_to_name=codarea_to_name,
+    )

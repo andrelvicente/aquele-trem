@@ -271,7 +271,7 @@ Documentação: `docs/cp6-rag/`
 ### CP8 — Interface Streamlit `[x]`
 
 - [x] Dashboard: mapa MG por cluster (folium), filtros cultura/algoritmo
-- [x] Mapa de calor: municípios de MG por cultura, medida e período
+- [x] Mapa de calor: cultura predominante de cada município, ou uma cultura, medida e período
 - [x] Análise municipal: série histórica + previsão (Plotly)
 - [x] Tabelas de clusters (`st.dataframe`)
 - [x] Chat RAG (`st.chat_message` / `st.chat_input`)
