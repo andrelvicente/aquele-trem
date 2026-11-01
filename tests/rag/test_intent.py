@@ -6,6 +6,7 @@ import pytest
 
 from rag.query.entities import MunicipioRef
 from rag.query.intent import IntentCatalog, parse_intent
+from rag.query.router import route
 
 CATALOG = IntentCatalog(
     municipios=(
@@ -580,3 +581,30 @@ def test_confianca_drops_for_unknown_intent() -> None:
     parsed = parse_intent("quais municípios crescem mais", CATALOG)
     assert parsed.intent == "desconhecida"
     assert parsed.confianca == pytest.approx(0.7)
+
+
+def test_parecem_vai_para_pares_do_cluster() -> None:
+    """'Se parecem' is a cluster question, not the 2025 point value."""
+    parsed = parse_intent("Quais municípios se parecem com Uberlândia na soja?", CATALOG)
+    assert parsed.intent == "cluster"
+    assert parsed.cluster_vista == "peers"
+    assert route(parsed).ferramenta == "cluster_peers"
+
+
+def test_paraphrases_and_stability() -> None:
+    """Producer phrasing stays on the municipality series, ranking, or CV."""
+    serie = parse_intent("o que já produzi de soja em Uberlândia", CATALOG)
+    assert serie.intent == "serie"
+    ranking = parse_intent("qual produz mais café", CATALOG)
+    assert ranking.intent == "ranking"
+    assert ranking.ano is None
+    estavel = parse_intent("a produção de café em Patrocínio é estável?", CATALOG)
+    assert estavel.intent == "estabilidade"
+    comparar = parse_intent(
+        "compare a estabilidade da soja em Uberlândia e Patrocínio",
+        CATALOG,
+    )
+    assert comparar.intent == "estabilidade"
+    assert route(comparar).ferramenta == "compare_cv"
+    recusa = parse_intent("devo plantar mais soja?", CATALOG)
+    assert recusa.intent == "fora_escopo"

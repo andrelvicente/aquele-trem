@@ -2,24 +2,26 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db.models import Cultura
-from etl.constants import YEAR_MAX
+from etl.constants import YEAR_MAX, YEAR_MIN
 from rag.query.intent import QueryIntent
 from rag.tools.clusters import cluster_of, cluster_peers, cluster_profile
 from rag.tools.cobertura import coverage
 from rag.tools.predicoes import forecast_vs_actual
 from rag.tools.producao import (
     compare_culturas,
+    compare_cv,
     compare_municipios,
     get_series,
     get_value,
     growth_between,
+    latest_observed_year,
     rank_municipios,
     share_of_state,
     state_total,
@@ -38,6 +40,7 @@ TOOL_BY_INTENT: dict[str, str] = {
     "total_estado": "state_total",
     "participacao": "share_of_state",
     "cluster": "cluster_of",
+    "estabilidade": "compare_cv",
     "previsao": "forecast_vs_actual",
     "cobertura": "coverage",
 }
@@ -118,6 +121,8 @@ def _slots_ok(intent: QueryIntent) -> bool:
         return False
     if intent.intent == "comparacao_municipios":
         return len(intent.municipio_ids) >= 2 and len(intent.cultura_slugs) >= 1
+    if intent.intent == "estabilidade":
+        return len(intent.municipio_ids) >= 1 and len(intent.cultura_slugs) >= 1
     if intent.intent == "comparacao_culturas":
         return len(intent.municipio_ids) >= 1 and len(intent.cultura_slugs) >= 2
     if intent.intent in {"ranking", "total_estado"}:
@@ -143,13 +148,55 @@ def execute(session: Session, intent: QueryIntent, chosen: Route) -> ToolResult 
     variavel: VariavelNome = intent.variavel
     municipio = intent.municipio_ids[0] if intent.municipio_ids else 0
     cultura_id = culturas[slugs[0]] if slugs else 0
-    ano = intent.ano if intent.ano is not None else YEAR_MAX
+    ano_assumido = False
+    ano = intent.ano
+    if (
+        ano is None
+        and chosen.ferramenta
+        in {
+            "get_value",
+            "share_of_state",
+            "rank_municipios",
+            "compare_municipios",
+            "compare_culturas",
+            "forecast_vs_actual",
+        }
+        and intent.ano_inicio is None
+        and intent.ano_fim is None
+    ):
+        por_municipio = chosen.ferramenta in {"get_value", "share_of_state"}
+        ano = latest_observed_year(
+            session,
+            cultura_id=cultura_id,
+            variavel=variavel,
+            municipio_id=municipio if por_municipio else None,
+        )
+        ano_assumido = ano is not None
+    if ano is None and chosen.ferramenta in {"get_value", "share_of_state", "forecast_vs_actual"}:
+        ano = YEAR_MAX
     inicio = intent.ano_inicio
     fim = intent.ano_fim
 
+    def _mark(result: ToolResult | None) -> ToolResult | None:
+        if result is None or not ano_assumido or ano is None:
+            return result
+        nota = result.nota
+        aviso = f"Ano não informado; usei {ano}, o último com dado."
+        return replace(
+            result,
+            nota=aviso if not nota else f"{aviso} {nota}",
+            proveniencia={**result.proveniencia, "ano_assumido": True, "ano": ano},
+        )
+
     if chosen.ferramenta == "get_value":
-        return get_value(
-            session, municipio_id=municipio, cultura_id=cultura_id, variavel=variavel, ano=ano
+        return _mark(
+            get_value(
+                session,
+                municipio_id=municipio,
+                cultura_id=cultura_id,
+                variavel=variavel,
+                ano=ano if ano is not None else YEAR_MAX,
+            )
         )
     if chosen.ferramenta == "get_series":
         return get_series(
@@ -166,39 +213,46 @@ def execute(session: Session, intent: QueryIntent, chosen: Route) -> ToolResult 
             municipio_id=municipio,
             cultura_id=cultura_id,
             variavel=variavel,
-            ano_inicio=inicio or ano,
-            ano_fim=fim or ano,
+            ano_inicio=inicio if inicio is not None else YEAR_MIN,
+            ano_fim=fim if fim is not None else YEAR_MAX,
         )
+    ano_consulta = ano if ano_assumido else intent.ano
     if chosen.ferramenta == "rank_municipios":
-        return rank_municipios(
-            session,
-            cultura_id=cultura_id,
-            variavel=variavel,
-            top_n=intent.top_n,
-            ordem=intent.ordem,
-            ano=intent.ano,
-            ano_inicio=inicio,
-            ano_fim=fim,
+        return _mark(
+            rank_municipios(
+                session,
+                cultura_id=cultura_id,
+                variavel=variavel,
+                top_n=intent.top_n,
+                ordem=intent.ordem,
+                ano=ano_consulta,
+                ano_inicio=inicio,
+                ano_fim=fim,
+            )
         )
     if chosen.ferramenta == "compare_municipios":
-        return compare_municipios(
-            session,
-            municipio_ids=list(intent.municipio_ids),
-            cultura_id=cultura_id,
-            variavel=variavel,
-            ano=intent.ano,
-            ano_inicio=inicio,
-            ano_fim=fim,
+        return _mark(
+            compare_municipios(
+                session,
+                municipio_ids=list(intent.municipio_ids),
+                cultura_id=cultura_id,
+                variavel=variavel,
+                ano=ano_consulta,
+                ano_inicio=inicio,
+                ano_fim=fim,
+            )
         )
     if chosen.ferramenta == "compare_culturas":
-        return compare_culturas(
-            session,
-            municipio_id=municipio,
-            cultura_ids=[culturas[slug] for slug in slugs],
-            variavel=variavel,
-            ano=intent.ano,
-            ano_inicio=inicio,
-            ano_fim=fim,
+        return _mark(
+            compare_culturas(
+                session,
+                municipio_id=municipio,
+                cultura_ids=[culturas[slug] for slug in slugs],
+                variavel=variavel,
+                ano=ano_consulta,
+                ano_inicio=inicio,
+                ano_fim=fim,
+            )
         )
     if chosen.ferramenta == "state_total":
         return state_total(
@@ -210,12 +264,14 @@ def execute(session: Session, intent: QueryIntent, chosen: Route) -> ToolResult 
             ano_fim=fim,
         )
     if chosen.ferramenta == "share_of_state":
-        return share_of_state(
-            session,
-            municipio_id=municipio,
-            cultura_id=cultura_id,
-            variavel=variavel,
-            ano=ano,
+        return _mark(
+            share_of_state(
+                session,
+                municipio_id=municipio,
+                cultura_id=cultura_id,
+                variavel=variavel,
+                ano=ano if ano is not None else YEAR_MAX,
+            )
         )
     if chosen.ferramenta == "cluster_of":
         return cluster_of(session, municipio_id=municipio, cultura_id=cultura_id)
@@ -229,8 +285,21 @@ def execute(session: Session, intent: QueryIntent, chosen: Route) -> ToolResult 
         if isinstance(raw_cluster, bool) or not isinstance(raw_cluster, int):
             return assignment
         return cluster_profile(session, cultura_id=cultura_id, cluster_id=raw_cluster)
+    if chosen.ferramenta == "compare_cv":
+        return compare_cv(
+            session,
+            municipio_ids=list(intent.municipio_ids),
+            cultura_id=cultura_id,
+        )
     if chosen.ferramenta == "forecast_vs_actual":
-        return forecast_vs_actual(session, municipio_id=municipio, cultura_id=cultura_id, ano=ano)
+        return _mark(
+            forecast_vs_actual(
+                session,
+                municipio_id=municipio,
+                cultura_id=cultura_id,
+                ano=ano if ano is not None else YEAR_MAX,
+            )
+        )
     if chosen.ferramenta == "coverage":
         return coverage(session, municipio_id=municipio, cultura_id=cultura_id)
     return None

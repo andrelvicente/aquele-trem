@@ -14,7 +14,9 @@ Previsão de `quantidade_produzida` por município e cultura com validação tem
 | Modelos | Regressão Linear, XGBoost, Ridge, `linear_within`, baseline de persistência (ŷ = y(t−1)) |
 | Estratégia | Panel pooling — um modelo por (cultura × algoritmo) |
 
-## Features (v4 — canônico)
+## Features usadas na v6
+
+A v6 usa as mesmas onze colunas abaixo. Textos anteriores chamaram esse conjunto de “features da v4”. O nome histórico fica; a execução vigente é a v6. `rolling_mean_5` só fecha a partir de 2005, então o primeiro ano com a linha completa é 2005, não 2003.
 
 | Feature | Descrição |
 |---------|-----------|
@@ -35,7 +37,7 @@ Previsão de `quantidade_produzida` por município e cultura com validação tem
 
 | Conjunto | Anos | Observação |
 |----------|------|------------|
-| Treino | 2003–2019 | Primeiros anos descartados por lag/rolling incompleto |
+| Treino | até 2019 | O primeiro ano com `rolling_mean_5` completo é 2005 |
 | Teste | 2020–2025 | No one-step, os lags usam o ano anterior observado. Na cadeia da v6, área e rendimento ficam em 2019 (ADR 011). |
 
 ## Pipeline
@@ -57,7 +59,7 @@ Código principal: `ml/prediction/loader.py`, `features.py`, `model.py`, `metric
 | R² within | R² após demean por município — **métrica principal para banca** |
 | MAE relativo | MAE / média(y_true) — comparável entre culturas |
 
-Comparativo por cultura e modelo; `best_model` = menor RMSE no `report.json`.
+Comparativo por cultura e modelo. `best_model` é o menor `rmse_validacao` de 2018–2019, não o menor RMSE do teste (ADR 011).
 
 ## DoD (checklist)
 
@@ -73,8 +75,8 @@ Comparativo por cultura e modelo; `best_model` = menor RMSE no `report.json`.
 
 | Artefato | Local ativo | Arquivo histórico |
 |----------|-------------|-------------------|
-| Relatório JSON | `data/processed/prediction/report.json` | `results-v1/` … `results-v5/` |
-| Plots HTML | `data/processed/prediction/plots/` | `results-v5/plots/` |
+| Relatório JSON | `data/processed/prediction/report.json` | `results-v1/` … `results-v6/` |
+| Plots HTML | `data/processed/prediction/plots/` | `results-v6/plots/` |
 | Previsões | Tabela `predicoes` (PostgreSQL) | — |
 
 ## Histórico de versões

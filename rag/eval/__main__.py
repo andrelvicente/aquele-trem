@@ -25,6 +25,7 @@ _EXTRA = (
 )
 _FORA = ("Campinas", "São Paulo", "Rio de Janeiro")
 REPORT_PATH = Path("data/processed/rag/eval_report.json")
+EXTERNAS_PATH = Path("docs/cp6-rag/externas/perguntas.txt")
 
 
 def _catalog() -> IntentCatalog:
@@ -126,9 +127,13 @@ def evaluate_tools(records: list[dict[str, Any]]) -> dict[str, float]:
                 continue
             parsed = parse_intent(record["pergunta"], _catalog_from_db(session))
             result = execute(session, parsed, route(parsed))
-            expected = session.execute(text(sql)).all()
+            params = record.get("gabarito_params")
+            bound = params if isinstance(params, dict) else {}
+            expected = session.execute(text(sql), bound).all()
             checked += 1
-            if result is not None and _matches(result.linhas, list(expected)):
+            field = record.get("gabarito_campo")
+            campo = field if isinstance(field, str) else "valor"
+            if result is not None and _matches(result.linhas, list(expected), field=campo):
                 hits += 1
             if record.get("gabarito_csv"):
                 csv_checked += 1
@@ -188,11 +193,16 @@ def _first_number(row: object) -> float | None:
     return None
 
 
-def _matches(linhas: tuple[Mapping[str, Any], ...], expected: Sequence[object]) -> bool:
+def _matches(
+    linhas: tuple[Mapping[str, Any], ...],
+    expected: Sequence[object],
+    *,
+    field: str = "valor",
+) -> bool:
     """True when tool values equal the first numeric cell of each SQL row."""
     tool_values: list[float | None] = []
     for row in linhas:
-        value = row.get("valor")
+        value = row.get(field)
         if value is None:
             tool_values.append(None)
         elif isinstance(value, int | float) and not isinstance(value, bool):
@@ -362,7 +372,23 @@ def main() -> None:
     parser.add_argument("--golden", type=Path, default=GOLDEN_PATH)
     args = parser.parse_args()
     records = load_golden(args.golden)
-    report: dict[str, Any] = {"n_golden": len(records)}
+    externas_n = 0
+    if EXTERNAS_PATH.is_file():
+        externas_n = sum(
+            1
+            for line in EXTERNAS_PATH.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        )
+    report: dict[str, Any] = {
+        "n_golden": len(records),
+        "gabarito_autoria": (
+            "Rótulos e SQL escritos no projeto. Não há segundo anotador. "
+            "O acordo com o gabarito não é generalização."
+        ),
+        "externas_arquivo": str(EXTERNAS_PATH),
+        "externas_bytes": EXTERNAS_PATH.stat().st_size if EXTERNAS_PATH.is_file() else 0,
+        "externas_n": externas_n,
+    }
     selected = args.parser or args.tools or args.retrieval or args.e2e
     if args.parser or not selected:
         report.update(evaluate_parser(records))

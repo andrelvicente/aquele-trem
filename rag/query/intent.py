@@ -30,6 +30,7 @@ IntentName = Literal[
     "total_estado",
     "participacao",
     "cluster",
+    "estabilidade",
     "previsao",
     "cobertura",
     "glossario",
@@ -153,6 +154,7 @@ _OUT_OF_SCOPE = (
     "temperatura",
     "seca",
     "melhor lugar para plantar",
+    "devo plantar",
     "sao paulo",
     "rio de janeiro",
     "espirito santo",
@@ -384,9 +386,10 @@ def _detect_intent(
         return "glossario"
     if re.search(r"\b(previsao|previsto|prever|xgboost|erro)\b", text) and not definitional:
         return "previsao"
-    if re.search(r"\b(cluster|agrupamento|semelhantes|pares do cluster)\b", text) or (
-        re.search(r"\b(grupo|pares)\b", text) and re.search(r"\bcluster\b", text)
-    ):
+    if re.search(
+        r"\b(cluster|agrupamento|semelhantes|parecem|parece com|pares do cluster)\b",
+        text,
+    ) or (re.search(r"\b(grupo|pares)\b", text) and re.search(r"\bcluster\b", text)):
         return "cluster"
     if re.search(r"\bcluster\b", text):
         return "cluster"
@@ -405,6 +408,10 @@ def _detect_intent(
         text,
     ):
         return "ranking"
+    if re.search(r"\b(estavel|estabilidade|oscila|oscilacao)\b", text):
+        return "estabilidade"
+    if re.search(r"\b(ja produzi|o que ja)\b", text):
+        return "serie"
     if len(municipio_ids) >= 2:
         return "comparacao_municipios"
     if len(municipio_ids) == 1 and len(cultura_slugs) >= 2:
@@ -549,7 +556,7 @@ def parse_intent(
         narrativa=bool(re.search(r"\b(por que|porque|perfil|explique)\b", normalized)),
         cluster_vista=(
             "peers"
-            if re.search(r"\b(pares|semelhantes)\b", normalized)
+            if re.search(r"\b(pares|semelhantes|parecem|parece com)\b", normalized)
             else "profile"
             if re.search(r"\bperfil\b", normalized)
             else "of"

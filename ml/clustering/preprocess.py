@@ -27,6 +27,7 @@ class PreprocessedCrop:
 def prepare_crop_matrix(
     features_df: pd.DataFrame,
     cultura_id: int,
+    feature_columns: tuple[str, ...] = CLUSTERING_FEATURE_COLUMNS,
 ) -> PreprocessedCrop | None:
     """Build a scaled feature matrix for one crop, dropping rows with null features."""
     crop_df = features_df.loc[features_df["cultura_id"] == cultura_id].copy()
@@ -34,7 +35,7 @@ def prepare_crop_matrix(
         return None
 
     total_rows = len(crop_df)
-    complete_mask = crop_df[list(CLUSTERING_FEATURE_COLUMNS)].notna().all(axis=1)
+    complete_mask = crop_df[list(feature_columns)].notna().all(axis=1)
     complete_df = crop_df.loc[complete_mask].sort_values("municipio_id")
     dropped_count = total_rows - len(complete_df)
 
@@ -51,7 +52,7 @@ def prepare_crop_matrix(
         return None
 
     municipio_ids = complete_df["municipio_id"].to_numpy(dtype=int)
-    raw_matrix = complete_df[list(CLUSTERING_FEATURE_COLUMNS)].to_numpy(dtype=float)
+    raw_matrix = complete_df[list(feature_columns)].to_numpy(dtype=float)
 
     scaler = StandardScaler()
     scaled_matrix = scaler.fit_transform(raw_matrix)

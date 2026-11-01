@@ -2,9 +2,9 @@
 
 Fonte de trabalho a partir da transcrição de `Trabalho_andre.silva - Google Docs.pdf` (1º de novembro de 2026). Conteúdo revisado para as execuções vigentes: agrupamento `docs/cp4-clustering/results-v5/report.json` e predição `docs/cp5-prediction/results-v6/report.json` (ADR 011, teste 2020–2025).
 
-O experimento de agrupamento só com produtividade, CAGR e CV ainda não tem resultado. O parágrafo reservado está na seção 5.2.4.
+O teste de sensibilidade do agrupamento está em `docs/cp4-clustering/results-v6/` (ADR 013). A partição principal continua sendo a v5.
 
-Formato de trabalho, sem modelo visual do IFTM. Comentários do orientador estão em bloco, fora do parágrafo do autor.
+Formato de trabalho, sem modelo visual do IFTM. Os comentários do orientador foram incorporados: catálogo de perguntas e referências no corpo.
 
 Autor: André Luiz Vicente Silva. Orientador: Carlos Magno Queiroz. Coorientador: Clarimundo Machado Jr. IFTM, Campus Uberlândia Centro, 2026.
 
@@ -28,102 +28,41 @@ Keywords: artificial intelligence; machine learning; agribusiness; minas gerais;
 
 # 1 Introdução
 
-> Comentário do orientador (também no sumário): André talvez seria esclarecedor citar no seu texto quais perguntas o sistema será capaz de responder.
+A agricultura é um dos pilares de Minas Gerais, com liderança no café e participação relevante em soja, milho e cana-de-açúcar. A leitura municipal dessa produção depende da Pesquisa Agrícola Municipal (PAM) do IBGE, tabela SIDRA 5457 (IBGE, 2026). Este trabalho constrói uma plataforma que agrupa municípios, compara a previsão com a persistência e responde um catálogo de perguntas com o número da tabela.
 
-A agricultura constitui um dos principais pilares econômicos e sociais de Minas Gerais, estado que se destaca nacionalmente pela liderança na produção de café e pela expressiva participação em culturas como soja, milho e cana-de-açúcar. Nesse contexto, a gestão eficiente do agronegócio demanda análises fundamentadas em dados históricos confiáveis, especialmente aqueles provenientes da Pesquisa Agrícola Municipal (PAM) do Instituto Brasileiro de Geografia e Estatística. Entretanto, o crescimento contínuo do volume de informações agrícolas dificulta a transformação desses dados em conhecimento estratégico acessível para produtores rurais, pesquisadores e gestores públicos. Dessa forma, surge a necessidade de ferramentas capazes não apenas de armazenar grandes volumes de dados, mas também de interpretá-los de maneira inteligente, integrando inovação tecnológica e suporte à tomada de decisão no setor agrícola.
+A plataforma “Aquele Trem” cobre 2000–2025. As culturas são soja, milho, cana-de-açúcar, café total, café arábica e café canephora. O painel do Sudeste tem 1.662 municípios e 259.272 linhas (1.662 × 6 × 26).
 
-Esta monografia apresenta o desenvolvimento da plataforma “Aquele Trem”, um sistema inteligente voltado à análise, segmentação, predição e consulta semântica de dados da produção agrícola municipal de Minas Gerais no período de 2001 a 2024. A proposta integra técnicas de Engenharia de Dados, Mineração de Dados e Inteligência Artificial (IA) para automatizar a identificação de padrões, tendências e perfis produtivos presentes nas séries históricas agrícolas do estado.
+O problema é como agrupamento, modelos preditivos e consulta em linguagem natural ajudam a ler essa série. A hipótese de partida era que os municípios formam perfis agrícolas distintos, que esses perfis permitem previsões melhores do que repetir o ano anterior, e que a consulta em linguagem natural acompanha esse resultado. O que se mede é mais estreito. O agrupamento vigente separa escala. O modelo reportado não ganha da persistência em MAE. O chat responde um catálogo fechado.
 
-O problema central da pesquisa consiste em investigar como técnicas de aprendizado de máquina e Recuperação Aumentada por Geração (Retrieval-Augmented Generation – RAG) podem contribuir para a análise inteligente de dados agrícolas municipais. Parte-se da hipótese de que a aplicação de algoritmos de clustering permite segmentar municípios em perfis produtivos distintos, possibilitando a geração de previsões agrícolas e consultas analíticas em linguagem natural.
+O objetivo geral é a plataforma integrada. Os objetivos específicos são a engenharia de dados da PAM, o agrupamento por cultura, a predição com avaliação temporal e a consulta com número citado. O chat responde produção, série, variação, ranking, comparação, total estadual, participação, cluster, backtest da previsão e cobertura, para município de Minas Gerais, as seis culturas e os anos 2000–2025. Recusa clima, preço, mercado, município de outro estado e ano a partir de 2026. Os moldes estão em `docs/tcc/perguntas.md`.
 
-O objetivo geral do trabalho é desenvolver uma plataforma integrada capaz de processar séries históricas agrícolas para fornecer análises descritivas, agrupamentos inteligentes e previsões relacionadas à dinâmica produtiva dos municípios mineiros. Para atingir esse objetivo, a pesquisa contempla etapas de coleta, padronização e tratamento dos dados da PAM/IBGE ( ), bem como a implementação de modelos preditivos e de um chatbot analítico baseado em RAG ( ). Diferentemente de ferramentas estritamente estatísticas, a solução proposta prioriza a interpretabilidade dos resultados e a aproximação entre tecnologias de IA e usuários do setor agrícola, permitindo que consultas complexas sejam respondidas de forma contextualizada e acessível.
+Lewis et al. (2020) definem a recuperação aumentada por geração. Aqui o número não vem do texto recuperado. Vem de uma ferramenta SQL, e o modelo só narra fatos já calculados (ADR 007).
 
-A relevância deste estudo está associada ao potencial da ciência de dados aplicada ao agronegócio regional. Ao transformar décadas de registros históricos em indicadores analíticos e perfis produtivos municipais, a plataforma “Aquele Trem” pode auxiliar produtores, pesquisadores e gestores na tomada de decisões mais estratégicas e fundamentadas. Além disso, o projeto contribui para a democratização do acesso a tecnologias de Inteligência Artificial, facilitando a exploração de tendências temporais e espaciais que frequentemente permanecem ocultas em bases de dados extensas e complexas. Espera-se, assim, que este trabalho contribua para o fortalecimento da análise inteligente de dados agrícolas em Minas Gerais, promovendo avanços tecnológicos em um setor de elevada relevância econômica e social.
+# 2 Referencial teórico
 
-> Comentário do orientador (repetido ao fim da introdução): André talvez seria esclarecedor citar no seu texto quais perguntas o sistema será capaz de responder.
+## 2.1 A PAM em Minas Gerais
 
-# 2 Referencial teórica
+A PAM é a pesquisa anual do IBGE sobre a lavoura municipal (IBGE, 2026). A série usada vai de 2000 a 2025 e traz área plantada, área colhida, quantidade produzida, rendimento médio e valor da produção. O extrato não traz código de município. A identidade é o par nome e UF. O Censo Agropecuário 2017 descreve a estrutura dos estabelecimentos e não substitui a série anual da PAM (IBGE, 2019).
 
-O título desta seção no PDF está como “REFERENCIAL TEÓRICA”.
+## 2.2 Agrupamento
 
-> Comentário do orientador (no sumário e ao fim do capítulo): O referencial teórico precisa conter referências para demonstrar de fato o embasamento teórico do assunto abordado. Insira referências no texto e as acrescente nas referências bibliográficas.
+K-Means parte de um número fixo de grupos e minimiza a distância ao centroide (MacQueen, 1967). DBSCAN forma grupos por densidade e pode marcar ruído (Ester et al., 1996). A silhueta compara coesão e separação (Rousseeuw, 1987). O índice Davies-Bouldin compara dispersão e distância entre centros (Davies; Bouldin, 1979). Neste trabalho o K é o maior Silhouette entre 2 e 10, na mesma matriz que depois é reportada. Essa silhueta é in-sample.
 
-O referencial teórico constitui a base fundamental para a compreensão das técnicas e contextos que sustentam o desenvolvimento da plataforma "Aquele Trem", permitindo situar a pesquisa no cenário tecnológico e científico atual. Esta seção aborda os conceitos de análise de dados agrícolas, mineração de dados, aprendizagem de máquina e a técnica de Recuperação Aumentada por Geração (RAG).
+## 2.3 Predição em painel
 
-## 2.1 O agronegócio em Minas Gerais e a pesquisa PAM/IBGE
+A persistência, ŷ(t) = y(t−1), é o baseline ingênuo (Hyndman; Athanasopoulos, 2021). O XGBoost ajusta árvores em sequência (Chen; Guestrin, 2016). MAE e RMSE medem erro em toneladas. O R² pooled pode ser alto só porque os municípios têm tamanhos diferentes. O R² within, depois de tirar a média do município, diz se o modelo acompanha o ano. O modelo reportado é o de menor RMSE em 2018–2019, não o de menor RMSE no teste 2020–2025 (ADR 011).
 
-A agricultura mineira é caracterizada por uma diversidade produtiva que exige monitoramento contínuo para a manutenção de sua competitividade. A principal fonte de dados para o estudo da realidade agrícola municipal é a Produção Agrícola Municipal (PAM), realizada anualmente pelo Instituto Brasileiro de Geografia e Estatística (IBGE).
+## 2.4 Consulta com número citado
 
-A série histórica da PAM, abrangendo o período de 2001 a 2024, fornece indicadores essenciais sobre área plantada, produtividade e valor da produção de culturas como café, soja, milho e cana-de-açúcar. A análise desses registros permite identificar padrões temporais e espaciais necessários para o planejamento estratégico do setor.
-
-## 2.2 Mineração de dados e aprendizado de máquina no campo
-
-A mineração de dados (Data Mining) é definida como o processo de extração de conhecimento implícito e útil a partir de grandes volumes de dados. No contexto agrícola, essas técnicas são aplicadas para transformar registros brutos do IBGE em perfis analíticos estruturados.
-
-O aprendizado de máquina (Machine Learning) complementa essa abordagem ao fornecer algoritmos capazes de aprender com os dados históricos e gerar modelos para agrupamento e predição. De acordo com a literatura da área, o uso de ferramentas como Pandas e Scikit-learn é padrão na indústria para a implementação de pipelines eficientes de engenharia de dados.
-
-## 2.3 Agrupamento (clustering) de perfis agrícolas
-
-O agrupamento é uma técnica de aprendizado não supervisionado que busca segmentar dados em grupos (clusters) baseados em similaridades. Para o mapeamento dos municípios mineiros, o algoritmo K-Means destaca-se como o método principal para a identificação de perfis produtivos semelhantes, utilizando variáveis como produtividade média e volatilidade.
-
-Complementarmente, o algoritmo DBSCAN pode ser utilizado para a detecção de anomalias e agrupamentos baseados em densidade. A avaliação da qualidade desses grupos é realizada por métricas técnicas como o Silhouette Score e o índice Davies-Bouldin.
-
-## 2.4 Modelagem preditiva de séries temporais
-
-A predição agrícola municipal baseia-se na análise de séries temporais para estimar volumes de produção futuros. Enquanto a Regressão Linear oferece uma base estatística clássica e interpretável, algoritmos modernos como o XGBoost permitem capturar relações não lineares complexas nos dados da PAM.
-
-A eficácia desses modelos é mensurada por indicadores de erro como o Erro Médio Absoluto (MAE) e o Erro Quadrático Médio (RMSE), além do coeficiente de determinação (R²).
-
-## 2.5 Recuperação aumentada por geração (RAG) e NLP
-
-O Processamento de Linguagem Natural (NLP) permite que sistemas inteligentes interajam com usuários humanos de forma fluida. A técnica de Recuperação Aumentada por Geração (RAG) representa uma evolução ao unir a capacidade de resposta contextual de Modelos de Linguagem de Grande Escala (LLMs) à precisão de bases de dados externas.
-
-No sistema "Aquele Trem", o RAG utiliza bibliotecas como LlamaIndex e bancos vetoriais como pgvector para recuperar informações semânticas dos dados agrícolas mineiros e gerar respostas precisas e contextualizadas. Essa abordagem garante que o usuário obtenha insights analíticos por meio de consultas interativas, superando as limitações de dashboards puramente visuais.
+Lewis et al. (2020) recuperam trechos para o modelo não responder só de memória. Neste sistema a tonelada não vem do trecho. Um parser de regras escolhe a ferramenta, a ferramenta executa SQL com parâmetros e o modelo só redige a frase com os fatos já devolvidos. Se a frase traz um número que não está na ferramenta, ela é omitida.
 
 # 3 Metodologia
 
-Este capítulo descreve os procedimentos técnicos e as ferramentas utilizadas para o desenvolvimento da plataforma "Aquele Trem". A pesquisa caracteriza-se como um estudo aplicado, com abordagem quantitativa e experimental, focado no processamento de séries temporais agrícolas de Minas Gerais no período de 2001 a 2024.
+A pesquisa é aplicada, quantitativa e experimental, sobre a PAM de Minas Gerais, 2000–2025. A única fonte é a tabela SIDRA 5457. A carga também guarda São Paulo, Rio de Janeiro e Espírito Santo. O café total já inclui arábica e canephora. Somar os três conta a lavoura duas vezes.
 
-## 3.1 Fontes de dados e área de estudo
+Python 3.12 executa o ETL, os modelos e a interface Streamlit. PostgreSQL 16 guarda o painel. Scikit-learn e XGBoost ajustam agrupamento e predição. O pgvector guarda o glossário. Não há API FastAPI nem interface React na execução entregue.
 
-A base de dados principal provém da Pesquisa de Produção Agrícola Municipal (PAM), disponibilizada pelo Instituto Brasileiro de Geografia e Estatística (IBGE). O recorte geográfico compreende todos os municípios do estado de Minas Gerais, focando nas culturas de soja, milho, cana-de-açúcar e café.
-
-> Comentário do orientador: (indicar referências) (Quais dados serão trabalhados?)
-
-## 3.2 Stack tecnológica
-
-Para a implementação da plataforma, definiu-se uma arquitetura baseada em tecnologias modernas de Ciência de Dados e Inteligência Artificial, sendo elas:
-
-- Processamento de Dados: bibliotecas Pandas e Polars para manipulação eficiente de grandes volumes de dados.
-- Armazenamento: banco de dados relacional PostgreSQL com a extensão pgvector para armazenamento de vetores semânticos.
-- Inteligência Artificial: Scikit-learn para algoritmos de base e XGBoost para modelagem preditiva avançada.
-- Sistema RAG: framework LlamaIndex para orquestração da recuperação aumentada por geração.
-- Backend: API desenvolvida com FastAPI, utilizando SQLAlchemy e Pydantic para garantir a integridade dos dados.
-- Frontend: interface web interativa construída com React e TypeScript.
-
-> Comentário do orientador: neste item você apenas citou o que vai ser usado e não detalhou o foco e o que será feito.
-
-## 3.3 Etapas do desenvolvimento
-
-O trabalho foi conduzido em quatro etapas sequenciais, detalhadas a seguir.
-
-### 3.3.1 Engenharia de dados
-
-Esta etapa compreende o pipeline de extração, tratamento e padronização das séries históricas. Foram realizados procedimentos de limpeza, remoção de inconsistências, normalização e feature engineering para a criação de indicadores como produtividade média e volatilidade anual.
-
-### 3.3.2 Agrupamento (clustering)
-
-Para a segmentação dos municípios, aplicou-se o algoritmo K-Means como técnica principal e o DBSCAN para análise comparativa de densidade. A qualidade dos agrupamentos é validada por meio das métricas Silhouette Score e índice Davies-Bouldin.
-
-### 3.3.3 Modelagem preditiva
-
-Nesta fase, desenvolveram-se modelos de regressão para estimar a produção agrícola futura. Comparou-se o desempenho da Regressão Linear com o algoritmo XGBoost, utilizando métricas de erro como o Erro Médio Absoluto (MAE), Raiz do Erro Quadrático Médio (RMSE) e o coeficiente de determinação (R²).
-
-### 3.3.4 Implementação do sistema RAG e chatbot
-
-A etapa final consiste na criação de um sistema de consulta em linguagem natural. Os dados estruturados são convertidos em representações vetoriais (embeddings) e indexados no banco vetorial. O fluxo de RAG permite que o chatbot analítico recupere informações contextuais da agricultura mineira para gerar respostas precisas e aplicáveis aos usuários.
-
-> Comentário do orientador: Este texto 3.3 todo está muito simplificado para um texto de metodologia. Esta seção deve descrever o "caminho" percorrido para responder ao seu problema de pesquisa. Ela deve detalhar os métodos e técnicas utilizados para coletar e analisar os dados, permitindo que outro pesquisador replique o seu estudo.
+O CSV largo vira painel longo. O traço vira zero. Dois ou três pontos viram nulo. O filtro regional fica no Sudeste. O Parquet tem 259.272 linhas. A matriz vigente de agrupamento tem seis colunas. O K-Means escolhe o K de maior Silhouette entre 2 e 10. A predição treina com ano ≤ 2019, escolhe o modelo pelo RMSE de 2018–2019 e mede o teste em 2020–2025. O chat traduz a frase para uma intenção e cita a linha. O modelo de linguagem não escreve SQL (ADR 007). Outro pesquisador repete o estudo com os comandos da seção 4.8, as ADRs e os `report.json` arquivados.
 
 # 4 Desenvolvimento
 
@@ -137,7 +76,7 @@ A arquitetura adotada segue um fluxo em camadas: os dados brutos da PAM/IBGE pas
 
 Figura 1 — Arquitetura geral da plataforma. O PDF indica a figura e não traz a legenda descritiva além do título.
 
-A única fonte de dados do sistema é a tabela SIDRA 5457 do IBGE, exportada em formato wide (`data/ibge_pam_raw_dataset.csv`), que unifica lavouras temporárias e permanentes para o período de 2000 a 2024. O recorte analítico principal concentra-se em Minas Gerais, embora o ETL também processe os demais estados do Sudeste (SP, RJ e ES) para manter consistência regional na base.
+A única fonte de dados do sistema é a tabela SIDRA 5457 do IBGE, exportada em formato wide (`data/ibge_pam_raw_dataset.csv`), que unifica lavouras temporárias e permanentes para o período de 2000 a 2025. O recorte analítico principal concentra-se em Minas Gerais, embora o ETL também processe os demais estados do Sudeste (SP, RJ e ES) para manter consistência regional na base.
 
 A stack tecnológica consolidada no repositório é:
 
@@ -173,7 +112,7 @@ O IBGE utiliza sentinelas para indicar ausência ou confidencialidade de dados. 
 | `..` | Convertido para None (dado confidencial) |
 | `...` | Convertido para NaN (não aplicável) |
 
-Após a limpeza, aplica-se filtro regional para os quatro estados do Sudeste (`etl/transformers/region_filter.py`). O resultado é exportado em Parquet (`data/processed/pam_sudeste.parquet`), totalizando 249.300 linhas, acompanhado de relatório de qualidade em JSON.
+Após a limpeza, aplica-se filtro regional para os quatro estados do Sudeste (`etl/transformers/region_filter.py`). O resultado é exportado em Parquet (`data/processed/pam_sudeste.parquet`), totalizando 259.272 linhas, acompanhado de relatório de qualidade em JSON.
 
 ### 4.2.3 Execução
 
@@ -191,7 +130,7 @@ Os dados normalizados são carregados em PostgreSQL com a extensão pgvector, qu
 | --- | --- |
 | municipios | Cadastro IBGE dos municípios (1.662 no Sudeste) |
 | culturas | Catálogo das seis culturas analisadas |
-| producao_agricola | Série temporal municipal (249.300 registros) |
+| producao_agricola | Série temporal municipal (259.272 registros) |
 | features_ml | Indicadores agregados por município e cultura |
 | clusters | Resultados de agrupamento (K-Means e DBSCAN) |
 | predicoes | Previsões por modelo, município, cultura e ano |
@@ -229,7 +168,7 @@ Municípios com features incompletas são excluídos por cultura; a taxa de excl
 
 ## 4.6 Módulo de predição
 
-O módulo preditivo estima a `quantidade_produzida` futura por município e cultura (`python -m ml.prediction`). A validação respeita a natureza temporal dos dados: treino com anos ≤ 2019 e teste com 2020–2024, sem embaralhamento da série.
+O módulo preditivo estima a `quantidade_produzida` futura por município e cultura (`python -m ml.prediction`). A validação respeita a natureza temporal dos dados: treino com anos ≤ 2019 e teste com 2020–2025, sem embaralhamento da série.
 
 Foram implementados cinco modelos comparativos:
 
@@ -308,191 +247,96 @@ A sequência completa de execução, do dado bruto à interface funcional, é:
 
 # 5 Resultados e discussão
 
-Este capítulo apresenta os resultados obtidos com a plataforma desenvolvida e discute suas implicações à luz da literatura e do contexto agrícola mineiro. Os números reportados referem-se às execuções canônicas documentadas em `docs/cp4-clustering/results-v2/` (agrupamento) e `docs/cp5-prediction/results-v4/` (predição), salvo indicação em contrário.
+Os números deste capítulo vêm de duas execuções arquivadas. O agrupamento principal é `docs/cp4-clustering/results-v5/report.json` (`run_id` `bb80da1c-965e-4fa3-a3d3-7d16d298a1c9`). A predição é `docs/cp5-prediction/results-v6/report.json` (`run_id` `d40ad180-f683-4b61-b186-036987aa9bd2`, gerado em 2026-10-24). A silhueta é in-sample, na mesma matriz que escolheu o K.
 
-## 5.1 Cobertura e representatividade dos dados
+## 5.1 Cobertura
 
-Minas Gerais possui 853 municípios. A cobertura efetiva varia significativamente entre culturas, reflexo da geografia produtiva do estado e não de falha do pipeline.
+Minas Gerais entra com 853 municípios. Em toda cultura da v5, usados mais descartados somam 853. O descarte mistura município que não produz com município cuja série não fecha a fórmula.
 
-| Cultura | Municípios utilizados | % do estado | Confiabilidade |
-| --- | --- | --- | --- |
-| Milho | 850 | 99,6% | Alta — representa MG como um todo |
-| Cana-de-açúcar | 832 | 97,5% | Alta |
-| Café (total) | 742 | 87,0% | Média |
-| Café arábica | 612 | 71,7% | Média |
-| Soja | 307 | 36,0% | Média — sub-região sojeira (Triângulo Mineiro e noroeste) |
-| Café canephora | 86 | 10,1% | Baixa — cultura marginal em MG |
+| Cultura | Usados | Descartados | K | Silhouette K-Means | Davies-Bouldin | PC1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Soja | 310 | 543 | 2 | 0,724 | 0,620 | 0,591 |
+| Milho | 850 | 3 | 2 | 0,708 | 0,689 | 0,587 |
+| Café total | 742 | 111 | 2 | 0,568 | 0,750 | 0,568 |
+| Café arábica | 612 | 241 | 2 | 0,490 | 0,834 | 0,567 |
+| Café canephora | 88 | 765 | 2 | 0,811 | 0,123 | 0,559 |
+| Cana-de-açúcar | 832 | 21 | 2 | 0,767 | 0,620 | 0,559 |
 
-Esse recorte é consistente com a realidade agrícola: a soja concentra-se em faixa específica do estado; o café canephora (robusta) tem presença residual em MG, sendo dominante no Espírito Santo. Interpretar clusters de soja como perfis de todo Minas Gerais seria metodologicamente incorreto; trata-se de segmentação dentro da região produtora.
+Soja e canephora não representam o estado. PC1 fica entre 0,559 e 0,591. O aviso de multicolinearidade só dispara acima de 0,60, então a soja em 0,591 não acende o aviso.
 
-No módulo de predição, a cobertura de teste (2020–2024) segue padrão semelhante: milho e cana-de-açúcar lideram em volume de observações; café canephora, com apenas 154 linhas de treino, foi excluído da análise principal por insuficiência amostral.
+## 5.2 O que o agrupamento separa
 
-## 5.2 Resultados do agrupamento
+K = 2 nas seis culturas. O platô da silhueta é [2]. Os nomes automáticos são “Baixa escala / Baixa produtividade” e “Alta escala / Alta produtividade”. Na cana a ordem dos adjetivos inverte. O eixo é o mesmo.
 
-### 5.2.1 Métricas de qualidade
+O grupo alto é pequeno. Soja: 12 de 310. Milho: 29 de 850. Café total: 83 de 742. Arábica: 76 de 612. Cana: 23 de 832. Canephora: 1 de 88, Santa Rita do Itueto, com Silhouette 0,811. Essa silhueta descreve um ponto isolado. Sul de Minas e Zona da Mata não formam grupos próprios.
 
-O K-Means selecionou K = 2 para todas as seis culturas — o valor com maior Silhouette Score, sem platô alternativo acima de 95% do máximo. Os scores variaram de 0,48 (café arábica) a 0,75 (cana-de-açúcar):
+DBSCAN supera o K-Means em Silhouette em quatro culturas: milho, café total, arábica e cana. Na soja o K-Means fica à frente (0,724 contra 0,700). No canephora o K-Means fica muito à frente (0,811 contra 0,470). A frase “cinco de seis” não se sustenta nesta execução.
 
-| Cultura | Silhouette (K-Means) | Silhouette (DBSCAN) | Davies-Bouldin (K-Means) |
-| --- | --- | --- | --- |
-| Cana-de-açúcar | 0,749 | 0,775 | 0,680 |
-| Milho | 0,708 | 0,723 | 0,699 |
-| Soja | 0,699 | 0,699 | 0,674 |
-| Café canephora | 0,590 | 0,499 | 0,826 |
-| Café (total) | 0,581 | 0,701 | 0,731 |
-| Café arábica | 0,484 | 0,650 | 0,848 |
+### 5.2.4 Teste sem as features de escala
 
-Do ponto de vista estatístico, cana-de-açúcar e milho apresentam agrupamentos de alta qualidade (Silhouette > 0,70). O DBSCAN superou o K-Means em Silhouette e Davies-Bouldin em cinco das seis culturas, sugerindo partições ligeiramente mais coesas embora, na prática, ambos os algoritmos convergissem para estrutura predominantemente binária.
+A partição principal continua a v5, com as seis colunas. A v6 (`docs/cp4-clustering/results-v6/report.json`, `run_id` `bd276416-cf18-4d68-b931-dd01bcbf9a4a`, ADR 013) reagrupa só produtividade média, CAGR e CV. Área, valor e volatilidade em toneladas ficam de fora. O K continua saindo do maior Silhouette entre 2 e 10. A corrida não grava em `clusters` e a tela permanece na v5.
 
-### 5.2.2 Interpretação dos perfis
+O K deixa de ser 2 em quatro culturas. Soja, café total, arábica e canephora ficam em 3. Milho e cana continuam em 2. A silhueta cai nas seis. Na soja ela vai de 0,724 para 0,557. No canephora, de 0,811 para 0,367. O terceiro grupo da soja, do café total e da arábica é um município com CAGR extremo: Monte Azul, Carvalhos e São João do Pacuí. Não é uma região.
 
-A nomeação automática dos clusters, baseada nos centróides, produziu nomenclatura recorrente em todas as culturas:
+O nome automático deixa de dizer “escala”. A área, lida depois e fora do ajuste, continua maior na mediana do grupo de maior produtividade: 1.995 ha contra 65 ha na soja e 641 ha contra 7 ha no café total. Não há grupo cuja mediana seja alta produtividade e baixa área. Sul de Minas, Triângulo Mineiro/Alto Paranaíba e Zona da Mata entram no mesmo grupo quando a cultura existe nas três. A v6 é o teste de sensibilidade. A v5 é a partição principal.
 
-| Cluster | Perfil típico |
-| --- | --- |
-| 0 | Baixa escala / Baixa produtividade |
-| 1 | Alta escala / Alta produtividade |
+## 5.3 Predição no teste 2020–2025
 
-Essa dicotomia confirma parcialmente a hipótese de segmentação em perfis distintos, mas com nuance importante: os grupos refletem sobretudo escala de operação (área plantada, valor da produção, volatilidade absoluta), e não zonas agroecológicas ou padrões de produtividade independentes do tamanho. A análise de componentes principais (PCA) revelou que o primeiro componente explica entre 55% e 59% da variância, direção associada ao eixo volume/escala, indicando que features como `area_media` e `valor_medio`, altamente correlacionadas, comprimem o espaço de agrupamento.
+O alvo é a quantidade produzida. O treino usa ano ≤ 2019. O modelo reportado é o de menor RMSE de validação em 2018–2019 (ADR 011). O teste é 2020–2025. A escolha pelo RMSE de teste, usada na v5 da predição, não é a reportada.
 
-Ainda assim, a distinção entre produtores de menor e maior escala tem relevância prática. Estudos do Censo Agropecuário (IBGE, 2017) documentam forte concentração fundiária e produtiva no agronegócio brasileiro; os clusters capturam essa bimodalidade de forma quantitativa e reprodutível.
+| Cultura | Modelo reportado | MAE do modelo (t) | MAE da persistência (t) | RMSE do modelo | RMSE da persistência | R² pooled | R² within do modelo | R² within da persistência |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Soja | Ridge | 7.016,1 | 4.863,0 | 15.066,4 | 14.024,1 | 0,957 | 0,331 | −0,153 |
+| Milho | Persistência | 2.193,7 | 2.193,7 | 10.712,1 | 10.712,1 | 0,854 | −0,683 | −0,683 |
+| Café total | Ridge | 906,6 | 868,7 | 2.295,5 | 2.794,7 | 0,858 | −0,521 | −1,498 |
+| Café arábica | XGBoost | 938,3 | 918,9 | 2.363,5 | 2.886,3 | 0,856 | −0,123 | −1,500 |
+| Café canephora | Persistência | 106,8 | 106,8 | 354,1 | 354,1 | 0,908 | −0,030 | −0,030 |
+| Cana-de-açúcar | Regressão linear | 14.263,3 | 12.182,3 | 74.526,7 | 73.472,3 | 0,982 | 0,123 | −0,048 |
 
-### 5.2.3 Discussão crítica do clustering
+A persistência ganha em MAE nas seis culturas no modelo reportado. A única vitória de MAE no teste é café total no XGBoost, 860,3 t contra 868,7 t da persistência. Esse modelo não é o reportado. O reportado do café total é o Ridge, com MAE 906,6 t. Café total e arábica melhoram o RMSE em 17,9% e 18,1%. Soja piora 7,4%. Cana piora 1,4%. Milho e canephora ficam em zero porque o modelo reportado é a persistência. O ganho de RMSE do café e da arábica aparece com o MAE ao lado, e o MAE ainda é pior. Arábica e canephora só têm feature completa em 2017–2019.
 
-Os resultados devem ser lidos com cautela em três dimensões:
+O R² within da persistência é negativo nas seis culturas, inclusive soja (−0,153) e cana (−0,048). O R² pooled alto descreve a diferença de tamanho entre municípios. A frase “sinal preditivo real” não descreve este teste.
 
-- Granularidade limitada (k = 2). Perfis intermediários, municípios de média escala com alta produtividade, por exemplo, não emergem. Explorar k = 3 ou k = 4 manualmente reduziria o Silhouette, mas poderia enriquecer a interpretação agronômica.
-- Redundância de features. `volatilidade` e `cv` codificam informação sobreposta; `area_media` e `valor_medio` são estruturalmente correlacionadas. Refinar o conjunto de features é caminho natural para uma próxima iteração.
-- Cobertura desigual. Resultados de soja e café canephora não generalizam para todo o estado e devem ser apresentados com esse escopo explícito.
+## 5.4 O que o chat responde
 
-Apesar das limitações interpretativas, o pipeline técnico mostrou-se sólido: padronização, seleção automática de hiperparâmetros, diagnósticos de PCA e flags de alerta (`coverage_warning`, `multicollinearity_warning`) conferem transparência aos resultados, qualidade desejável em trabalho acadêmico.
+O caminho do número é parser, ferramenta SQL com parâmetros, número citado. O modelo de linguagem não escreve SQL. Sem chave de API o número ainda sai. Com chave, a narrativa só permanece se cada número da frase já estiver na ferramenta (ADR 007).
 
-## 5.3 Resultados da predição
+O catálogo responde, para município de Minas Gerais, as seis culturas, as cinco variáveis e os anos 2000–2025: valor de um ano, série, variação, ranking, comparação entre municípios, total do estado, participação, cluster, backtest da previsão e cobertura. Recusa clima, chuva, preço, mercado, recomendação de plantio, município de outro estado, ano fora de 2000–2025 e projeção depois de 2025. “O que já produzi de soja em Uberlândia?” é a série do município. Não existe conta de fazenda na PAM. “Qual produz mais café?” é ranking de municípios em Minas Gerais. “Café” sem variante é o total. Somar total, arábica e canephora conta a lavoura duas vezes.
 
-### 5.3.1 Evolução metodológica
+A avaliação da v3 (`docs/cp6-rag/results-v3/eval_report.json`) tem 291 rótulos escritos no projeto. A fidelidade ponta a ponta foi medida nas 40 primeiras perguntas de valor pontual e deu 1,00. Esse 1,00 é acordo com o gabarito do autor. A v4 (`docs/cp6-rag/results-v4/eval_report.json`, 1º de novembro de 2026) mede o parser em 297 rótulos, ainda escritos no projeto, com acerto 1,00 de intenção, entidade, variável e período. O acordo da ferramenta com o SQL do gabarito cobre 134 consultas, entre elas comparação, cluster, ranking, previsão e CV, também 1,00. Não houve segunda pessoa. O arquivo `docs/cp6-rag/externas/perguntas.txt` tem 0 frases, então não há avaliação externa. A v4 não repetiu a fidelidade ponta a ponta das 40 perguntas e não apagou a v3.
 
-O módulo preditivo passou por quatro versões iterativas. As versões iniciais (v1 e v2) reportavam R² pooled elevados (0,87–0,98), mas R² within negativo em todas as culturas, sinal de que os modelos capturavam diferenças de escala entre municípios, e não dinâmica temporal dentro de cada município. A introdução de features exógenas PAM na v3/v4, especialmente defasagens de área plantada e colhida, corrigiu parcialmente esse viés.
+## 5.5 Hipótese
 
-### 5.3.2 Métricas finais (v4)
-
-| Cultura | Melhor modelo | RMSE | R² pooled | R² within |
-| --- | --- | --- | --- | --- |
-| Milho | XGBoost | 9.601 | 0,881 | −0,073 |
-| Cana-de-açúcar | Persistência | 75.173 | 0,978 | +0,106 |
-| Soja | Persistência | 12.728 | 0,961 | +0,218 |
-| Café (total) | Ridge | 2.279 | 0,866 | −0,324 |
-
-A métrica R² within é a mais adequada para avaliar capacidade preditiva temporal: valores positivos em cana-de-açúcar (+0,11) e soja (+0,22) indicam que o modelo, neste caso a persistência interanual, consegue antecipar variações ano a ano dentro de cada município. Esse achado é consistente com a literatura sobre séries agrícolas, marcadas por forte autocorrelação temporal.
-
-Para o milho, o XGBoost superou os demais modelos em RMSE, embora o R² within permaneça negativo. As features de defasagem (`lag_2`, `rolling_mean_3`) concentraram a maior importância no XGBoost, confirmando a relevância da história recente de produção.
-
-### 5.3.3 O papel da persistência como baseline
-
-Um resultado que merece destaque, e que não representa falha do pipeline, é a competitividade do modelo de persistência (ŷ = y(t−1)). Em cana-de-açúcar e soja, ele foi selecionado como melhor modelo. Isso significa que, para horizontes de um ano, a produção do ano anterior é o melhor preditor da produção atual, superando regressões mais complexas.
-
-Esse comportamento é esperado em séries agrícolas com baixa volatilidade interanual e tendências graduais. Reconhecer a força de baselines simples é, em si, contribuição metodológica: evita que métricas infladas por escala cross-sectional mascarem a ausência de sinal preditivo temporal.
-
-### 5.3.4 Limitações preditivas
-
-- Café (total): R² within negativo (−0,32) sugere que os modelos testados não capturam bem a dinâmica intra-municipal do setor cafeeiro, possivelmente afetado por ciclos bienais e fatores não observados no PAM.
-- Café canephora: amostra insuficiente (154 linhas de treino) — excluída da análise principal.
-- Avaliação single-step: previsões encadeadas multi-step degradam o desempenho (soja +22%, cana +41% de RMSE), indicando que o sistema é mais confiável para horizonte de um ano.
-- Features agregadas de CP3 foram intencionalmente excluídas da predição para evitar vazamento temporal.
-
-## 5.4 Resultados do sistema RAG
-
-O pipeline RAG gera documentos analíticos para cada par (município, cultura) com produção positiva em MG, indexados em pgvector para consulta semântica. A arquitetura permite que perguntas em linguagem natural, como "Qual a tendência da soja em Uberlândia?" ou "Em qual cluster está Patrocínio para café arábica?", sejam respondidas com base em dados reais do pipeline, e não em conhecimento genérico do modelo de linguagem.
-
-Os critérios de sucesso definidos para o módulo incluem:
-
-| Pergunta de referência | Critério |
-| --- | --- |
-| Tendência da soja em Uberlândia | Mencionar CAGR e município; citar fonte |
-| Cluster de Patrocínio (café arábica) | Nome do cluster correto |
-| Previsão de milho para 2024 | Valor coerente ou indicação de dado indisponível |
-| Comparação de estabilidade entre municípios | Usar classificação de CV do contexto |
-
-A integração com os resultados de CP3 (features), CP4 (clusters) e CP5 (predições) garante que as respostas refletem o estado atual dos pipelines analíticos. Cada resposta inclui citação das fontes recuperadas, atendendo ao requisito de rastreabilidade.
-
-As limitações do RAG incluem: escopo restrito a MG; um documento por par município–cultura (sem fragmentação fina de séries temporais); dependência de API externa para embeddings e geração; e qualidade condicionada à execução prévia dos pipelines de ML.
-
-## 5.5 A plataforma integrada
-
-A interface Streamlit consolida os resultados dos módulos anteriores em experiência unificada. O mapa interativo de Minas Gerais permite visualizar a distribuição espacial dos clusters por cultura; a tela de análise municipal exibe séries históricas sobrepostas às previsões; e o chat RAG democratiza o acesso aos insights para usuários sem conhecimento em SQL ou Python.
-
-Do ponto de vista do objetivo geral do TCC, a plataforma cumpre o propósito de integrar análise descritiva, agrupamento, predição e consulta semântica em um único sistema, ainda que o checkpoint de integração ponta a ponta (CP9) permaneça em finalização.
-
-## 5.6 Síntese da discussão
-
-Os resultados confirmam parcialmente a hipótese central: é possível segmentar municípios mineiros em perfis produtivos distintos e gerar previsões e consultas analíticas a partir de séries históricas da PAM. Contudo, a pesquisa revelou nuances que enriquecem a discussão acadêmica:
-
-- Agrupamento captura escala, não apenas perfil agronômico: a estrutura binária (pequeno vs grande produtor) é estatisticamente robusta, mas agronomicamente simplificada.
-- Métricas de predição exigem leitura cuidadosa: R² pooled alto pode mascarar ausência de sinal temporal; R² within é indicador mais honesto para séries municipais.
-- Baselines simples são competitivos: a persistência interanual não deve ser descartada como "modelo trivial"; é, frequentemente, o melhor preditor disponível.
-- Cobertura varia por cultura: generalizações estaduais são válidas para milho e cana-de-açúcar; devem ser contextualizadas para soja e café.
-- RAG viabiliza consulta semântica sobre dados estruturados: a combinação de embeddings, banco vetorial e LLM amplia o alcance da plataforma para além de dashboards estáticos.
+A hipótese medida é esta: o sistema agrupa por escala, emite uma previsão e responde um catálogo. K = 2 nas seis na partição principal. Os nomes são baixa escala / baixa produtividade e alta escala / alta produtividade. Sul de Minas e Zona da Mata não se separam, nem quando a matriz tira a área. O modelo reportado não ganha da persistência em MAE. A hipótese de perfis agroecológicos e de aprendizado que supera o ano anterior não se confirma neste recorte.
 
 # 6 Conclusão
 
-Este trabalho apresentou o desenvolvimento da plataforma Aquele Trem, sistema inteligente voltado à análise, agrupamento, predição e consulta semântica da produção agrícola municipal de Minas Gerais, com base exclusiva nos dados da Pesquisa Agrícola Municipal (PAM) do IBGE para o período de 2000 a 2024.
+A plataforma lê a PAM de Minas Gerais, anos 2000–2025, 1.662 municípios e 259.272 linhas, e devolve agrupamento, previsão e consulta com número citado. O agrupamento vigente separa escala. A previsão vigente perde da persistência em MAE no modelo que a regra de seleção escolheu. O chat responde o catálogo e recusa o que a tabela não tem.
 
-## 6.1 Síntese do que foi realizado
+O objetivo geral foi atingido como sistema. Não foi atingido como descoberta de perfis regionais nem como modelo que antecipa a safra melhor do que repetir o último ano. O R² pooled alto não muda essa leitura.
 
-O objetivo geral — desenvolver uma plataforma integrada capaz de processar séries históricas agrícolas para fornecer análises descritivas, agrupamentos inteligentes e previsões relacionadas à dinâmica produtiva dos municípios mineiros — foi atendido na estrutura principal do sistema. Concretamente:
-
-- Foi implementado um pipeline de engenharia de dados que extrai, normaliza e valida 249.300 registros da tabela SIDRA 5457, com tratamento rigoroso de sentinelas e relatório de qualidade.
-- Foi construída uma camada de persistência em PostgreSQL com pgvector, modelando municípios, culturas, produção, features, clusters, predições e documentos RAG.
-- Foi desenvolvida engenharia de features com seis indicadores por município e cultura, incluindo CAGR robusto por regressão log-linear.
-- Foram aplicados algoritmos de agrupamento (K-Means e DBSCAN) para seis culturas, com métricas de validação e visualizações interativas; cana-de-açúcar e milho apresentaram Silhouette superior a 0,70.
-- Foram treinados e comparados cinco modelos preditivos com validação temporal estrita, identificando sinal preditivo real (R² within positivo) em cana-de-açúcar e soja.
-- Foi implementado um sistema RAG com LlamaIndex e pgvector, capaz de responder perguntas analíticas em português com citação de fontes.
-- Foi entregue uma interface web em Streamlit com mapa, séries temporais, tabelas de clusters e chat integrado.
-
-## 6.2 Contribuições
-
-Do ponto de vista científico, as principais contribuições deste trabalho são:
-
-- Pipeline reprodutível para transformação de dados PAM/IBGE em indicadores analíticos, agrupamentos e previsões municipais documentados em código, testes e ADRs.
-- Evidência empírica de que métricas pooled podem superestimar desempenho preditivo em painéis municipais, e que R² within é indicador mais adequado para avaliar modelos em séries agrícolas.
-- Abordagem integrada que combina aprendizado de máquina clássico (clustering, regressão, XGBoost) com RAG para consulta semântica, democratizando o acesso a insights antes restritos a analistas com ferramentas técnicas.
-- Transparência metodológica por meio de versionamento de experimentos, flags de diagnóstico e análises críticas arquivadas, adequadas para defesa acadêmica.
-
-## 6.3 Limitações
-
-O estudo reconhece limitações que delimitam o escopo das conclusões:
-
-- Fonte única de dados: apenas PAM/IBGE; variáveis climáticas, de mercado e de solo não foram incorporadas.
-- Agrupamento com k = 2: perfis intermediários não emergem; clusters refletem escala mais que zona agroecológica.
-- Cobertura desigual entre culturas: soja e café canephora não representam todo o estado.
-- Predição de horizonte curto: modelos são mais confiáveis para previsão de um ano; degradação em cenários multi-step.
-- Dependência de APIs externas para embeddings e geração de texto no módulo RAG.
-- Integração ponta a ponta (CP9) ainda em finalização no momento da redação.
-
-## 6.4 Trabalhos futuros
-
-Como continuidade natural desta pesquisa, sugere-se:
-
-- Refinar o conjunto de features de clustering, removendo redundâncias e explorando k > 2 com validação agronômica.
-- Incorporar variáveis exógenas adicionais do próprio PAM (rendimento, valor) em modelos preditivos para café e milho.
-- Avaliar modelos específicos para séries temporais (ARIMA, Prophet) como comparativo aos regressores implementados.
-- Implementar chunking temporal nos documentos RAG para consultas mais granulares sobre períodos específicos.
-- Evoluir a interface para arquitetura desacoplada (API + frontend) conforme planejamento original, mantendo o núcleo analítico.
-- Estender a análise para outros estados do Sudeste já presentes na base processada.
-
-## 6.5 Considerações finais
-
-A agricultura mineira gera um volume crescente de dados que, por si só, não se transformam em conhecimento acionável. A plataforma Aquele Trem demonstra que é possível, com técnicas acessíveis de ciência de dados e inteligência artificial, construir um sistema que organiza, segmenta, prevê e torna consultável a produção agrícola municipal de Minas Gerais.
-
-Os resultados não apontam para modelos perfeitos; apontam para um caminho honesto de análise, no qual limitações são documentadas, baselines são respeitadas e métricas são escolhidas conforme a pergunta de pesquisa. Essa postura, mais do que qualquer número isolado, representa a contribuição que este trabalho aspira oferecer ao campo da inteligência artificial aplicada ao agronegócio regional.
+Trabalhos seguintes podem trocar a chave municipal para o código do IBGE, deflacionar o valor e medir o chat com frases que o autor não escreveu. Clima e preço ficam fora deste recorte.
 
 # 7 Referências
 
-ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. ABNT NBR 14724: informação e documentação: trabalhos acadêmicos: apresentação. 3. ed. Rio de Janeiro: ABNT, 2011.
+ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. NBR 14724: informação e documentação — trabalhos acadêmicos. Rio de Janeiro: ABNT, 2011.
 
-GÉRON, Aurélien. Mãos à obra: aprendizado de máquina com Scikit-Learn, Keras & TensorFlow: conceitos, ferramentas e técnicas para a construção de sistemas inteligentes. 2. ed. Rio de Janeiro: Alta Books, 2021. (Sugestão de fonte externa confiável e recente para fundamentar ML).
+CHEN, T.; GUESTRIN, C. XGBoost: a scalable tree boosting system. In: ACM SIGKDD INTERNATIONAL CONFERENCE ON KNOWLEDGE DISCOVERY AND DATA MINING, 22., 2016, San Francisco. Proceedings [...]. New York: ACM, 2016. p. 785-794.
 
-INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA (IBGE). PAM - Produção Agrícola Municipal. Rio de Janeiro: IBGE, 2024. Disponível em: https://www.ibge.gov.br. Acesso em: 10 jun. 2026.
+DAVIES, D. L.; BOULDIN, D. W. A cluster separation measure. IEEE Transactions on Pattern Analysis and Machine Intelligence, v. 1, n. 2, p. 224-227, 1979.
 
-LEWIS, Patrick et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. arXiv, 2020. Disponível em: https://arxiv.org/abs/2005.11401. Acesso em: 10 jun. 2026. (Fonte seminal e recente para o conceito de RAG).
+ESTER, M. et al. A density-based algorithm for discovering clusters in large spatial databases with noise. In: INTERNATIONAL CONFERENCE ON KNOWLEDGE DISCOVERY AND DATA MINING, 2., 1996, Portland. Proceedings [...]. Palo Alto: AAAI Press, 1996. p. 226-231.
 
-NUNES, Fernanda Faustino Nogueira; FARIA, Fernanda Imaculada; LIMA, Gyzely Suely (org.). Guia para normalização de trabalhos acadêmicos do IFTM. Uberaba: IFTM, 2024.
+HYNDMAN, R. J.; ATHANASOPOULOS, G. Forecasting: principles and practice. 3. ed. Melbourne: OTexts, 2021.
+
+INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. Censo Agropecuário 2017. Rio de Janeiro: IBGE, 2019.
+
+INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. Produção Agrícola Municipal. Rio de Janeiro: IBGE, 2026. Tabela SIDRA 5457.
+
+INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DO TRIÂNGULO MINEIRO. Guia para normalização de trabalhos acadêmicos do IFTM. Uberaba: IFTM, 2024.
+
+LEWIS, P. et al. Retrieval-augmented generation for knowledge-intensive NLP tasks. In: ADVANCES IN NEURAL INFORMATION PROCESSING SYSTEMS, 33., 2020. Proceedings [...]. [S. l.]: Curran Associates, 2020. p. 9459-9474.
+
+MACQUEEN, J. Some methods for classification and analysis of multivariate observations. In: BERKELEY SYMPOSIUM ON MATHEMATICAL STATISTICS AND PROBABILITY, 5., 1967, Berkeley. Proceedings [...]. Berkeley: University of California Press, 1967. p. 281-297.
+
+ROUSSEEUW, P. J. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. Journal of Computational and Applied Mathematics, v. 20, p. 53-65, 1987.

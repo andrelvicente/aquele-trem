@@ -25,6 +25,7 @@ from ml.clustering.constants import (
     COVERAGE_WARNING_THRESHOLD,
     OUTPUT_DIR,
     PCA_MULTICOLLINEARITY_PC1_THRESHOLD,
+    RELATIVE_FEATURE_COLUMNS,
     SILHOUETTE_PLATEAU_FACTOR,
     TARGET_ESTADO,
 )
@@ -163,15 +164,20 @@ def _cluster_crop(
     cultura_slug: str,
     run_id: uuid.UUID,
     output_dir: Path,
+    feature_columns: tuple[str, ...],
 ) -> tuple[list[dict[str, object]], dict[str, Any], dict[str, Any]]:
     """Run K-Means and DBSCAN for one crop; return DB records and report section."""
-    preprocessed = prepare_crop_matrix(features_df, cultura_id)
+    preprocessed = prepare_crop_matrix(
+        features_df,
+        cultura_id,
+        feature_columns=feature_columns,
+    )
     if preprocessed is None:
         return [], {"skipped": True, "reason": "no complete feature rows"}, {}
 
     km = fit_kmeans(preprocessed.feature_matrix)
     centroids_unscaled = preprocessed.scaler.inverse_transform(km.centroids_scaled)
-    cluster_names = name_clusters(centroids_unscaled)
+    cluster_names = name_clusters(centroids_unscaled, feature_names=feature_columns)
 
     km_silhouette = compute_silhouette(preprocessed.feature_matrix, km.labels)
     km_davies_bouldin = compute_davies_bouldin(preprocessed.feature_matrix, km.labels)
@@ -222,6 +228,7 @@ def _cluster_crop(
     db_cluster_names = name_clusters_from_labels(
         preprocessed.scaler.inverse_transform(preprocessed.feature_matrix),
         db.labels,
+        feature_names=feature_columns,
     )
 
     save_pca_plot(
@@ -282,6 +289,15 @@ def _cluster_crop(
             "davies_bouldin": km_davies_bouldin,
             "calinski_harabasz": km_calinski_harabasz,
             "cluster_names": {str(k): v for k, v in cluster_names.items()},
+            "sizes": {
+                str(label): int(np.sum(km.labels == label))
+                for label in sorted(set(km.labels.tolist()))
+            },
+            "centroids_unscaled": centroids_unscaled.tolist(),
+            "assignments": [
+                {"municipio_id": int(municipio_id), "cluster_id": int(label)}
+                for municipio_id, label in zip(municipio_ids, km.labels.tolist(), strict=True)
+            ],
         },
         "dbscan": {
             "eps": db.selection.eps,
@@ -317,8 +333,19 @@ def run_clustering(
     *,
     output_dir: Path = OUTPUT_DIR,
     estado: str = TARGET_ESTADO,
+    feature_columns: tuple[str, ...] = CLUSTERING_FEATURE_COLUMNS,
+    persist: bool = True,
 ) -> dict[str, Any]:
     """Run clustering for every crop in the target state and persist to clusters."""
+    unknown = [name for name in feature_columns if name not in CLUSTERING_FEATURE_COLUMNS]
+    if unknown:
+        msg = f"Unknown clustering features: {unknown}"
+        raise ValueError(msg)
+    allowed = (CLUSTERING_FEATURE_COLUMNS, RELATIVE_FEATURE_COLUMNS)
+    if feature_columns not in allowed:
+        msg = "feature_columns must be the full set or the relative subset"
+        raise ValueError(msg)
+
     features_df = read_features(session, estado=estado)
     if features_df.empty:
         msg = f"No features found for estado={estado} — run ml.features first"
@@ -340,22 +367,28 @@ def run_clustering(
             cultura_slug,
             run_id,
             output_dir,
+            feature_columns,
         )
         all_records.extend(records)
         culturas_report[cultura_slug] = section
         if bundle:
             estimators[cultura_slug] = bundle
 
-    if all_records:
+    if persist and all_records:
         upserted = upsert_clusters(session, all_records)
         logger.info("Persisted %d cluster rows (run_id=%s)", upserted, run_id)
     else:
         upserted = 0
-        logger.warning("No cluster rows to persist")
+        if not persist:
+            logger.info("Skipped cluster upsert (persist=False, run_id=%s)", run_id)
+        else:
+            logger.warning("No cluster rows to persist")
 
     report: dict[str, Any] = {
         "run_id": str(run_id),
         "estado": estado,
+        "feature_columns": list(feature_columns),
+        "persisted": persist,
         "rows_persisted": upserted,
         "estimator_sha256": write_estimator(
             {"run_id": str(run_id), "culturas": estimators},

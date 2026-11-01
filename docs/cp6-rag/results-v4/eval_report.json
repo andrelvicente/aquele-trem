@@ -1,0 +1,16 @@
+{
+  "n_golden": 297,
+  "gabarito_autoria": "Rótulos e SQL escritos no projeto. Não há segundo anotador. O acordo com o gabarito não é generalização.",
+  "externas_arquivo": "docs/cp6-rag/externas/perguntas.txt",
+  "externas_bytes": 139,
+  "externas_n": 0,
+  "n": 297.0,
+  "intent_accuracy": 1.0,
+  "entity_f1": 1.0,
+  "variable_accuracy": 1.0,
+  "period_accuracy": 1.0,
+  "tools_checked": 134.0,
+  "tools_accuracy": 1.0,
+  "csv_checked": 26.0,
+  "csv_accuracy": 1.0
+}

@@ -40,6 +40,8 @@ def _item(
     ferramenta: str | None = None,
     gabarito_sql: str | None = None,
     gabarito_csv: bool = False,
+    gabarito_campo: str | None = None,
+    gabarito_params: dict[str, object] | None = None,
     anterior: str | None = None,
 ) -> dict[str, Any]:
     record: dict[str, Any] = {
@@ -62,6 +64,10 @@ def _item(
         record["ferramenta"] = ferramenta
     if gabarito_sql:
         record["gabarito_sql"] = gabarito_sql
+    if gabarito_campo:
+        record["gabarito_campo"] = gabarito_campo
+    if gabarito_params:
+        record["gabarito_params"] = gabarito_params
     if gabarito_csv:
         record["gabarito_csv"] = True
     if anterior:
@@ -172,6 +178,17 @@ def iter_records() -> Iterator[dict[str, Any]]:
         ano=2020,
         origem="manual",
         ferramenta="compare_municipios",
+        gabarito_campo="valor",
+        gabarito_params={"slug": "soja", "ano": 2020, "nome_a": "Uberaba", "nome_b": "Uberlândia"},
+        gabarito_sql=(
+            "SELECT p.quantidade_produzida FROM producao_agricola p "
+            "JOIN municipios m ON m.id = p.municipio_id "
+            "JOIN culturas c ON c.id = p.cultura_id "
+            "WHERE m.estado = 'MG' AND c.slug = :slug AND p.ano = :ano "
+            "AND (m.nome = :nome_a OR m.nome = :nome_b) "
+            "AND p.quantidade_produzida IS NOT NULL "
+            "ORDER BY m.nome"
+        ),
     )
     yield _item(
         "cc-001",
@@ -223,6 +240,19 @@ def iter_records() -> Iterator[dict[str, Any]]:
         culturas=["soja"],
         origem="manual",
         ferramenta="cluster_of",
+        gabarito_campo="cluster_id",
+        gabarito_params={"nome": "Uberlândia", "slug": "soja"},
+        gabarito_sql=(
+            "SELECT cl.cluster_id FROM clusters cl "
+            "JOIN municipios m ON m.id = cl.municipio_id "
+            "JOIN culturas c ON c.id = cl.cultura_id "
+            "WHERE m.estado = 'MG' AND m.nome = :nome AND c.slug = :slug "
+            "AND cl.algoritmo = 'kmeans' AND cl.run_id = ("
+            "SELECT cl2.run_id FROM clusters cl2 "
+            "JOIN culturas c2 ON c2.id = cl2.cultura_id "
+            "WHERE c2.slug = :slug AND cl2.algoritmo = 'kmeans' "
+            "ORDER BY cl2.id DESC LIMIT 1)"
+        ),
     )
     yield _item(
         "pr-001",
@@ -234,6 +264,22 @@ def iter_records() -> Iterator[dict[str, Any]]:
         ano=2025,
         origem="manual",
         ferramenta="forecast_vs_actual",
+        gabarito_campo="valor_real",
+        gabarito_params={"nome": "Uberlândia", "slug": "soja", "ano": 2025},
+        gabarito_sql=(
+            "SELECT p.valor_real FROM predicoes p "
+            "JOIN municipios m ON m.id = p.municipio_id "
+            "JOIN culturas c ON c.id = p.cultura_id "
+            "WHERE m.estado = 'MG' AND m.nome = :nome AND c.slug = :slug "
+            "AND p.ano = :ano AND p.variavel = 'quantidade_produzida' "
+            "AND p.run_id = ("
+            "SELECT p2.run_id FROM predicoes p2 "
+            "JOIN municipios m2 ON m2.id = p2.municipio_id "
+            "JOIN culturas c2 ON c2.id = p2.cultura_id "
+            "WHERE m2.nome = :nome AND m2.estado = 'MG' AND c2.slug = :slug "
+            "AND p2.ano = :ano ORDER BY p2.id DESC LIMIT 1) "
+            "ORDER BY p.modelo"
+        ),
     )
     yield _item(
         "co-001",
@@ -613,6 +659,81 @@ def iter_records() -> Iterator[dict[str, Any]]:
             culturas=["soja"],
             origem="manual",
         )
+
+    yield _item(
+        "px-001",
+        "cluster",
+        "Quais municípios se parecem com Uberlândia na soja?",
+        "cluster",
+        municipios=["Uberlândia"],
+        culturas=["soja"],
+        origem="manual",
+        ferramenta="cluster_peers",
+    )
+    yield _item(
+        "px-002",
+        "serie",
+        "o que já produzi de soja em Uberlândia",
+        "serie",
+        municipios=["Uberlândia"],
+        culturas=["soja"],
+        origem="manual",
+        ferramenta="get_series",
+    )
+    yield _item(
+        "px-003",
+        "ranking",
+        "qual produz mais café",
+        "ranking",
+        culturas=["cafe"],
+        origem="manual",
+        ferramenta="rank_municipios",
+    )
+    yield _item(
+        "px-004",
+        "estabilidade",
+        "a produção de café em Patrocínio é estável?",
+        "estabilidade",
+        municipios=["Patrocínio"],
+        culturas=["cafe"],
+        origem="manual",
+        ferramenta="compare_cv",
+        gabarito_campo="valor",
+        gabarito_params={"nome": "Patrocínio", "slug": "cafe"},
+        gabarito_sql=(
+            "SELECT f.cv FROM features_ml f "
+            "JOIN municipios m ON m.id = f.municipio_id "
+            "JOIN culturas c ON c.id = f.cultura_id "
+            "WHERE m.estado = 'MG' AND m.nome = :nome AND c.slug = :slug"
+        ),
+    )
+    yield _item(
+        "px-005",
+        "estabilidade",
+        "compare a estabilidade da soja em Uberlândia e Patrocínio",
+        "estabilidade",
+        municipios=["Uberlândia", "Patrocínio"],
+        culturas=["soja"],
+        origem="manual",
+        ferramenta="compare_cv",
+        gabarito_campo="valor",
+        gabarito_params={"slug": "soja", "nome_a": "Patrocínio", "nome_b": "Uberlândia"},
+        gabarito_sql=(
+            "SELECT f.cv FROM features_ml f "
+            "JOIN municipios m ON m.id = f.municipio_id "
+            "JOIN culturas c ON c.id = f.cultura_id "
+            "WHERE m.estado = 'MG' AND c.slug = :slug "
+            "AND (m.nome = :nome_a OR m.nome = :nome_b) ORDER BY m.nome"
+        ),
+    )
+    yield _item(
+        "px-006",
+        "fora_escopo",
+        "devo plantar mais soja?",
+        "fora_escopo",
+        culturas=["soja"],
+        origem="manual",
+    )
 
     for index, pergunta in enumerate(desconhecidas, start=1):
         yield _item(

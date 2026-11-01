@@ -149,9 +149,19 @@ alembic upgrade head
 python -m etl.pipeline
 python -m db.loaders
 
-# 5. App Streamlit (CP8)
+# 5. Features, agrupamento e predição
+python -m ml.features
+python -m ml.clustering
+python -m ml.prediction
+
+# 6. Glossário do chat. A ingestão chama a API de embedding e precisa de chave.
+python -m rag.pipeline
+
+# 7. App Streamlit (CP8)
 streamlit run app/main.py
 ```
+
+`make setup` para no carregamento da PAM. Não chama `ml.features`, `ml.clustering`, `ml.prediction` nem `rag.pipeline`, e não chama a API de embedding.
 
 ---
 
@@ -240,7 +250,7 @@ Pré-requisito: `features_ml` populada (`python -m ml.features`).
 - [x] Diagnósticos de cobertura, simulação multi-step, plots HTML
 - [x] Documentação: ADRs 002–005, análises v1–v4, `analysis-final.md`
 
-**DoD:** previsões persistidas; comparativo de modelos por cultura; resultados arquivados em `docs/cp5-prediction/results-v5/` (v1–v4 preservados; teste v5 = 2020–2025). ✅
+**DoD:** previsões persistidas; comparativo de modelos por cultura; execução vigente em `docs/cp5-prediction/results-v6/`, com `best_model` pelo menor `rmse_validacao` de 2018–2019 (ADR 011). A v5, que escolhia pelo RMSE de teste, permanece arquivada. ✅
 
 ```bash
 python -m ml.prediction   # pré-requisito: producao_agricola populada
@@ -289,8 +299,8 @@ Pré-requisitos: CP1–CP6 executados; PostgreSQL ativo; chave LLM no `.env` par
 
 ### CP9 — Integração `[ ]`
 
-- [ ] Teste ponta a ponta (raw → chat). A amostra já executada no CP6 cobre pergunta → roteador → ferramenta → resposta citada (`docs/cp6-rag/analysis-v3.md`)
-- [ ] Reprodutibilidade (seeds, versões, instruções de execução)
+- [ ] Teste ponta a ponta (raw → resposta citada). Continua dependente de banco local e não foi executado nesta revisão
+- [x] O README chega até o chat: `python -m rag.pipeline` está no Setup, antes do Streamlit
 - [ ] Resultados documentados para o TCC
 
 **DoD:** sistema executável do zero seguindo este README.

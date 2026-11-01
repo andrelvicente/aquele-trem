@@ -51,6 +51,7 @@ data/*
 !data/ibge_pam_raw_dataset.csv
 # Active ML outputs (gitignored); archives live under docs/**/results-v*/
 data/processed/clustering/
+data/processed/clustering-relative/
 *.joblib
 output/
 results/

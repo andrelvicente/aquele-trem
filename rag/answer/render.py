@@ -138,9 +138,15 @@ def render_answer(intent: QueryIntent, result: ToolResult) -> str:
             f"({row['cluster_nome']})."
         )
 
+    if ferramenta == "compare_cv":
+        partes = [f"{row['municipio']} CV {_valor(row, decimals=3)}" for row in result.linhas]
+        return f"{'; '.join(partes)}.{nota}"
+
     if ferramenta == "cluster_peers":
         nomes = ", ".join(str(row["municipio"]) for row in result.linhas)
-        return f"Municípios no mesmo cluster: {nomes}."
+        grupo = result.linhas[0].get("cluster_nome")
+        leitura = f" O grupo é {grupo}." if grupo else ""
+        return f"Municípios no mesmo cluster: {nomes}.{leitura}"
 
     if ferramenta == "cluster_profile":
         row = result.linhas[0]

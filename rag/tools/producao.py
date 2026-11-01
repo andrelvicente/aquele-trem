@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import Numeric, func, literal, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from db.models import Cultura, Municipio, ProducaoAgricola
+from db.models import Cultura, FeaturesMl, Municipio, ProducaoAgricola
 from db.models.producao_agricola import PRODUCAO_COLUMNS
 from etl.constants import YEAR_MAX, YEAR_MIN
 from ml.prediction.constants import TARGET_ESTADO
@@ -224,6 +224,80 @@ def growth_between(
     )
 
 
+def latest_observed_year(
+    session: Session,
+    *,
+    cultura_id: int,
+    variavel: VariavelNome,
+    municipio_id: int | None = None,
+) -> int | None:
+    """Return the last year with a known value, or None when the series is empty."""
+    column = _column(variavel)
+    filters = [
+        ProducaoAgricola.cultura_id == cultura_id,
+        Municipio.estado == TARGET_ESTADO,
+        *_is_known(column),
+    ]
+    if municipio_id is not None:
+        filters.append(ProducaoAgricola.municipio_id == municipio_id)
+    year = session.scalar(
+        select(func.max(ProducaoAgricola.ano))
+        .join(Municipio, ProducaoAgricola.municipio_id == Municipio.id)
+        .where(*filters)
+    )
+    if isinstance(year, bool) or not isinstance(year, int):
+        return None
+    return year
+
+
+_CV_NOTA = "CV de features_ml na série inteira. CV alto em série curta não é perfil."
+
+
+def compare_cv(
+    session: Session,
+    *,
+    municipio_ids: list[int],
+    cultura_id: int,
+) -> ToolResult:
+    """Compare the coefficient of variation already stored in features_ml."""
+    cultura = session.scalar(select(Cultura.nome_display).where(Cultura.id == cultura_id))
+    rows = session.execute(
+        select(Municipio.id, Municipio.nome, FeaturesMl.cv)
+        .join(FeaturesMl, FeaturesMl.municipio_id == Municipio.id)
+        .where(
+            Municipio.estado == TARGET_ESTADO,
+            FeaturesMl.cultura_id == cultura_id,
+            Municipio.id.in_(municipio_ids),
+        )
+        .order_by(Municipio.nome)
+    ).all()
+    linhas = tuple(
+        {
+            "municipio": str(row.nome),
+            "municipio_id": int(row.id),
+            "cultura": cultura,
+            "valor": _as_float(row.cv),
+        }
+        for row in rows
+    )
+    return ToolResult(
+        ferramenta="compare_cv",
+        colunas=("municipio", "cultura", "valor"),
+        linhas=linhas,
+        unidade="CV",
+        proveniencia={
+            "tabela": "features_ml",
+            "variavel": "cv",
+            "estado": TARGET_ESTADO,
+            "cultura_id": cultura_id,
+            "municipio_ids": list(municipio_ids),
+            "n_linhas": len(linhas),
+        },
+        vazio=not linhas,
+        nota=_CV_NOTA,
+    )
+
+
 def _window(ano: int | None, ano_inicio: int | None, ano_fim: int | None) -> tuple[int, int]:
     if ano is not None:
         return ano, ano
@@ -341,7 +415,7 @@ def compare_municipios(
     cultura = session.scalar(select(Cultura.nome_display).where(Cultura.id == cultura_id))
     linhas = tuple(
         {"municipio": nome, "municipio_id": municipio_id, "cultura": cultura, "valor": valor}
-        for municipio_id, nome, valor in rows
+        for municipio_id, nome, valor in sorted(rows, key=lambda item: item[1])
     )
     return ToolResult(
         ferramenta="compare_municipios",
