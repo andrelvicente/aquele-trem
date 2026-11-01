@@ -13,7 +13,8 @@ _DENIALS: tuple[str, ...] = (
     "nao ha dados",
     "nao ha informac",
     "nao incluem",
-    "nao posso fornecer",
+    "nao fornece",
+    "nao posso",
     "nao esta disponivel",
     "nao estao disponiveis",
 )
@@ -73,8 +74,8 @@ def verify_numbers(
     A municipality name from the catalog that is not in the tool rows fails the check.
     A narrative that denies the figures is rejected when the render contains numbers.
     """
-    if _denies_data(answer) and not _denies_data(reference) and _numbers(reference):
-        return VerifyReport(ok=False, motivo="narrativa nega números presentes nos fatos")
+    if _denies_data(answer) and not _denies_data(reference) and reference.strip():
+        return VerifyReport(ok=False, motivo="narrativa recusa a resposta da ferramenta")
 
     allowed = _numbers(reference)
     for number in _numbers(answer):

@@ -67,6 +67,22 @@ def test_verify_rejects_a_claim_that_the_requested_year_is_missing() -> None:
     assert report.motivo is not None
 
 
+def test_verify_rejects_a_refusal_over_a_peer_list() -> None:
+    """A narrative cannot replace the cluster peers with a claim that the facts are missing."""
+    reference = (
+        "Municípios no mesmo cluster: Uberaba, Unaí. "
+        "O grupo é Alta escala / Alta produtividade."
+    )
+    answer = (
+        "FATOS não fornece informações sobre outros municípios que produzem soja. "
+        "Portanto, não posso responder a essa pergunta."
+    )
+
+    report = verify_numbers(answer, reference, allowed_names=("Uberaba", "Unaí"))
+
+    assert not report.ok
+
+
 def test_verify_keeps_a_refusal_when_the_facts_also_refuse() -> None:
     reference = "Não há número para essa consulta."
 
