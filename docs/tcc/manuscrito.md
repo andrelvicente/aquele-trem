@@ -74,7 +74,17 @@ O desenvolvimento foi organizado em checkpoints sequenciais (CP0 a CP8), cada um
 
 A arquitetura adotada segue um fluxo em camadas: os dados brutos da PAM/IBGE passam por extração e normalização; são persistidos em banco relacional; alimentam pipelines de engenharia de features, agrupamento e predição; e, por fim, são convertidos em documentos semânticos para o sistema RAG e expostos na interface web.
 
-Figura 1 — Arquitetura geral da plataforma. O PDF indica a figura e não traz a legenda descritiva além do título.
+Figura 1 — Arquitetura em camadas, da tabela SIDRA 5457 ao Streamlit.
+
+```mermaid
+flowchart TD
+  csv["CSV wide SIDRA 5457"] --> etl["ETL"]
+  etl --> store["Parquet e PostgreSQL"]
+  store --> feat["features"]
+  feat --> ml["agrupamento e predição"]
+  ml --> consulta["consulta"]
+  consulta --> tela["Streamlit"]
+```
 
 A única fonte de dados do sistema é a tabela SIDRA 5457 do IBGE, exportada em formato wide (`data/ibge_pam_raw_dataset.csv`), que unifica lavouras temporárias e permanentes para o período de 2000 a 2025. O recorte analítico principal concentra-se em Minas Gerais, embora o ETL também processe os demais estados do Sudeste (SP, RJ e ES) para manter consistência regional na base.
 
@@ -113,6 +123,23 @@ O IBGE utiliza sentinelas para indicar ausência ou confidencialidade de dados. 
 | `...` | Convertido para NaN (não aplicável) |
 
 Após a limpeza, aplica-se filtro regional para os quatro estados do Sudeste (`etl/transformers/region_filter.py`). O resultado é exportado em Parquet (`data/processed/pam_sudeste.parquet`), totalizando 259.272 linhas, acompanhado de relatório de qualidade em JSON.
+
+Figura 2 — ETL da SIDRA 5457: blocos, sentinelas, filtro do Sudeste e painel de 259.272 linhas. A seção 3 comprime `..` e `...` num único nulo.
+
+```mermaid
+flowchart TD
+  bloco["blocos Variável - no CSV wide"] --> longo["painel longo"]
+  longo --> traco["- convertido para 0.0"]
+  longo --> conf[".. convertido para None, confidencial"]
+  longo --> na["... convertido para NaN, não aplicável"]
+  traco --> filtro["filtro regional: Sudeste"]
+  conf --> filtro
+  na --> filtro
+  filtro --> parquet["Parquet: 259.272 linhas"]
+  cap3["seção 3: dois ou três pontos viram nulo"] --> div["divergência entre seções"]
+  conf --> div
+  na --> div
+```
 
 ### 4.2.3 Execução
 
@@ -155,6 +182,30 @@ Antes do agrupamento, cada par município–cultura recebe um perfil numérico c
 
 A escolha do CAGR por regressão log-linear (em vez de comparação pontual entre primeiro e último ano) foi documentada na ADR 001, por ser mais robusta a anos atípicos na série. O resultado são aproximadamente 9.972 linhas em `features_ml`, das quais cerca de 6.858 referem-se a municípios de Minas Gerais com features completas para clustering.
 
+Figura 3 — Features do par município–cultura na série 2000–2024. A partição principal usa as seis colunas. O teste v6, na seção 5.2.4, fica com produtividade média, CAGR e CV.
+
+```mermaid
+flowchart TD
+  serie["série histórica 2000–2024"] --> pm["produtividade_media"]
+  serie --> cagr["cagr: exp de beta menos 1, OLS log-linear"]
+  serie --> vol["volatilidade em toneladas"]
+  serie --> cv["cv: sigma / mu"]
+  serie --> area["area_media"]
+  serie --> valor["valor_medio"]
+  pm --> v5["partição principal v5: seis colunas"]
+  cagr --> v5
+  vol --> v5
+  cv --> v5
+  area --> v5
+  valor --> v5
+  pm --> v6["teste v6"]
+  cagr --> v6
+  cv --> v6
+  vol --> ret["v6 retira área, valor e volatilidade"]
+  area --> ret
+  valor --> ret
+```
+
 ## 4.5 Módulo de agrupamento (clustering)
 
 O agrupamento segmenta municípios mineiros em perfis produtivos semelhantes, cultura a cultura. O pipeline (`python -m ml.clustering`) executa dois algoritmos em paralelo para cada uma das seis culturas:
@@ -165,6 +216,22 @@ O agrupamento segmenta municípios mineiros em perfis produtivos semelhantes, cu
 As métricas de validação incluem Silhouette Score, índice Davies-Bouldin e Calinski-Harabasz. Diagnósticos adicionais registram variância explicada pelo PCA, alertas de multicolinearidade (PC1 > 60%) e cobertura municipal. Os resultados são persistidos na tabela `clusters` e exportados em `data/processed/clustering/report.json`, com visualizações interativas PCA e t-SNE em HTML (Plotly).
 
 Municípios com features incompletas são excluídos por cultura; a taxa de exclusão varia conforme a distribuição geográfica de cada lavoura em MG — aspecto discutido com mais detalhe no Capítulo 5.
+
+Figura 4 — Agrupamento por cultura. K-Means e DBSCAN gravam em `clusters` e a tela permanece na v5. O ramo v6 não grava em `clusters`.
+
+```mermaid
+flowchart TD
+  matriz["matriz por cultura, municípios de Minas Gerais"] --> scaler["StandardScaler"]
+  scaler --> km["K-Means: K de 2 a 10 pelo maior Silhouette"]
+  scaler --> db["DBSCAN: grade de eps e min_samples"]
+  db --> ruido["descarte se ruído acima de 15%"]
+  km --> met["Silhouette, Davies-Bouldin, Calinski-Harabasz, PC1"]
+  ruido --> met
+  met --> clusters["tabela clusters"]
+  clusters --> tela["tela permanece na v5"]
+  v6in["v6: produtividade média, CAGR e CV"] --> v6k["K pelo maior Silhouette entre 2 e 10"]
+  v6k --> v6out["não grava em clusters"]
+```
 
 ## 4.6 Módulo de predição
 
@@ -188,7 +255,24 @@ As métricas registradas são MAE, RMSE, R² pooled e R² within — esta últim
 
 A etapa de Recuperação Aumentada por Geração (RAG) transforma os resultados estruturados em conhecimento consultável em linguagem natural. O fluxo implementado segue a arquitetura clássica de RAG.
 
-Figura — Fluxo de consulta RAG. O PDF indica a figura e não descreve o desenho.
+Figura 5 — Dois caminhos de consulta. O de cima é o parser, a ferramenta SQL e o número citado, seções 2.4 e 5.4. O de baixo é o documento, o embedding e a geração de resposta descritos nesta seção.
+
+```mermaid
+flowchart TD
+  frase["frase"] --> parser["parser de regras"]
+  parser --> intencao["intenção"]
+  intencao --> sql["ferramenta SQL com parâmetros"]
+  sql --> numero["número citado"]
+  numero --> narrativa["narrativa só com fatos da ferramenta"]
+  narrativa --> omissao["número ausente na ferramenta é omitido"]
+  intencao --> recusa["recusa: clima, preço, ano fora de 2000–2025"]
+  doc["texto analítico por município e cultura"] --> emb["embedding text-embedding-3-small"]
+  emb --> indice["documentos_rag e índice HNSW"]
+  indice --> fontes["fontes recuperadas"]
+  fontes --> geracao["geração de resposta"]
+  narrativa --> div["divergência entre seções"]
+  geracao --> div
+```
 
 ### 4.7.1 Geração de documentos
 
@@ -245,6 +329,20 @@ A sequência completa de execução, do dado bruto à interface funcional, é:
 8. `python -m rag.pipeline`
 9. `streamlit run app/main.py`
 
+Figura 6 — Sequência de execução, do dado bruto à interface.
+
+```mermaid
+flowchart TD
+  c1["1. docker compose up -d"] --> c2["2. alembic upgrade head"]
+  c2 --> c3["3. python -m etl.pipeline"]
+  c3 --> c4["4. python -m db.loaders"]
+  c4 --> c5["5. python -m ml.features"]
+  c5 --> c6["6. python -m ml.clustering"]
+  c6 --> c7["7. python -m ml.prediction"]
+  c7 --> c8["8. python -m rag.pipeline"]
+  c8 --> c9["9. streamlit run app/main.py"]
+```
+
 # 5 Resultados e discussão
 
 Os números deste capítulo vêm de duas execuções arquivadas. O agrupamento principal é `docs/cp4-clustering/results-v5/report.json` (`run_id` `bb80da1c-965e-4fa3-a3d3-7d16d298a1c9`). A predição é `docs/cp5-prediction/results-v6/report.json` (`run_id` `d40ad180-f683-4b61-b186-036987aa9bd2`, gerado em 2026-10-24). A silhueta é in-sample, na mesma matriz que escolheu o K.
@@ -284,6 +382,26 @@ O nome automático deixa de dizer “escala”. A área, lida depois e fora do a
 
 O alvo é a quantidade produzida. O treino usa ano ≤ 2019. O modelo reportado é o de menor RMSE de validação em 2018–2019 (ADR 011). O teste é 2020–2025. A escolha pelo RMSE de teste, usada na v5 da predição, não é a reportada.
 
+Figura 7 — Protocolo temporal da predição. Os cinco modelos têm o papel da tabela da seção 4.6. O modelo reportado é o de menor RMSE em 2018–2019. A escolha pelo RMSE de teste não é a reportada.
+
+```mermaid
+flowchart TD
+  alvo["alvo: quantidade_produzida"] --> treino["treino com ano ≤ 2019"]
+  treino --> rl["Regressão Linear: baseline interpretável"]
+  treino --> ridge["Ridge: baseline regularizado"]
+  treino --> xgb["XGBoost: não linear, tuning de max_depth e n_estimators"]
+  treino --> pers["Persistência: ŷ = y de t−1"]
+  treino --> lw["linear_within: efeito fixo municipal"]
+  rl --> sel["modelo reportado: menor RMSE de validação em 2018–2019"]
+  ridge --> sel
+  xgb --> sel
+  pers --> sel
+  lw --> sel
+  sel --> teste["teste 2020–2025"]
+  teste --> comp["comparação com a persistência"]
+  alt["v5 da predição: escolha pelo RMSE de teste"] --> nao["não é a reportada"]
+```
+
 | Cultura | Modelo reportado | MAE do modelo (t) | MAE da persistência (t) | RMSE do modelo | RMSE da persistência | R² pooled | R² within do modelo | R² within da persistência |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Soja | Ridge | 7.016,1 | 4.863,0 | 15.066,4 | 14.024,1 | 0,957 | 0,331 | −0,153 |
@@ -301,6 +419,31 @@ O R² within da persistência é negativo nas seis culturas, inclusive soja (−
 
 O caminho do número é parser, ferramenta SQL com parâmetros, número citado. O modelo de linguagem não escreve SQL. Sem chave de API o número ainda sai. Com chave, a narrativa só permanece se cada número da frase já estiver na ferramenta (ADR 007).
 
+Figura 8 — Sequência da consulta com número citado.
+
+```mermaid
+sequenceDiagram
+  participant F as Frase
+  participant P as Parser de regras
+  participant S as Ferramenta SQL
+  participant M as Modelo de linguagem
+  F->>P: intenção
+  alt clima, preço ou ano fora de 2000–2025
+    P-->>F: recusa
+  else catálogo
+    P->>S: SQL com parâmetros
+    S-->>F: número citado
+    opt com chave de API
+      S->>M: fatos já devolvidos
+      alt cada número da frase está na ferramenta
+        M-->>F: narrativa
+      else número ausente na ferramenta
+        M-->>F: frase omitida
+      end
+    end
+  end
+```
+
 O catálogo responde, para município de Minas Gerais, as seis culturas, as cinco variáveis e os anos 2000–2025: valor de um ano, série, variação, ranking, comparação entre municípios, total do estado, participação, cluster, backtest da previsão e cobertura. Recusa clima, chuva, preço, mercado, recomendação de plantio, município de outro estado, ano fora de 2000–2025 e projeção depois de 2025. “O que já produzi de soja em Uberlândia?” é a série do município. Não existe conta de fazenda na PAM. “Qual produz mais café?” é ranking de municípios em Minas Gerais. “Café” sem variante é o total. Somar total, arábica e canephora conta a lavoura duas vezes.
 
 A avaliação da v3 (`docs/cp6-rag/results-v3/eval_report.json`) tem 291 rótulos escritos no projeto. A fidelidade ponta a ponta foi medida nas 40 primeiras perguntas de valor pontual e deu 1,00. Esse 1,00 é acordo com o gabarito do autor. A v4 (`docs/cp6-rag/results-v4/eval_report.json`, 1º de novembro de 2026) mede o parser em 297 rótulos, ainda escritos no projeto, com acerto 1,00 de intenção, entidade, variável e período. O acordo da ferramenta com o SQL do gabarito cobre 134 consultas, entre elas comparação, cluster, ranking, previsão e CV, também 1,00. Não houve segunda pessoa. O arquivo `docs/cp6-rag/externas/perguntas.txt` tem 0 frases, então não há avaliação externa. A v4 não repetiu a fidelidade ponta a ponta das 40 perguntas e não apagou a v3.
@@ -308,6 +451,18 @@ A avaliação da v3 (`docs/cp6-rag/results-v3/eval_report.json`) tem 291 rótulo
 ## 5.5 Hipótese
 
 A hipótese medida é esta: o sistema agrupa por escala, emite uma previsão e responde um catálogo. K = 2 nas seis na partição principal. Os nomes são baixa escala / baixa produtividade e alta escala / alta produtividade. Sul de Minas e Zona da Mata não se separam, nem quando a matriz tira a área. O modelo reportado não ganha da persistência em MAE. A hipótese de perfis agroecológicos e de aprendizado que supera o ano anterior não se confirma neste recorte.
+
+Figura 9 — Hipótese de partida, seção 1, e hipótese medida nesta seção.
+
+```mermaid
+flowchart TD
+  p1["partida: perfis agrícolas distintos"] --> m1["medida: agrupa por escala"]
+  m1 --> r1["não confirmada neste recorte, perfis agroecológicos. K = 2 nas seis"]
+  p2["partida: previsão melhor que o ano anterior"] --> m2["medida: emite uma previsão"]
+  m2 --> r2["não confirmada neste recorte. Persistência com MAE menor ou igual nas seis"]
+  p3["partida: consulta acompanha esse resultado"] --> m3["medida: responde um catálogo fechado"]
+  m3 --> r3["veredito ausente nesta seção. Acordo 1,00 com o gabarito do autor. Arquivo externo: 0 frases"]
+```
 
 # 6 Conclusão
 
@@ -351,181 +506,39 @@ O manuscrito entrega a plataforma Aquele Trem como leitura da Produção Agríco
 
 ## Diagramas
 
-Figura A — Arquitetura em camadas (seções 3–4.1 e 4.8)
+Os fluxogramas e a sequência estão no corpo, ao lado do processo que descrevem.
 
-```mermaid
-flowchart TD
-  csv["CSV wide SIDRA 5457"] --> etl["ETL"]
-  etl --> store["Parquet e PostgreSQL"]
-  store --> feat["features"]
-  feat --> ml["agrupamento e predição"]
-  ml --> consulta["consulta"]
-  consulta --> tela["Streamlit"]
-```
+| Figura | Seção | Processo |
+| --- | --- | --- |
+| 1 | 4.1 | Arquitetura em camadas, até o Streamlit |
+| 2 | 4.2.2 | ETL, sentinelas e as 259.272 linhas |
+| 3 | 4.4 | Features do par município–cultura e o que a v6 retira |
+| 4 | 4.5 | Agrupamento, gravação em `clusters` e ramo v6 |
+| 5 | 4.7 | Dois caminhos de consulta |
+| 6 | 4.9 | Nove comandos de execução |
+| 7 | 5.3 | Protocolo temporal da predição |
+| 8 | 5.4 | Sequência da consulta com número citado |
+| 9 | 5.5 | Hipótese de partida e hipótese medida |
 
-O encadeamento das seções 3 e 6 chega à consulta e ao Streamlit, e a seção 4.1 confirma que a execução entregue usa Streamlit. A mesma seção 4.1 insere, antes da interface, a camada “documentos semânticos para o sistema RAG”, desenhada na Figura F. As quatro telas da seção 4.8 (Dashboard, Análise Municipal, Clusters e Chat RAG) consomem `clusters`, `predicoes` e `documentos_rag`. O resultado do capítulo 5 usa a partição que está em `clusters` e o número que sai da ferramenta SQL. A arquitetura em camadas sustenta esse resultado até a bifurcação da consulta.
+A Figura 1 chega à consulta e ao Streamlit. A seção 4.1, no parágrafo anterior, ainda converte os resultados em documentos semânticos para o RAG. Esse segundo caminho está na Figura 5.
 
-Figura B — ETL da SIDRA 5457 (seções 3 e 4.2)
+A Figura 2 usa a regra da tabela 4.2.2. A seção 3 comprime `..` e `...` num único nulo. A contagem de 259.272 linhas concorda com 1.662 × 6 × 26. A seção 4.2.1 descreve a linha como município–ano–cultura–variável e extrai cinco variáveis. O manuscrito não imprime um produto com o fator 5.
 
-```mermaid
-flowchart TD
-  bloco["blocos Variável - no CSV wide"] --> longo["painel longo"]
-  longo --> traco["- convertido para 0.0"]
-  longo --> conf[".. convertido para None, confidencial"]
-  longo --> na["... convertido para NaN, não aplicável"]
-  traco --> filtro["filtro regional: Sudeste"]
-  conf --> filtro
-  na --> filtro
-  filtro --> parquet["Parquet: 259.272 linhas"]
-  cap3["seção 3: dois ou três pontos viram nulo"] --> div["divergência entre seções"]
-  conf --> div
-  na --> div
-```
+A Figura 3 separa as seis colunas da partição principal e as três que o teste v6 conserva. A janela da feature termina em 2024. O painel, o teste de predição e o chat vão até 2025.
 
-A tabela da seção 4.2.2 é a regra operacional das sentinelas, e o comando `python -m etl.pipeline` é o que a seção 4.2.3 manda executar. A seção 3 comprime `..` e `...` num único “nulo” e apaga a distinção entre confidencial e não aplicável. A contagem 259.272 linhas concorda com o produto da seção 1, 1.662 × 6 × 26. A seção 4.2.1 descreve a linha como combinação município–ano–cultura–variável e, no mesmo trecho, extrai cinco variáveis numéricas. O manuscrito não imprime um produto que inclua o fator 5. O painel que alimenta o capítulo 5 tem o tamanho 259.272. A chave da linha fica com duas formulações.
+A Figura 4 leva K-Means e DBSCAN até `clusters` e até a tela na v5. O ramo v6 termina fora de `clusters`. A silhueta que escolhe o K é a mesma que o capítulo 5 reporta, e a seção 2.2 a chama de in-sample. O cotovelo fica no relatório para auditoria e não escolhe o K.
 
-Figura C — Features do par município–cultura (seções 4.4 e 5.2.4)
+A Figura 7 reúne os cinco papéis da tabela 4.6 e a regra de menor RMSE em 2018–2019. O parágrafo da seção 4.6 descreve treino com ano ≤ 2019 e teste em 2020–2025, e omite o passo 2018–2019. O `linear_within` não aparece na coluna “Modelo reportado” da tabela 5.3.
 
-```mermaid
-flowchart TD
-  serie["série histórica 2000–2024"] --> pm["produtividade_media"]
-  serie --> cagr["cagr: exp de beta menos 1, OLS log-linear"]
-  serie --> vol["volatilidade em toneladas"]
-  serie --> cv["cv: sigma / mu"]
-  serie --> area["area_media"]
-  serie --> valor["valor_medio"]
-  pm --> v5["partição principal v5: seis colunas"]
-  cagr --> v5
-  vol --> v5
-  cv --> v5
-  area --> v5
-  valor --> v5
-  pm --> v6["teste v6"]
-  cagr --> v6
-  cv --> v6
-  vol --> ret["v6 retira área, valor e volatilidade"]
-  area --> ret
-  valor --> ret
-```
+A Figura 5 desenha os dois caminhos e marca a divergência. O ramo do parser é o das seções 2.4 e 5.4. O ramo de documento, embedding e geração de resposta é o desta seção 4.7. A Figura 8 ordena só o caminho do número citado: recusa antes do SQL, número da ferramenta sem chave de API, narrativa só se cada número da frase já estiver na ferramenta.
 
-As seis fórmulas estão na seção 4.4. A seção 5.2.4 retira área, valor e volatilidade em toneladas e reagrupa com produtividade média, CAGR e CV. Esse recorte é o que faz a v6 deixar de nomear “escala” e o que mantém a v5 como partição principal. A janela da feature termina em 2024 (seção 4.4). O painel, o teste de predição e o chat vão até 2025. O fluxo das colunas concorda com o teste de sensibilidade. O ano final da série usada no agrupamento fica diferente do ano final do restante do trabalho.
+A Figura 6 repete, na ordem, os nove comandos da seção 4.9. Os comandos não carregam `run_id`.
 
-Figura D — Agrupamento por cultura (seções 2.2, 4.5, 5.1, 5.2 e 5.2.4)
-
-```mermaid
-flowchart TD
-  matriz["matriz por cultura, municípios de Minas Gerais"] --> scaler["StandardScaler"]
-  scaler --> km["K-Means: K de 2 a 10 pelo maior Silhouette"]
-  scaler --> db["DBSCAN: grade de eps e min_samples"]
-  db --> ruido["descarte se ruído acima de 15%"]
-  km --> met["Silhouette, Davies-Bouldin, Calinski-Harabasz, PC1"]
-  ruido --> met
-  met --> clusters["tabela clusters"]
-  clusters --> tela["tela permanece na v5"]
-  v6in["v6: produtividade média, CAGR e CV"] --> v6k["K pelo maior Silhouette entre 2 e 10"]
-  v6k --> v6out["não grava em clusters"]
-```
-
-A silhueta que escolhe o K é a mesma que o capítulo 5 reporta. A seção 2.2 e a abertura do capítulo 5 chamam essa silhueta de in-sample. O cotovelo entra no relatório “para auditoria” (seção 4.5) e não escolhe o K. A tabela da seção 5.1 é a evidência da partição que a tela usa:
-
-| Cultura | Usados | Descartados | K | Silhouette K-Means | Davies-Bouldin | PC1 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Soja | 310 | 543 | 2 | 0,724 | 0,620 | 0,591 |
-| Milho | 850 | 3 | 2 | 0,708 | 0,689 | 0,587 |
-| Café total | 742 | 111 | 2 | 0,568 | 0,750 | 0,568 |
-| Café arábica | 612 | 241 | 2 | 0,490 | 0,834 | 0,567 |
-| Café canephora | 88 | 765 | 2 | 0,811 | 0,123 | 0,559 |
-| Cana-de-açúcar | 832 | 21 | 2 | 0,767 | 0,620 | 0,559 |
-
-Usados mais descartados somam 853 em cada linha, como a seção 5.1 afirma. A soma da coluna Usados é 3.434 pares município–cultura. O fluxo da v5 até `clusters` e até a tela concorda com a seção 5.2.4. O fluxo da v6 termina fora de `clusters`. A seção 4.5, lida sozinha, só descreve a gravação em `clusters` e em `data/processed/clustering/report.json`.
-
-Figura E — Protocolo temporal da predição (seções 2.3, 4.6 e 5.3)
-
-```mermaid
-flowchart TD
-  alvo["alvo: quantidade_produzida"] --> treino["treino com ano ≤ 2019"]
-  treino --> rl["Regressão Linear: baseline interpretável"]
-  treino --> ridge["Ridge: baseline regularizado"]
-  treino --> xgb["XGBoost: não linear, tuning de max_depth e n_estimators"]
-  treino --> pers["Persistência: ŷ = y de t−1"]
-  treino --> lw["linear_within: efeito fixo municipal"]
-  rl --> sel["modelo reportado: menor RMSE de validação em 2018–2019"]
-  ridge --> sel
-  xgb --> sel
-  pers --> sel
-  lw --> sel
-  sel --> teste["teste 2020–2025"]
-  teste --> comp["comparação com a persistência"]
-  alt["v5 da predição: escolha pelo RMSE de teste"] --> nao["não é a reportada"]
-```
-
-Os cinco papéis saem da tabela da seção 4.6. A regra de seleção sai das seções 2.3, 3 e 5.3. A seção 4.6 descreve treino com ano ≤ 2019 e teste em 2020–2025, e omite o passo 2018–2019. A tabela da seção 5.3 é a evidência do modelo que essa regra escolheu. MAE e RMSE estão em toneladas (seção 2.3). O cabeçalho da tabela marca “(t)” nas colunas de MAE.
-
-| Cultura | Modelo reportado | MAE do modelo (t) | MAE da persistência (t) | RMSE do modelo | RMSE da persistência | R² pooled | R² within do modelo | R² within da persistência |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Soja | Ridge | 7.016,1 | 4.863,0 | 15.066,4 | 14.024,1 | 0,957 | 0,331 | −0,153 |
-| Milho | Persistência | 2.193,7 | 2.193,7 | 10.712,1 | 10.712,1 | 0,854 | −0,683 | −0,683 |
-| Café total | Ridge | 906,6 | 868,7 | 2.295,5 | 2.794,7 | 0,858 | −0,521 | −1,498 |
-| Café arábica | XGBoost | 938,3 | 918,9 | 2.363,5 | 2.886,3 | 0,856 | −0,123 | −1,500 |
-| Café canephora | Persistência | 106,8 | 106,8 | 354,1 | 354,1 | 0,908 | −0,030 | −0,030 |
-| Cana-de-açúcar | Regressão linear | 14.263,3 | 12.182,3 | 74.526,7 | 73.472,3 | 0,982 | 0,123 | −0,048 |
-
-O fluxo da regra ADR 011 concorda com essa tabela: Ridge, persistência, Ridge, XGBoost, persistência e regressão linear. A seção 4.6 ainda documenta “70.620 linhas na execução v4” e a pasta `docs/cp5-prediction/`, sem o `results-v6`. O `linear_within` não aparece na coluna “Modelo reportado”.
-
-Figura F — Dois caminhos de consulta (seções 1, 2.4, 4.1, 4.7, 4.8 e 5.4)
-
-```mermaid
-flowchart TD
-  frase["frase"] --> parser["parser de regras"]
-  parser --> intencao["intenção"]
-  intencao --> sql["ferramenta SQL com parâmetros"]
-  sql --> numero["número citado"]
-  numero --> narrativa["narrativa só com fatos da ferramenta"]
-  narrativa --> omissao["número ausente na ferramenta é omitido"]
-  intencao --> recusa["recusa: clima, preço, ano fora de 2000–2025"]
-  doc["texto analítico por município e cultura"] --> emb["embedding text-embedding-3-small"]
-  emb --> indice["documentos_rag e índice HNSW"]
-  indice --> fontes["fontes recuperadas"]
-  fontes --> geracao["geração de resposta"]
-  narrativa --> div["divergência entre seções"]
-  geracao --> div
-```
-
-O ramo de cima é o Resumo, as seções 2.4 e 5.4 e a contribuição declarada. O ramo de baixo é a seção 4.7: “O fluxo implementado segue a arquitetura clássica de RAG”, com LlamaIndex, `gpt-4o-mini` ou `gemini-1.5-flash`, e resposta com fontes recuperadas. O manuscrito não descreve um nó em que os dois ramos se encontrem. O acordo 1,00 da seção 5.4 está escrito sobre parser, intenção e SQL do gabarito. Ele mede esse ramo. A quarta tela chama-se “Chat RAG” (seção 4.8).
-
-Figura G — Sequência de execução (seção 4.9)
-
-```mermaid
-flowchart TD
-  c1["1. docker compose up -d"] --> c2["2. alembic upgrade head"]
-  c2 --> c3["3. python -m etl.pipeline"]
-  c3 --> c4["4. python -m db.loaders"]
-  c4 --> c5["5. python -m ml.features"]
-  c5 --> c6["6. python -m ml.clustering"]
-  c6 --> c7["7. python -m ml.prediction"]
-  c7 --> c8["8. python -m rag.pipeline"]
-  c8 --> c9["9. streamlit run app/main.py"]
-```
-
-Os nove comandos estão na seção 4.9, na ordem em que outro pesquisador sobe o ambiente. A seção 4.8 descreve as quatro telas e não essa sequência. Os comandos não carregam `run_id`, não separam a partição v5 do teste v6 do agrupamento e não separam a execução v4 da predição do `results-v6` que o capítulo 5 tabula. A sequência reproduz um sistema. Os números da defesa estão nos `report.json` nomeados no capítulo 5.
-
-Figura H — Hipótese de partida e hipótese medida (seções 1, 5.3, 5.4 e 5.5)
-
-```mermaid
-flowchart TD
-  p1["partida: perfis agrícolas distintos"] --> m1["medida: agrupa por escala"]
-  m1 --> r1["não confirmada neste recorte, perfis agroecológicos. K = 2 nas seis"]
-  p2["partida: previsão melhor que o ano anterior"] --> m2["medida: emite uma previsão"]
-  m2 --> r2["não confirmada neste recorte. Persistência com MAE menor ou igual nas seis"]
-  p3["partida: consulta acompanha esse resultado"] --> m3["medida: responde um catálogo fechado"]
-  m3 --> r3["veredito ausente na seção 5.5. Acordo 1,00 com o gabarito do autor. Arquivo externo: 0 frases"]
-```
-
-A seção 1 enuncia os três braços e já diz que o medido é mais estreito. A seção 5.5 reescreve a hipótese medida como “agrupa por escala, emite uma previsão e responde um catálogo” e aplica “não se confirma neste recorte” a perfis agroecológicos e ao aprendizado que supera o ano anterior. O K = 2 e a tabela de MAE sustentam esses dois vereditos. O terceiro braço muda de objeto: a seção 5.5 não escreve confirmação nem recusa para a consulta. A seção 6 trata o chat como parte do sistema atingido. As doze variáveis da seção 4.6 (defasagens 1–3, médias móveis, ano, variação percentual, defasagens de área plantada, área colhida e rendimento médio, baseline municipal) não incluem o cluster. O MAE compara o modelo reportado com a persistência. Esse desenho mede o erro do modelo. Ele não mede se o perfil reduz o erro.
+A Figura 9 coloca os três enunciados da seção 1 ao lado do que a seção 5.5 mede. Perfis agroecológicos e previsão melhor que o ano anterior recebem “não confirmada neste recorte”. O terceiro braço muda de objeto, e a seção 5.5 não escreve confirmação nem recusa para a consulta.
 
 ## Achados
 
-1. **Seções 4.1 e 4.7 contra as seções 2.4 e 5.4.** A seção 4.7 afirma: “O fluxo implementado segue a arquitetura clássica de RAG.” A seção 5.4 afirma: “O caminho do número é parser, ferramenta SQL com parâmetros, número citado. O modelo de linguagem não escreve SQL.” A seção 4.8 nomeia a tela “Chat RAG” e inclui `documentos_rag` entre as tabelas lidas. O manuscrito não junta os dois caminhos. Efeito na defesa: o acordo 1,00 fica atribuível ao parser e ao SQL do gabarito. A figura sem legenda e a palavra-chave de recuperação aumentada por geração descrevem o outro ramo. O número citado, que é a contribuição, é o da seção 5.4.
+1. **Seções 4.1 e 4.7 contra as seções 2.4 e 5.4.** A seção 4.7 afirma: “O fluxo implementado segue a arquitetura clássica de RAG.” A seção 5.4 afirma: “O caminho do número é parser, ferramenta SQL com parâmetros, número citado. O modelo de linguagem não escreve SQL.” A seção 4.8 nomeia a tela “Chat RAG” e inclui `documentos_rag` entre as tabelas lidas. O manuscrito não junta os dois caminhos. Efeito na defesa: o acordo 1,00 fica atribuível ao parser e ao SQL do gabarito. A Figura 5 desenha os dois caminhos. A frase da seção 4.7 continua a descrever o ramo clássico. A palavra-chave de recuperação aumentada por geração nomeia esse ramo. O número citado, que é a contribuição, é o da seção 5.4.
 
 2. **Seções 4.6 e 4.7.1 contra a tabela da seção 5.3.** A seção 4.6 registra “70.620 linhas na execução v4” e documenta `docs/cp5-prediction/`. A seção 5 abre com `docs/cp5-prediction/results-v6/report.json`, `run_id` `d40ad180-f683-4b61-b186-036987aa9bd2`, gerado em 2026-10-24. A seção 5.3 separa a escolha pelo RMSE de teste, “usada na v5 da predição”, da regra reportada. O mesmo token “v5” é a partição principal do agrupamento e, na predição, a regra que o texto descarta. A seção 4.7.1 grava no documento “a previsão do melhor modelo para o ano de teste”. A única vitória de MAE no teste é café total no XGBoost, 860,3 t contra 868,7 t da persistência, e a seção 5.3 diz que esse modelo não é o reportado. O reportado do café total é o Ridge, MAE 906,6 t. Efeito: “melhor modelo” e “execução v4” podem citar outra linha que a coluna “Modelo reportado”. O manuscrito não diz se 2018–2019 sai do ajuste “ano ≤ 2019” ou permanece dentro dele. Esse ponto depende da ADR 011 e é não verificável neste arquivo.
 
@@ -535,7 +548,7 @@ A seção 1 enuncia os três braços e já diz que o medido é mais estreito. A 
 
 5. **Seções 2.2, 4.5 e 5.2.** “Neste trabalho o K é o maior Silhouette entre 2 e 10, na mesma matriz que depois é reportada. Essa silhueta é in-sample.” O desenho escolhe e reporta o mesmo índice. Ele sustenta a comparação interna de K. No café canephora, K = 2, o grupo alto tem 1 município, Santa Rita do Itueto, e a Silhouette é 0,811. A seção 5.2 já diz: “Essa silhueta descreve um ponto isolado.” O Davies-Bouldin dessa linha é 0,123, o menor da tabela, e o texto não estende o aviso ao índice. Com um município no grupo alto, a dispersão desse grupo entra na conta do Davies-Bouldin. Efeito: 0,811 e 0,123 descrevem o ponto isolado. A leitura de partição que o capítulo 5 sustenta é outra: grupo alto pequeno (soja 12 de 310, milho 29 de 850, café total 83 de 742, arábica 76 de 612, cana 23 de 832, canephora 1 de 88) e eixo de escala.
 
-6. **Seção 5.2.4 contra as seções 4.5 e 4.8.** A v6 tira área, valor e volatilidade em toneladas, mantém produtividade média, CAGR e CV, e “não grava em `clusters`”. A tela permanece na v5. O K deixa de ser 2 em soja, café total, arábica e canephora (ficam em 3) e continua 2 em milho e cana. A silhueta cai nas seis. Os valores impressos são soja, de 0,724 para 0,557, e canephora, de 0,811 para 0,367. Os outros quatro valores da v6 não estão na tabela. O terceiro grupo da soja, do café total e da arábica é um município de CAGR extremo: Monte Azul, Carvalhos e São João do Pacuí. A área, lida depois do ajuste, segue maior na mediana do grupo de maior produtividade: 1.995 ha contra 65 ha na soja e 641 ha contra 7 ha no café total. Efeito: a frase “separa escala” apoia-se nesse teste e nos tamanhos dos grupos, e a silhueta in-sample é o critério de escolha do K. A seção 4.5 não nomeia a v5 como o que a tela mostra.
+6. **Seção 5.2.4 contra as seções 4.5 e 4.8.** A v6 tira área, valor e volatilidade em toneladas, mantém produtividade média, CAGR e CV, e “não grava em `clusters`”. A tela permanece na v5. O K deixa de ser 2 em soja, café total, arábica e canephora (ficam em 3) e continua 2 em milho e cana. A silhueta cai nas seis. Os valores impressos são soja, de 0,724 para 0,557, e canephora, de 0,811 para 0,367. Os outros quatro valores da v6 não estão na tabela. O terceiro grupo da soja, do café total e da arábica é um município de CAGR extremo: Monte Azul, Carvalhos e São João do Pacuí. A área, lida depois do ajuste, segue maior na mediana do grupo de maior produtividade: 1.995 ha contra 65 ha na soja e 641 ha contra 7 ha no café total. Efeito: a frase “separa escala” apoia-se nesse teste e nos tamanhos dos grupos, e a silhueta in-sample é o critério de escolha do K. A Figura 4 nomeia a v5 como o que a tela mostra. O parágrafo da seção 4.5, antes da figura, ainda exporta o relatório para `data/processed/clustering/report.json`.
 
 7. **Seção 5.4.** A v3 tem 291 rótulos escritos no projeto. A fidelidade ponta a ponta nas 40 primeiras perguntas de valor pontual deu 1,00. A v4 mede o parser em 297 rótulos, acerto 1,00 de intenção, entidade, variável e período, e acordo da ferramenta com o SQL do gabarito em 134 consultas, também 1,00. O arquivo `docs/cp6-rag/externas/perguntas.txt` tem 0 frases. A v4 não repetiu as 40 perguntas e não apagou a v3. Esse 1,00 mede acordo com o gabarito do autor no catálogo fechado. Esse 1,00 não mede avaliador externo, frase que o autor não escreveu, qualidade de embedding nem o ramo da seção 4.7. Efeito: o número permanece na defesa com esse escopo.
 
@@ -553,7 +566,7 @@ A seção 1 enuncia os três braços e já diz que o medido é mais estreito. A 
 
 14. **Linguagem.** “Cinco de seis”, “sinal preditivo real” e “perfis agroecológicos” aparecem no capítulo 5 como formulações que esta execução não sustenta, e o Resumo e a seção 6 não as recolocam como resultado. Permanecem, no desenvolvimento, “perfis produtivos semelhantes” (seção 4.5), “arquitetura clássica de RAG” (seção 4.7) e “A reprodutibilidade é garantida” (seção 4.9). A última frase cobre o esqueleto dos comandos e o `RANDOM_STATE`. Ela não cobre o `run_id` que a tabela usa.
 
-15. **Forma.** A folha de aprovação está com “XX de xxxxxxxxxx de 2026” e dois convites “Prof. Dr. Nome Completo, IFTM” (nota de abertura do arquivo). A Figura 1 (seção 4.1) e a figura “Fluxo de consulta RAG” (seção 4.7) têm título e, no arquivo, não têm legenda do desenho. Resumo e Abstract sustentam o mesmo resultado numérico: K = 2, escala, MAE, RMSE de café total e arábica, catálogo, SQL, protocolo. O Abstract não nomeia DBSCAN, que o Resumo põe no objetivo, e não lista os tipos de pergunta. As palavras-chave fecham com “recuperação aumentada por geração” / “retrieval-augmented generation”, rótulo que a seção 4.7 adota e que as seções 1, 2.4 e 5.4 substituem pelo número vindo da ferramenta SQL. As colunas de RMSE na tabela 5.3 não repetem a unidade. A seção 2.3 define RMSE em toneladas.
+15. **Forma.** A folha de aprovação está com “XX de xxxxxxxxxx de 2026” e dois convites “Prof. Dr. Nome Completo, IFTM” (nota de abertura do arquivo). As Figuras 1 a 9 estão nas seções em que o processo é descrito. A Figura 1 é a arquitetura. A Figura 5 é o fluxo de consulta, com os dois caminhos. Resumo e Abstract sustentam o mesmo resultado numérico: K = 2, escala, MAE, RMSE de café total e arábica, catálogo, SQL, protocolo. O Abstract não nomeia DBSCAN, que o Resumo põe no objetivo, e não lista os tipos de pergunta. As palavras-chave fecham com “recuperação aumentada por geração” / “retrieval-augmented generation”, rótulo que a seção 4.7 adota e que as seções 1, 2.4 e 5.4 substituem pelo número vindo da ferramenta SQL. As colunas de RMSE na tabela 5.3 não repetem a unidade. A seção 2.3 define RMSE em toneladas.
 
 ## O que está bem sustentado e deve permanecer na defesa
 
