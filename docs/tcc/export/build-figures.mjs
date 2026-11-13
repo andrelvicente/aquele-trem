@@ -23,6 +23,11 @@ const RED = "#ffc9c9";
 const CYAN = "#99e9f2";
 const TEAL = "#c3fae8";
 const PAPER = "#fffefb";
+// Width grows less than the type, so the same diagram prints with larger text
+// inside the 15.5 cm column. Height follows the type size.
+const SX = 1.34;
+const SY = 1.78;
+const SF = 1.82;
 
 function xml(value) {
   return String(value)
@@ -32,11 +37,29 @@ function xml(value) {
 }
 
 function measure(text, size) {
-  return font.getAdvanceWidth(text, size);
+  return font.getAdvanceWidth(text, size * SF) / SX;
+}
+
+function breakWord(word, size, maxWidth) {
+  if (measure(word, size) <= maxWidth) return [word];
+  const parts = word.split(/(?<=[–—])/);
+  if (parts.length < 2) return [word];
+  const lines = [];
+  let current = "";
+  for (const part of parts) {
+    if (current && measure(current + part, size) > maxWidth) {
+      lines.push(current);
+      current = part;
+    } else {
+      current += part;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
 }
 
 function wrap(text, size, maxWidth) {
-  const words = String(text).split(/\s+/);
+  const words = String(text).split(/\s+/).filter(Boolean).flatMap((word) => breakWord(word, size, maxWidth));
   const lines = [];
   let line = "";
   for (const word of words) {
@@ -70,11 +93,16 @@ function roundedPath(x, y, w, h, r) {
 
 class Scene {
   constructor(w, h) {
-    this.w = w;
-    this.h = h;
+    this.w = Math.ceil(w * SX);
+    this.h = Math.ceil(h * SY);
     this.gen = rough.generator();
     this.chunks = [];
     this.seed = 7;
+  }
+
+  ensure(bottom) {
+    const needed = Math.ceil(bottom * SY);
+    if (needed > this.h) this.h = needed;
   }
 
   nextSeed() {
@@ -93,36 +121,38 @@ class Scene {
   }
 
   style(extra = {}) {
+    const { strokeWidth = 2.15, strokeLineDash, ...rest } = extra;
     return {
       roughness: 1.05,
       bowing: 0.85,
       stroke: INK,
-      strokeWidth: 2.15,
       fillStyle: "solid",
       seed: this.nextSeed(),
-      ...extra,
+      ...rest,
+      strokeWidth: strokeWidth * SX * 1.2,
+      ...(strokeLineDash ? { strokeLineDash: strokeLineDash.map((n) => n * SX) } : {}),
     };
   }
 
   rounded(x, y, w, h, r, extra = {}) {
-    this.draw(this.gen.path(roundedPath(x, y, w, h, r), this.style(extra)));
+    this.draw(this.gen.path(roundedPath(x * SX, y * SY, w * SX, h * SY, r * SX), this.style(extra)));
   }
 
   ellipse(cx, cy, w, h, extra = {}) {
-    this.draw(this.gen.ellipse(cx, cy, w, h, this.style(extra)));
+    this.draw(this.gen.ellipse(cx * SX, cy * SY, w * SX, h * SY, this.style(extra)));
   }
 
   line(x1, y1, x2, y2, extra = {}) {
-    this.draw(this.gen.line(x1, y1, x2, y2, this.style({ fill: undefined, ...extra })));
+    this.draw(this.gen.line(x1 * SX, y1 * SY, x2 * SX, y2 * SY, this.style({ fill: undefined, ...extra })));
   }
 
   polygon(points, extra = {}) {
-    this.draw(this.gen.polygon(points, this.style(extra)));
+    this.draw(this.gen.polygon(points.map(([x, y]) => [x * SX, y * SY]), this.style(extra)));
   }
 
   text(x, y, value, { size = 22, anchor = "start", fill = INK } = {}) {
     this.chunks.push(
-      `<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" fill="${fill}" text-anchor="${anchor}">${xml(value)}</text>`,
+      `<text x="${x * SX}" y="${y * SY}" font-family="${family}" font-size="${size * SF}" fill="${fill}" text-anchor="${anchor}">${xml(value)}</text>`,
     );
   }
 
@@ -137,7 +167,12 @@ class Scene {
 
 function card(s, x, y, w, h, label, fill, extra = {}) {
   const size = extra.size ?? 22;
-  const lines = Array.isArray(label) ? label.flatMap((line) => wrap(line, size, w - 32)) : wrap(label, size, w - 32);
+  const source = Array.isArray(label) ? label : [label];
+  const lines = source.flatMap((line) => wrap(line, size, w - 36)).filter(Boolean);
+  const lh = size + 10;
+  const needed = lines.length * lh + (extra.badge ? 28 : 20);
+  if (lines.length && h < needed) h = needed;
+  s.ensure(y + h + 8);
   s.rounded(x, y, w, h, extra.r ?? 14, {
     fill,
     strokeWidth: extra.strokeWidth ?? 2.2,
@@ -148,21 +183,21 @@ function card(s, x, y, w, h, label, fill, extra = {}) {
     disableMultiStroke: Boolean(extra.dash),
     stroke: extra.stroke ?? INK,
   });
-  const lh = size + 7;
   let ty = y + (h - lines.length * lh) / 2 + size - 1;
   for (const line of lines) {
     s.text(x + w / 2, ty, line, { size, anchor: "middle", fill: extra.color ?? INK });
     ty += lh;
   }
   if (extra.badge) {
-    badge(s, x + w / 2, y + h - 2, extra.badge, extra.badgeFill ?? "#fff");
+    badge(s, x + w / 2, y + h - 2, extra.badge, extra.badgeFill ?? "#fff", w - 8);
   }
   return { x, y, w, h, cx: x + w / 2, cy: y + h / 2, right: x + w, bottom: y + h };
 }
 
-function badge(s, cx, cy, label, fill) {
-  const size = 15;
-  const w = measure(label, size) + 20;
+function badge(s, cx, cy, label, fill, maxWidth = 320) {
+  let size = 18;
+  while (size > 13 && measure(label, size) + 18 > maxWidth) size -= 1;
+  const w = measure(label, size) + 18;
   const h = 26;
   s.rounded(cx - w / 2, cy - h / 2, w, h, 8, {
     fill,
@@ -173,9 +208,10 @@ function badge(s, cx, cy, label, fill) {
 }
 
 function note(s, x, y, w, text, fill = PINK) {
-  const size = 17;
-  const lines = wrap(text, size, w - 28);
-  const h = 22 + lines.length * 23 + 14;
+  const size = 20;
+  const lines = wrap(text, size, w - 36);
+  const lh = size + 8;
+  const h = 28 + lines.length * lh + 16;
   s.rounded(x, y, w, h, 8, { fill, roughness: 0.9, strokeWidth: 1.8 });
   const fold = 16;
   s.polygon(
@@ -186,15 +222,16 @@ function note(s, x, y, w, text, fill = PINK) {
     ],
     { fill: "#ffa8c5", strokeWidth: 1.4, roughness: 0.6 },
   );
-  let ty = y + 28;
+  let ty = y + 32;
   for (const line of lines) {
-    s.text(x + 14, ty, line, { size, anchor: "start" });
-    ty += 23;
+    s.text(x + 16, ty, line, { size, anchor: "start" });
+    ty += lh;
   }
+  s.ensure(y + h + 8);
   return h;
 }
 
-function frame(s, x, y, w, h, title, color = "#364fc7") {
+function frame(s, x, y, w, h, title, color = "#364fc7", titleAt = 16) {
   s.rounded(x, y, w, h, 18, {
     fill: "#fffdf6",
     stroke: color,
@@ -204,21 +241,24 @@ function frame(s, x, y, w, h, title, color = "#364fc7") {
     disableMultiStroke: true,
   });
   if (title) {
-    const size = 18;
+    const size = 20;
     const tw = measure(title, size) + 22;
-    s.rounded(x + 16, y - 14, tw, 28, 7, {
+    s.rounded(x + titleAt, y - 14, tw, 28, 7, {
       fill: "#edf2ff",
       stroke: color,
       strokeWidth: 1.7,
       roughness: 0.55,
     });
-    s.text(x + 16 + tw / 2, y + 6, title, { size, anchor: "middle" });
+    s.text(x + titleAt + tw / 2, y + 6, title, { size, anchor: "middle" });
   }
 }
 
 function banner(s, x, y, w, h, text) {
-  const size = 18;
-  const lines = wrap(text, size, w - 36);
+  const size = 20;
+  const lines = wrap(text, size, w - 40);
+  const lh = size + 8;
+  const needed = lines.length * lh + 28;
+  if (h < needed) h = needed;
   s.rounded(x, y, w, h, 14, {
     fill: "#fff",
     stroke: "#868e96",
@@ -227,15 +267,15 @@ function banner(s, x, y, w, h, text) {
     strokeLineDash: [8, 6],
     disableMultiStroke: true,
   });
-  const lh = 24;
-  let ty = y + (h - lines.length * lh) / 2 + 16;
+  let ty = y + (h - lines.length * lh) / 2 + size * 0.8;
   for (const line of lines) {
     s.text(x + 18, ty, line, { size, anchor: "start", fill: MUTED });
     ty += lh;
   }
+  s.ensure(y + h + 8);
 }
 
-function arrow(s, x1, y1, x2, y2, { color = INK, label = "", size = 16 } = {}) {
+function arrow(s, x1, y1, x2, y2, { color = INK, label = "", size = 18, labelWidth = 140 } = {}) {
   const ang = Math.atan2(y2 - y1, x2 - x1);
   const head = 13;
   const xh = x2 - Math.cos(ang) * (head - 2);
@@ -256,14 +296,19 @@ function arrow(s, x1, y1, x2, y2, { color = INK, label = "", size = 16 } = {}) {
     const my = (y1 + y2) / 2;
     const ox = Math.cos(ang + Math.PI / 2) * 16;
     const oy = Math.sin(ang + Math.PI / 2) * 16;
-    const tw = measure(label, size);
-    s.rounded(mx + ox - tw / 2 - 8, my + oy - 16, tw + 16, 24, 6, {
+    const lines = wrap(label, size, labelWidth);
+    const lh = size + 2;
+    const tw = Math.max(...lines.map((line) => measure(line, size)));
+    const blockH = lines.length * lh + 8;
+    s.rounded(mx + ox - tw / 2 - 8, my + oy - blockH / 2, tw + 16, blockH, 6, {
       fill: PAPER,
       stroke: PAPER,
       strokeWidth: 0.4,
       roughness: 0.2,
     });
-    s.text(mx + ox, my + oy + 2, label, { size, anchor: "middle", fill: MUTED });
+    lines.forEach((line, index) => {
+      s.text(mx + ox, my + oy - blockH / 2 + size + index * lh, line, { size, anchor: "middle", fill: MUTED });
+    });
   }
 }
 
@@ -282,9 +327,17 @@ function polyArrow(s, points, options = {}) {
 
 function legend(s, x, y, w, items) {
   const cols = 2;
-  const rowH = 34;
-  const rows = Math.ceil(items.length / cols);
-  const h = 28 + rows * rowH;
+  const size = 18;
+  const colW = w / cols - 78;
+  const wrapped = items.map((item) => wrap(item.label, size, colW));
+  const rowCount = Math.ceil(items.length / cols);
+  const rowHeights = [];
+  for (let row = 0; row < rowCount; row += 1) {
+    const left = wrapped[row * 2]?.length ?? 1;
+    const right = wrapped[row * 2 + 1]?.length ?? 1;
+    rowHeights.push(Math.max(left, right, 1) * (size + 6) + 12);
+  }
+  const h = 40 + rowHeights.reduce((sum, value) => sum + value, 0);
   s.rounded(x, y, w, h, 12, {
     fill: "#fff",
     stroke: "#495057",
@@ -293,19 +346,27 @@ function legend(s, x, y, w, items) {
     strokeLineDash: [7, 6],
     disableMultiStroke: true,
   });
-  s.text(x + 16, y + 22, "Legenda", { size: 16, anchor: "start", fill: MUTED });
-  items.forEach((item, index) => {
-    const col = index % cols;
-    const row = Math.floor(index / cols);
-    const ix = x + 18 + col * (w / cols);
-    const iy = y + 40 + row * rowH;
-    if (item.kind === "line") {
-      s.line(ix, iy + 8, ix + 28, iy + 8, { stroke: item.fill, strokeWidth: 2.4, roughness: 0.4 });
-    } else {
-      s.rounded(ix, iy, 26, 18, 4, { fill: item.fill, strokeWidth: 1.4, roughness: 0.45 });
+  s.text(x + 16, y + 26, "Legenda", { size: 18, anchor: "start", fill: MUTED });
+  let cursor = y + 46;
+  for (let row = 0; row < rowCount; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const index = row * cols + col;
+      const item = items[index];
+      if (!item) continue;
+      const ix = x + 18 + col * (w / cols);
+      const iy = cursor;
+      if (item.kind === "line") {
+        s.line(ix, iy + 8, ix + 28, iy + 8, { stroke: item.fill, strokeWidth: 2.6, roughness: 0.4 });
+      } else {
+        s.rounded(ix, iy, 26, 18, 4, { fill: item.fill, strokeWidth: 1.4, roughness: 0.45 });
+      }
+      wrapped[index].forEach((line, lineIndex) => {
+        s.text(ix + 38, iy + 16 + lineIndex * (size + 6), line, { size, anchor: "start" });
+      });
     }
-    s.text(ix + 36, iy + 15, item.label, { size: 16, anchor: "start" });
-  });
+    cursor += rowHeights[row];
+  }
+  s.ensure(y + h + 20);
   return h;
 }
 
@@ -333,8 +394,8 @@ function figura1() {
   banner(s, 676, 28, 648, 96, "Recorte: o ETL processa o Sudeste. Agrupamento, predição e chat ficam nos 853 municípios de Minas Gerais.");
 
   const csv = card(s, 48, 180, 230, 96, ["CSV wide", "SIDRA 5457"], BLUE, { badge: "fonte única", badgeFill: YELLOW });
-  const etl = card(s, 390, 180, 210, 96, "ETL", ORANGE, { badge: "Pandas / Polars", badgeFill: "#fff" });
-  const store = card(s, 710, 168, 300, 120, ["Parquet e", "PostgreSQL 16"], GREEN, { badge: "pgvector", badgeFill: CYAN });
+  const etl = card(s, 440, 180, 200, 96, "ETL", ORANGE, { badge: "Pandas / Polars", badgeFill: "#fff" });
+  const store = card(s, 760, 168, 270, 120, ["Parquet e", "PostgreSQL 16"], GREEN, { badge: "pgvector", badgeFill: CYAN });
   arrow(s, csv.right + 6, csv.cy, etl.x - 6, etl.cy, { label: "extrai blocos" });
   arrow(s, etl.right + 6, etl.cy, store.x - 6, store.cy, { label: "persiste" });
 
@@ -358,10 +419,10 @@ function figura1() {
   arrow(s, ml.cx, ml.bottom + 8, ui.cx, ui.y - 6, { label: "tabelas prontas" });
 
   note(s, 48, 620, 330, "O café total já agrega arábica e canephora. Somar as três séries contaria a lavoura duas vezes.");
-  note(s, 48, 820, 340, "A interface lê as tabelas do ETL, do agrupamento, da predição e da consulta. Ela não reajusta modelos.");
-  note(s, 1040, 180, 280, "O índice HNSW fica no PostgreSQL e serve só ao ramo documental.");
+  const interfaceNote = note(s, 48, 820, 340, "A interface lê as tabelas do ETL, do agrupamento, da predição e da consulta. Ela não reajusta modelos.");
+  note(s, 1055, 180, 270, "O índice HNSW fica no PostgreSQL e serve só ao ramo documental.");
 
-  legend(s, 36, 980, 1288, [
+  legend(s, 36, Math.max(1000, 820 + interfaceNote + 28), 1288, [
     { fill: BLUE, label: "Fonte ou consulta" },
     { fill: ORANGE, label: "Processamento" },
     { fill: GREEN, label: "Persistência" },
@@ -428,10 +489,10 @@ function figura3() {
     ["volatilidade", "desvio da produção"],
   ];
   const relBoxes = relativas.map((lines, i) =>
-    card(s, 340, 168 + i * 120, 280, 100, lines, PURPLE, { size: 20 }),
+    card(s, 380, 168 + i * 120, 250, 100, lines, PURPLE, { size: 20 }),
   );
   const escBoxes = escala.map((lines, i) =>
-    card(s, 340, 560 + i * 120, 280, 100, lines, ORANGE, { size: 20 }),
+    card(s, 380, 560 + i * 120, 250, 100, lines, ORANGE, { size: 20 }),
   );
   arrow(s, serie.right + 4, serie.y + 36, relBoxes[0].x - 6, relBoxes[0].cy);
   arrow(s, serie.right + 4, serie.cy, relBoxes[1].x - 6, relBoxes[1].cy, { label: "calcula" });
@@ -455,7 +516,7 @@ function figura3() {
   }
   arrow(s, railX, relBoxes[0].cy, 734, 275, { color: "#2b8a3e", label: "as seis" });
 
-  frame(s, 700, 560, 620, 340, "Teste de sensibilidade", "#e67700");
+  frame(s, 700, 560, 620, 340, "Teste de sensibilidade", "#e67700", 210);
   const sensCard = card(s, 740, 620, 540, 100, ["só produtividade, CAGR e CV", "não grava em clusters"], YELLOW, { size: 20 });
   note(s, 740, 750, 540, "Área, valor e volatilidade saem desta matriz. O teste não substitui a partição principal.");
   arrow(s, relBoxes[2].right + 4, relBoxes[2].cy, sensCard.x - 6, sensCard.cy, { color: "#e67700", label: "só as três" });
@@ -480,7 +541,7 @@ function figura4() {
 
   const matriz = card(s, 40, 170, 280, 110, ["matriz de MG", "par município–cultura"], BLUE, { badge: "853 no teto", badgeFill: YELLOW });
   const drop = card(s, 390, 170, 280, 110, ["exclui perfil", "incompleto"], YELLOW);
-  const scaler = card(s, 740, 170, 250, 110, "StandardScaler", PURPLE);
+  const scaler = card(s, 720, 170, 310, 110, "StandardScaler", PURPLE);
   arrow(s, matriz.right + 4, matriz.cy, drop.x - 4, drop.cy);
   arrow(s, drop.right + 4, drop.cy, scaler.x - 4, scaler.cy);
 
@@ -526,7 +587,7 @@ function figura5() {
   banner(s, 696, 24, 628, 96, "O modelo de linguagem não escreve SQL. Sem chave de API, o número da ferramenta ainda aparece.");
 
   const frase = card(s, 40, 190, 200, 90, "frase", BLUE);
-  const parser = card(s, 320, 180, 240, 110, ["parser", "de regras"], ORANGE);
+  const parser = card(s, 370, 180, 230, 110, ["parser", "de regras"], ORANGE);
 
   frame(s, 620, 150, 700, 520, "Caminho do número citado", "#1864ab");
   const recusa = card(s, 660, 210, 280, 90, ["recusa", "clima, preço, outro estado"], RED, { size: 18 });
@@ -539,9 +600,9 @@ function figura5() {
   arrow(s, parser.right + 4, parser.bottom - 10, sql.x - 4, sql.cy, { color: "#2b8a3e", label: "catálogo" });
   arrow(s, sql.cx, sql.bottom + 4, numero.cx, numero.y - 4, { label: "fato devolvido" });
 
-  frame(s, 36, 720, 1288, 280, "Ramo documental — não calcula tonelada", "#9c36b5");
+  frame(s, 36, 720, 1288, 280, "Ramo documental — não calcula tonelada", "#9c36b5", 560);
   const texto = card(s, 60, 790, 280, 110, ["texto analítico", "por município e cultura"], PINK, { size: 18 });
-  const emb = card(s, 390, 790, 280, 110, ["embedding", "text-embedding-3-small"], PURPLE, { size: 18 });
+  const emb = card(s, 370, 790, 330, 120, ["embedding", "text-embedding-3-small"], PURPLE, { size: 16 });
   const idx = card(s, 720, 790, 280, 110, ["documentos_rag", "índice HNSW"], GREEN, { size: 18 });
   const resp = card(s, 1050, 790, 240, 110, ["trechos para", "glossário e perfil"], CYAN, { size: 18 });
   arrow(s, texto.right + 4, texto.cy, emb.x - 4, emb.cy);
@@ -596,13 +657,15 @@ function figura6() {
   ];
   const boxes = steps.map((step, i) => {
     const x = 40 + i * 360;
-    const y = 170;
-    const box = card(s, x, y, 330, 300, "", step.fill, { r: 16 });
+    const y = 180;
+    const wrapped = step.lines.flatMap((line) => wrap(line, 18, 290));
+    const h = 132 + wrapped.length * 34;
+    const box = card(s, x, y, 330, h, "", step.fill, { r: 16 });
     s.ellipse(x + 42, y + 48, 52, 52, { fill: "#fff", strokeWidth: 2, roughness: 0.7 });
     s.text(x + 42, y + 56, step.n, { size: 26, anchor: "middle" });
-    s.text(x + 190, y + 56, step.title, { size: 24, anchor: "middle" });
-    step.lines.forEach((line, lineIndex) => {
-      s.text(x + 24, y + 120 + lineIndex * 40, line, { size: 18, anchor: "start" });
+    s.text(x + 84, y + 56, step.title, { size: 20, anchor: "start" });
+    wrapped.forEach((line, lineIndex) => {
+      s.text(x + 22, y + 116 + lineIndex * 34, line, { size: 18, anchor: "start" });
     });
     return box;
   });
@@ -610,10 +673,12 @@ function figura6() {
     arrow(s, boxes[i].right + 4, boxes[i].cy, boxes[i + 1].x - 4, boxes[i + 1].cy);
   }
 
-  note(s, 40, 520, 680, "O Capítulo 5 lê os report.json arquivados. Uma reexecução pode mudar o run_id e não substitui aqueles números.");
-  note(s, 760, 520, 680, "Há checkpoints CP0 a CP8. Não existe CP7. O agrupamento citado é o results-v5; a predição citada é o results-v6.");
-
-  legend(s, 36, 700, 1408, [
+  const below = Math.max(...boxes.map((box) => box.bottom)) + 28;
+  const noteH = Math.max(
+    note(s, 40, below, 680, "O Capítulo 5 lê os report.json arquivados. Uma reexecução pode mudar o run_id e não substitui aqueles números."),
+    note(s, 760, below, 680, "Há checkpoints CP0 a CP8. Não existe CP7. O agrupamento citado é o results-v5; a predição citada é o results-v6."),
+  );
+  legend(s, 36, below + noteH + 24, 1408, [
     { fill: BLUE, label: "Ambiente e migrações" },
     { fill: ORANGE, label: "Dado bruto até o banco" },
     { fill: PURPLE, label: "Features, grupos e previsão" },
@@ -658,15 +723,15 @@ function figura7() {
   });
   note(s, 950, 630, 384, "O artefato best_model pode escolher a persistência. Foi o caso de milho e canephora.");
 
-  const refit = card(s, 180, 800, 520, 100, ["previsão do teste", "reajuste com anos até 2019"], PURPLE, { size: 22 });
-  const compare = card(s, 780, 800, 500, 100, ["compara o MAE do escolhido", "com o MAE da persistência"], YELLOW, { size: 20 });
+  const refit = card(s, 180, 880, 520, 100, ["previsão do teste", "reajuste com anos até 2019"], PURPLE, { size: 22 });
+  const compare = card(s, 780, 880, 500, 100, ["compara o MAE do escolhido", "com o MAE da persistência"], YELLOW, { size: 20 });
   arrow(s, chosen.cx, chosen.bottom + 4, refit.cx, refit.y - 4, { label: "depois da escolha" });
   arrow(s, refit.right + 4, refit.cy, compare.x - 4, compare.cy);
 
-  note(s, 48, 940, 640, "One-step: em cada ano do teste, os lags vêm da história real. Isso não é uma trajetória de seis anos feita em 2019.");
-  note(s, 720, 940, 630, "O multi-step congela área e rendimento no último ano de treino. É diagnóstico e não substitui a Tabela 7.");
+  note(s, 48, 1020, 640, "One-step: em cada ano do teste, os lags vêm da história real. Isso não é uma trajetória de seis anos feita em 2019.");
+  note(s, 720, 1020, 630, "O multi-step congela área e rendimento no último ano de treino. É diagnóstico e não substitui a Tabela 7.");
 
-  legend(s, 36, 1100, 1328, [
+  legend(s, 36, 1180, 1328, [
     { fill: ORANGE, label: "Janela usada para ajustar a nota de seleção" },
     { fill: YELLOW, label: "Validação ou comparação de MAE" },
     { fill: GREEN, label: "Teste, ou baseline de persistência" },
@@ -689,16 +754,16 @@ function figura8() {
     { x: 1060, label: "Modelo", fill: PURPLE },
   ];
   for (const actor of actors) {
-    card(s, actor.x, 140, 230, 70, actor.label, actor.fill, { size: 22 });
+    card(s, actor.x, 176, 230, 70, actor.label, actor.fill, { size: 22 });
   }
   const life = actors.map((actor) => actor.x + 115);
 
-  frame(s, 40, 240, 620, 150, "alt  fora do escopo", "#c92a2a");
-  frame(s, 40, 410, 620, 140, "alt  pergunta incompleta", "#e67700");
-  frame(s, 40, 570, 1280, 480, "senão  catálogo fechado", "#2b8a3e");
-  frame(s, 80, 760, 1200, 250, "opt  somente com chave de API", "#9c36b5");
+  frame(s, 40, 270, 620, 150, "alt  fora do escopo", "#c92a2a");
+  frame(s, 40, 440, 620, 140, "alt  pergunta incompleta", "#e67700");
+  frame(s, 40, 600, 1280, 480, "senão  catálogo fechado", "#2b8a3e");
+  frame(s, 80, 790, 1200, 250, "opt  somente com chave de API", "#9c36b5");
   for (const x of life) {
-    s.line(x, 214, x, 1080, {
+    s.line(x, 252, x, 1110, {
       stroke: "#868e96",
       strokeWidth: 1.6,
       roughness: 0.4,
@@ -707,14 +772,14 @@ function figura8() {
     });
   }
 
-  arrow(s, life[0], 300, life[1], 300, { label: "fora do escopo", color: "#c92a2a" });
-  arrow(s, life[1], 350, life[0], 350, { label: "recusa", color: "#c92a2a" });
-  arrow(s, life[1], 490, life[0], 490, { label: "esclarecimento", color: "#e67700" });
-  arrow(s, life[1], 640, life[2], 640, { label: "SQL com parâmetros", color: "#2b8a3e" });
-  arrow(s, life[2], 700, life[0], 700, { label: "número citado, sempre", color: "#2b8a3e" });
-  arrow(s, life[2], 830, life[3], 830, { label: "fatos já devolvidos", color: "#9c36b5" });
-  arrow(s, life[3], 900, life[0], 900, { label: "narrativa, se os números batem", color: "#2b8a3e" });
-  arrow(s, life[3], 960, life[0], 960, { label: "senão, narrativa omitida", color: "#c92a2a" });
+  arrow(s, life[0], 330, life[1], 330, { label: "fora do escopo", color: "#c92a2a" });
+  arrow(s, life[1], 380, life[0], 380, { label: "recusa", color: "#c92a2a" });
+  arrow(s, life[1], 520, life[0], 520, { label: "esclarecimento", color: "#e67700" });
+  arrow(s, life[1], 670, life[2], 670, { label: "SQL com parâmetros", color: "#2b8a3e" });
+  arrow(s, life[2], 730, life[0], 730, { label: "número citado, sempre", color: "#2b8a3e" });
+  arrow(s, life[2], 860, life[3], 860, { label: "fatos já devolvidos", color: "#9c36b5" });
+  arrow(s, life[3], 900, life[0], 900, { label: "narrativa, se os números batem", color: "#2b8a3e", labelWidth: 240 });
+  arrow(s, life[3], 1005, life[0], 1005, { label: "senão, narrativa omitida", color: "#c92a2a", labelWidth: 240 });
 
   legend(s, 36, 1120, 1288, [
     { fill: BLUE, label: "Pergunta e resposta vistas na tela" },
