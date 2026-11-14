@@ -94,19 +94,11 @@ Este capítulo materializa o delineamento do Capítulo 3. Em vez de tratar ETL, 
 
 ## 4.1 Visão geral da arquitetura
 
-O fluxo em camadas transforma o CSV wide da SIDRA 5457 em painel normalizado, persiste-o em banco relacional, alimenta features, agrupamento e predição e, por fim, expõe consulta e visualização. O recorte analítico principal é Minas Gerais; o ETL processa também SP, RJ e ES. Essa sequência garante que todos os módulos posteriores consumam o mesmo contrato de dados e que as evidências do Capítulo 5 sejam rastreáveis a uma única fonte.
+O fluxo em camadas transforma o CSV wide da SIDRA 5457 em painel normalizado, persiste-o em banco relacional, alimenta features, agrupamento e predição e, por fim, expõe consulta e visualização. O recorte analítico principal é Minas Gerais; o ETL processa também SP, RJ e ES. O índice HNSW fica no PostgreSQL e serve só ao ramo documental. A Figura 1 mostra esse contrato único, da tabela à tela.
 
-Figura 1 — Arquitetura em camadas, da tabela SIDRA 5457 ao Streamlit.
+![Figura 1 — Arquitetura em camadas, da tabela SIDRA 5457 à consulta e ao Streamlit.](figuras/figura-01.png)
 
-```mermaid
-flowchart TD
-  csv["CSV wide SIDRA 5457"] --> etl["ETL"]
-  etl --> store["Parquet e PostgreSQL"]
-  store --> feat["features"]
-  feat --> ml["agrupamento e predição"]
-  ml --> consulta["consulta"]
-  consulta --> tela["Streamlit"]
-```
+Figura 1 — Arquitetura em camadas, da tabela SIDRA 5457 à consulta e ao Streamlit.
 
 Tabela 1 — Stack tecnológica consolidada.
 
@@ -134,21 +126,11 @@ Tabela 2 — Tratamento de sentinelas do IBGE (convenções SIDRA).
 | `..` | Valor não se aplica | Convertido para nulo |
 | `...` | Valor não disponível | Convertido para nulo |
 
-O símbolo `X` (valor inibido para preservar o informante) não entra no mapa de sentinelas desta execução; se aparecer em extrato futuro, deverá ser tratado explicitamente. Após a limpeza, aplica-se filtro regional ao Sudeste. O resultado totaliza 259.272 linhas (1.662 × 6 × 26), acompanhado de relatório de qualidade. A contagem corresponde aos municípios identificados no extrato, não à totalidade oficial de 1.668 municípios da região; a diferença de seis casos permanece como limitação de cobertura. O pipeline é determinístico e coberto por testes automatizados. Esse painel constitui a entrada única da persistência e das etapas analíticas seguintes.
+O símbolo `X` (valor inibido para preservar o informante) não entra no mapa de sentinelas desta execução; se aparecer em extrato futuro, deverá ser tratado explicitamente. Após a limpeza, aplica-se filtro regional ao Sudeste. O resultado totaliza 259.272 linhas (1.662 × 6 × 26), acompanhado de relatório de qualidade. A contagem corresponde aos municípios identificados no extrato, seis a menos que a malha regional de 1.668; a diferença segue sem auditoria. Minas Gerais entra com 853 municípios. O pipeline é determinístico e coberto por testes automatizados. A Figura 2 resume essa transformação.
+
+![Figura 2 — ETL da SIDRA 5457: blocos, sentinelas, filtro do Sudeste e painel de 259.272 linhas.](figuras/figura-02.png)
 
 Figura 2 — ETL da SIDRA 5457: blocos, sentinelas, filtro do Sudeste e painel de 259.272 linhas.
-
-```mermaid
-flowchart TD
-  bloco["blocos Variável - no CSV wide"] --> longo["painel município-ano-cultura"]
-  longo --> traco["- convertido para 0.0"]
-  longo --> conf[".. convertido para nulo, não se aplica"]
-  longo --> na["... convertido para nulo, não disponível"]
-  traco --> filtro["filtro regional: Sudeste"]
-  conf --> filtro
-  na --> filtro
-  filtro --> parquet["Parquet: 259.272 linhas"]
-```
 
 ## 4.3 Camada de persistência
 
@@ -181,55 +163,25 @@ Tabela 4 — Features do perfil município–cultura.
 | area_media | Escala de plantio | Média de area_plantada |
 | valor_medio | Valor econômico médio nominal | Média de valor_producao, em R$ 1.000 correntes |
 
-Figura 3 — Features do par município–cultura. A partição principal usa as seis colunas; o teste de sensibilidade (seção 5.2.1) retém produtividade média, CAGR e CV.
+A Figura 3 separa as seis colunas da partição principal das três colunas relativas do teste de sensibilidade.
 
-```mermaid
-flowchart TD
-  serie["série histórica 2000–2025"] --> pm["produtividade_media"]
-  serie --> cagr["cagr: exp de beta menos 1, OLS log-linear"]
-  serie --> vol["volatilidade em toneladas"]
-  serie --> cv["cv: sigma / mu"]
-  serie --> area["area_media"]
-  serie --> valor["valor_medio"]
-  pm --> v5["partição principal: seis colunas"]
-  cagr --> v5
-  vol --> v5
-  cv --> v5
-  area --> v5
-  valor --> v5
-  pm --> v6["teste de sensibilidade"]
-  cagr --> v6
-  cv --> v6
-  vol --> ret["teste retira área, valor e volatilidade"]
-  area --> ret
-  valor --> ret
-```
+![Figura 3 — Features do par município–cultura. A partição principal usa as seis colunas; o teste de sensibilidade retém produtividade média, CAGR e CV.](figuras/figura-03.png)
+
+Figura 3 — Features do par município–cultura. A partição principal usa as seis colunas; o teste de sensibilidade retém produtividade média, CAGR e CV.
 
 ## 4.5 Módulo de agrupamento
 
 O agrupamento segmenta municípios mineiros cultura a cultura. As features são padronizadas com StandardScaler. O K-Means seleciona K ∈ {2,…,10} pela maior silhueta in-sample; a curva de inércia permanece no relatório para auditoria e não escolhe o K. O DBSCAN percorre a grade eps ∈ {0,3; 0,5; 0,7; 1,0; 1,5; 2,0} e min_samples ∈ {3; 5; 10}, descartando configurações com mais de 15% de ruído. O limite é uma decisão operacional, não um valor universal, e restringe comparações a partições que preservem ao menos 85% da amostra. As métricas são Silhouette, Davies-Bouldin e Calinski-Harabasz, acompanhadas de diagnósticos de PC1 e cobertura. Municípios com features incompletas são excluídos por cultura.
 
-O K-Means fornece a partição operacional porque atribui todos os casos elegíveis e produz centroides diretamente interpretáveis pela interface; o DBSCAN funciona como contraste de densidade, não como vencedor automático pela maior silhueta. A partição principal grava em `clusters` e alimenta a interface, enquanto o teste de sensibilidade sem features de escala não grava em `clusters`. Desse modo, o módulo entrega perfis históricos ao sistema, mas não interfere na matriz temporal usada pela predição.
+O K-Means fornece a partição operacional porque atribui todos os casos elegíveis e produz centroides diretamente interpretáveis pela interface; o DBSCAN funciona como contraste de densidade, não como vencedor automático pela maior silhueta. A tabela `clusters` grava K-Means e DBSCAN; a tela usa a partição K-Means. O teste de sensibilidade sem features de escala não grava em `clusters`. A Figura 4 separa esses dois ramos.
 
-Figura 4 — Agrupamento por cultura. A tela permanece na partição principal; o ramo de sensibilidade não grava em `clusters`.
+![Figura 4 — Agrupamento por cultura. A tabela clusters grava K-Means e DBSCAN; a tela usa o K-Means; a sensibilidade não grava.](figuras/figura-04.png)
 
-```mermaid
-flowchart TD
-  matriz["matriz por cultura, municípios de Minas Gerais"] --> scaler["StandardScaler"]
-  scaler --> km["K-Means: K de 2 a 10 pelo maior Silhouette"]
-  scaler --> db["DBSCAN: grade de eps e min_samples"]
-  db --> ruido["descarte se ruído acima de 15%"]
-  km --> met["Silhouette, Davies-Bouldin, Calinski-Harabasz, PC1"]
-  ruido --> met
-  met --> clusters["tabela clusters"]
-  clusters --> tela["tela na partição principal"]
-  v6in["sensibilidade: produtividade média, CAGR e CV"] --> v6k["K pelo maior Silhouette entre 2 e 10"]
-  v6k --> v6out["não grava em clusters"]
-```
+Figura 4 — Agrupamento por cultura. A tabela `clusters` grava K-Means e DBSCAN; a tela usa o K-Means; a sensibilidade não grava.
 
 ## 4.6 Módulo de predição
 
-O módulo estima `quantidade_produzida` por município e cultura a partir do painel anual, independentemente dos rótulos produzidos pelo agrupamento. A validação respeita a ordem temporal (Bergmeir; Benítez, 2012; Cerqueira; Torgo; Mozetič, 2020): treino com ano ≤ 2019 e teste 2020–2025, sem embaralhamento. Para responder a H2, seleciona-se o modelo supervisionado de menor RMSE de validação em 2018–2019, com ajuste em ano ≤ 2017, e compara-se seu MAE de teste com o da persistência. O artefato operacional `best_model` aplica o mesmo critério a todos os métodos, inclusive à persistência; por isso, ela própria é selecionada para milho e canephora. Em nenhum caso o RMSE de teste participa da escolha (ADR 011).
+O módulo estima `quantidade_produzida` por município e cultura a partir do painel anual, independentemente dos rótulos produzidos pelo agrupamento. A validação respeita a ordem temporal (Bergmeir; Benítez, 2012; Cerqueira; Torgo; Mozetič, 2020): treino com ano ≤ 2019 e teste 2020–2025, sem embaralhamento. Para responder a H2, seleciona-se o modelo supervisionado de menor RMSE de validação em 2018–2019, com ajuste em ano ≤ 2017. Depois da escolha, a previsão do teste é reajustada com os anos até 2019 e comparada, em MAE, à persistência. O artefato operacional `best_model` aplica o mesmo critério a todos os métodos, inclusive à persistência; por isso, ela própria é selecionada para milho e canephora. Em nenhum caso o RMSE de teste participa da escolha (ADR 011).
 
 A execução analisada é `docs/cp5-prediction/results-v6/report.json` (`run_id` `d40ad180-f683-4b61-b186-036987aa9bd2`, gerado em 2026-10-24), com 84.255 linhas persistidas em `predicoes`. A escolha pelo RMSE de teste, usada em execução anterior, não é a reportada.
 
@@ -249,26 +201,13 @@ A avaliação principal é one-step: para cada ano do teste, os lags vêm da his
 
 ## 4.7 Consulta: número citado e ramo documental
 
-A consulta consome o mesmo banco produzido pelo ETL e combina dois caminhos (Figura 5). O caminho principal — e a contribuição — é o da consulta estruturada com número citado: parser de regras, ferramenta SQL parametrizada, fatos devolvidos e narrativa condicionada à presença de cada número na ferramenta (ADR 007). Sem chave de API, o número ainda é exibido. Com chave, a narrativa só permanece se cada número da frase estiver na ferramenta; caso contrário, a frase é omitida. O modelo de linguagem não escreve SQL.
+A consulta consome o mesmo banco produzido pelo ETL e combina dois caminhos (Figura 5). O caminho principal — e a contribuição — é o da consulta estruturada com número citado: parser de regras, ferramenta SQL parametrizada e fato devolvido (ADR 007). Clima, preço, município de outro estado e ano fora de 2000–2025 são recusados. Se faltou município, cultura ou ano, a resposta pede esclarecimento e não consulta o número. Sem chave de API, o número da ferramenta ainda aparece. Com chave, a narrativa só permanece se cada número da frase estiver na ferramenta; caso contrário, a frase é omitida. O modelo de linguagem não escreve SQL.
 
 O caminho secundário transforma resultados de features, agrupamento e predição em documentos analíticos por município e cultura, gera embeddings (`text-embedding-3-small`) e recupera trechos para perguntas sem ferramenta dedicada, como glossário e perfil. Esse ramo aproxima-se da RAG textual de Lewis et al. (2020); produção, ranking e backtest dependem da consulta estruturada, não da recuperação semântica. Portanto, “RAG” descreve apenas o ramo documental, enquanto “consulta fundamentada por ferramentas” descreve o mecanismo numérico principal.
 
-Figura 5 — Dois caminhos de consulta. O superior é o número citado; o inferior é o ramo documental.
+![Figura 5 — Dois caminhos de consulta. O superior é o número citado; o inferior é o ramo documental, que não calcula tonelada.](figuras/figura-05.png)
 
-```mermaid
-flowchart TD
-  frase["frase"] --> parser["parser de regras"]
-  parser --> intencao["intenção"]
-  intencao --> sql["ferramenta SQL com parâmetros"]
-  sql --> numero["número citado"]
-  numero --> narrativa["narrativa só com fatos da ferramenta"]
-  narrativa --> omissao["número ausente na ferramenta é omitido"]
-  intencao --> recusa["recusa: clima, preço, ano fora de 2000–2025"]
-  doc["texto analítico por município e cultura"] --> emb["embedding text-embedding-3-small"]
-  emb --> indice["documentos_rag e índice HNSW"]
-  indice --> fontes["fontes recuperadas"]
-  fontes --> geracao["geração de resposta"]
-```
+Figura 5 — Dois caminhos de consulta. O superior é o número citado; o inferior é o ramo documental, que não calcula tonelada.
 
 Os documentos incluem produção média, CAGR, estabilidade (CV), cluster da partição principal e a previsão do método selecionado pelo artefato operacional para o ano de teste. A orquestração admite `gpt-4o-mini` ou `gemini-1.5-flash`, configurável por ambiente.
 
@@ -278,16 +217,11 @@ A interface Streamlit expõe Dashboard (mapa por cluster), Análise Municipal (s
 
 ## 4.9 Organização e reprodutibilidade
 
-A reprodutibilidade é apoiada por `RANDOM_STATE = 42`, versionamento de resultados em `docs/cp{N}-*/results-v*/`, ADRs e CI (lint, typecheck, testes), em espírito alinhado aos princípios FAIR de rastreabilidade (Wilkinson et al., 2016). A sequência completa de execução consta do Apêndice A. Assim, a arquitetura do Capítulo 4 fecha o caminho do dado bruto à evidência auditável, preparando a leitura crítica dos resultados.
+A reprodutibilidade é apoiada por `RANDOM_STATE = 42`, versionamento de resultados em `docs/cp{N}-*/results-v*/`, ADRs e CI (lint, typecheck, testes), em espírito alinhado aos princípios FAIR de rastreabilidade (Wilkinson et al., 2016). A Figura 6 ordena a execução, do dado bruto à interface. O detalhe de cada comando está no Apêndice A. Antes de reexecutar, registra-se `git rev-parse HEAD`, porque um processamento novo gera outro `run_id`. Há checkpoints CP0 a CP8; não existe CP7. O agrupamento citado é o `results-v5`; a predição citada é o `results-v6`.
 
-Figura 6 — Sequência de execução, do dado bruto à interface (detalhe no Apêndice A).
+![Figura 6 — Sequência de execução, do dado bruto à interface. O detalhe de cada comando está no Apêndice A.](figuras/figura-06.png)
 
-```mermaid
-flowchart TD
-  c1["1. infraestrutura e migrações"] --> c2["2. ETL e carga"]
-  c2 --> c3["3. features, agrupamento e predição"]
-  c3 --> c4["4. documentos e interface"]
-```
+Figura 6 — Sequência de execução, do dado bruto à interface. O detalhe de cada comando está no Apêndice A.
 
 # 5 Resultados e discussão
 
@@ -326,24 +260,11 @@ A área, observada apenas depois do ajuste, continua maior na mediana do grupo d
 
 ## 5.3 Predição no teste 2020–2025
 
-**Achado.** O alvo é a quantidade produzida. Para testar H2 sem confundir candidato supervisionado e baseline, a Tabela 7 apresenta o modelo supervisionado de menor RMSE de validação em 2018–2019 e o compara com a persistência. A persistência apresenta MAE menor nas seis culturas. No artefato operacional, que permite à persistência participar da seleção geral, ela é o `best_model` de milho e canephora.
+**Achado.** O alvo é a quantidade produzida. Para testar H2 sem confundir candidato supervisionado e baseline, a Tabela 7 apresenta o modelo supervisionado de menor RMSE de validação em 2018–2019 e o compara com a persistência. A persistência apresenta MAE menor nas seis culturas. No artefato operacional, que permite à persistência participar da seleção geral, ela é o `best_model` de milho e canephora. A Figura 7 separa a escolha, feita com ajuste até 2017, da previsão do teste, reajustada com anos até 2019. O RMSE de 2020–2025 não vota. A avaliação é one-step, com lags observados; o multi-step permanece diagnóstico e não substitui a Tabela 7.
 
-Figura 7 — Protocolo temporal da predição.
+![Figura 7 — Protocolo temporal da predição. A escolha usa o RMSE de validação; a comparação no teste usa o MAE.](figuras/figura-07.png)
 
-```mermaid
-flowchart TD
-  alvo["alvo: quantidade_produzida"] --> treino["treino com ano ≤ 2019"]
-  treino --> rl["Regressão Linear"]
-  treino --> ridge["Ridge"]
-  treino --> xgb["XGBoost"]
-  treino --> pers["Persistência: baseline separado"]
-  treino --> lw["alvo descentrado: exploração"]
-  rl --> sel["modelo supervisionado: menor RMSE em 2018–2019 com ajuste ≤ 2017"]
-  ridge --> sel
-  xgb --> sel
-  sel --> teste["teste 2020–2025, lags observados"]
-  teste --> comp["comparação com a persistência"]
-```
+Figura 7 — Protocolo temporal da predição. A escolha usa o RMSE de validação; a comparação no teste usa o MAE.
 
 Tabela 7 — Desempenho no teste 2020–2025 (MAE e RMSE em toneladas).
 
@@ -362,48 +283,21 @@ Tabela 7 — Desempenho no teste 2020–2025 (MAE e RMSE em toneladas).
 
 ## 5.4 O que o chat responde
 
-**Achado.** Depois de agrupamento e predição, a consulta estruturada fecha o terceiro eixo do problema de pesquisa. O caminho do número é parser, ferramenta SQL e número citado. Sem chave de API o número ainda sai; com chave, a narrativa só permanece se cada número da frase estiver na ferramenta.
+**Achado.** Depois de agrupamento e predição, a consulta estruturada fecha o terceiro eixo do problema de pesquisa. A Figura 8 mostra a sequência do número citado. Fora do escopo, a frase é recusada. Se a pergunta está incompleta, a resposta pede esclarecimento. No catálogo, o número da ferramenta sai antes de qualquer narrativa. Sem chave de API o número ainda sai; com chave, a narrativa só permanece se cada número da frase estiver na ferramenta. Se a frase do modelo traz número ausente, a narrativa cai e o número fica.
 
-Figura 8 — Sequência da consulta com número citado.
+![Figura 8 — Sequência da consulta com número citado. O número da ferramenta sai antes de qualquer narrativa.](figuras/figura-08.png)
 
-```mermaid
-sequenceDiagram
-  participant F as Frase
-  participant P as Parser de regras
-  participant S as Ferramenta SQL
-  participant M as Modelo de linguagem
-  F->>P: intenção
-  alt clima, preço ou ano fora de 2000–2025
-    P-->>F: recusa
-  else catálogo
-    P->>S: SQL com parâmetros
-    S-->>F: número citado
-    opt com chave de API
-      S->>M: fatos já devolvidos
-      alt cada número da frase está na ferramenta
-        M-->>F: narrativa
-      else número ausente na ferramenta
-        M-->>F: frase omitida
-      end
-    end
-  end
-```
+Figura 8 — Sequência da consulta com número citado. O número da ferramenta sai antes de qualquer narrativa.
 
 O catálogo cobre valor de um ano, série, variação, ranking, comparação, total estadual, participação, cluster, backtest e cobertura. “Café” sem variante é o total. A avaliação interna (v3: 291 rótulos; fidelidade 1,00 nas 40 primeiras perguntas de valor pontual; v4: 297 rótulos com acerto 1,00 de intenção e acordo da ferramenta em 134 consultas) mede acordo com gabarito elaborado pelo próprio autor. O arquivo de frases externas contém 0 frases; portanto, não há avaliação independente. O valor 1,00 descreve somente esse catálogo interno e não deve ser interpretado como acurácia geral do chat. Em conjunto com a seção 4.7, esse resultado sustenta H3 apenas no escopo fechado: o número citado coincide com a ferramenta, mas a generalização permanece aberta.
 
 ## 5.5 Hipóteses
 
-Figura 9 — Hipóteses de partida e vereditos medidos.
+Cada hipótese tem uma medida própria. As três usam o mesmo painel, com critérios diferentes. A Figura 9 reúne o veredito.
 
-```mermaid
-flowchart TD
-  p1["H1: perfis produtivos além da escala"] --> m1["medida: partição principal e sensibilidade"]
-  m1 --> r1["não confirmada: escala e outliers dominam"]
-  p2["H2: modelo supervisionado melhor que o ano anterior"] --> m2["medida: selecionado na validação vs persistência"]
-  m2 --> r2["não confirmada: persistência tem menor MAE"]
-  p3["H3: consulta fundamentada na tabela"] --> m3["medida: catálogo fechado"]
-  m3 --> r3["parcialmente sustentada: funciona no catálogo; sem avaliação externa"]
-```
+![Figura 9 — Hipóteses de partida e vereditos medidos.](figuras/figura-09.png)
+
+Figura 9 — Hipóteses de partida e vereditos medidos.
 
 H1 e H2 não se confirmam neste recorte. Em H1, a partição principal é dominada pela escala, e o teste sem variáveis absolutas produz menor separação ou grupos unitários de crescimento extremo. Em H2, nenhum modelo supervisionado selecionado apresenta MAE inferior ao da persistência. H3 é parcialmente sustentada: a consulta estruturada funciona no catálogo fechado com número citado, mas a generalização a frases não escritas pelo autor permanece não avaliada. Os três vereditos, portanto, decorrem da mesma cadeia de dados, porém de critérios distintos: estrutura do perfil histórico, erro temporal one-step e rastreabilidade do número citado.
 
