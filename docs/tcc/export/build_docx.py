@@ -370,6 +370,11 @@ def parse_blocks(text: str) -> list[tuple]:
         if not line.strip():
             index += 1
             continue
+        image = re.match(r"^!\[([^\]]+)\]\(([^)]+)\)\s*$", line.strip())
+        if image:
+            blocks.append(("image", image.group(1), image.group(2)))
+            index += 1
+            continue
         if line.startswith("```"):
             language = line[3:].strip()
             index += 1
@@ -818,12 +823,24 @@ class Thesis:
                 self.heading(level, text, in_summary=True)
                 index += 1
                 continue
+            if kind == "image":
+                nxt = blocks[index + 1] if index + 1 < len(blocks) else None
+                if nxt and nxt[0] == "para" and nxt[1].startswith("Figura "):
+                    self.figure(nxt[1])
+                    index += 2
+                else:
+                    self.figure(blocks[index][1])
+                    index += 1
+                continue
             if kind == "para" and blocks[index][1].startswith("Figura "):
                 nxt = blocks[index + 1] if index + 1 < len(blocks) else None
                 if nxt and nxt[0] == "code":
                     self.figure(blocks[index][1])
                     index += 2
                     continue
+                self.figure(blocks[index][1])
+                index += 1
+                continue
             if kind == "para" and blocks[index][1].startswith("Tabela "):
                 nxt = blocks[index + 1] if index + 1 < len(blocks) else None
                 if nxt and nxt[0] == "table":
