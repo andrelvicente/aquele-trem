@@ -61,7 +61,7 @@ def defense_home() -> DefenseHome:
             "Plataforma de TCC que parte de uma única fonte oficial (SIDRA 5457) "
             "para comparar municípios, avaliar previsão do próximo ano frente à "
             "persistência e consultar a base em linguagem natural com números "
-            "vindos de SQL parametrizado — não gerados pelo LLM."
+            "vindos de SQL parametrizado."
         ),
         source_label="IBGE PAM · SIDRA 5457 (única fonte analítica)",
         period=f"{YEAR_MIN}–{YEAR_MAX}",
