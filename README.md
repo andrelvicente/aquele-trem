@@ -2,8 +2,6 @@
 
 Plataforma inteligente para análise, agrupamento, predição e consulta da produção agrícola municipal de Minas Gerais utilizando clustering, modelos preditivos e RAG.
 
-> TCC — modelo híbrido (60% científico / 40% sistema). Autor: André Luiz Vicente Silva.
-
 ---
 
 ## Problema e Objetivos
