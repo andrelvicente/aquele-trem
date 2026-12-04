@@ -7,6 +7,7 @@ import uuid
 from typing import Any
 
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 
 from app.constants import (

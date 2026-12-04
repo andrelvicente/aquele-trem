@@ -8,6 +8,7 @@ from typing import Any
 import branca.colormap as cm
 import folium
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 from sqlalchemy.exc import SQLAlchemyError
 from streamlit_folium import st_folium

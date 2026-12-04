@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 
 from app.database import get_cached_engine

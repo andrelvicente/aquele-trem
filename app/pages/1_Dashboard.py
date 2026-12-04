@@ -7,6 +7,7 @@ from typing import Any
 
 import folium
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 from streamlit_folium import st_folium
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import plotly.graph_objects as go
 import streamlit as st
 

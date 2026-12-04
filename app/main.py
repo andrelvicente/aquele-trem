@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 
 from etl.constants import YEAR_MAX, YEAR_MIN

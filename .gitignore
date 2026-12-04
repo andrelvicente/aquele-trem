@@ -67,3 +67,5 @@ credentials.*
 Thumbs.db
 ehthumbs.db
 desktop.ini
+.neon
+.env.neon
