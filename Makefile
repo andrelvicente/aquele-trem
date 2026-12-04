@@ -1,4 +1,4 @@
-.PHONY: setup venv dev stop
+.PHONY: setup venv dev stop run
 
 ## Cria o ambiente virtual, instala dependências e sobe os serviços
 setup:
@@ -6,7 +6,8 @@ setup:
 	python3.12 -m venv .venv
 	@echo "==> Instalando dependências..."
 	.venv/bin/pip install --upgrade pip
-	.venv/bin/pip install -e ".[dev]"
+	.venv/bin/pip install -r requirements.txt
+	.venv/bin/pip install -e . --no-deps
 	@echo "==> Copiando .env.example para .env (se ainda não existir)..."
 	@[ -f .env ] || cp .env.example .env
 	@echo "==> Subindo serviços com Docker..."
@@ -16,6 +17,11 @@ setup:
 		echo "   ...aguardando PostgreSQL..."; \
 		sleep 2; \
 	done
+	@echo "==> Aplicando migrações..."
+	.venv/bin/alembic upgrade head
+	@echo "==> Carregando PAM..."
+	.venv/bin/python -m etl.pipeline
+	.venv/bin/python -m db.loaders
 	@echo "==> Ambiente pronto."
 
 ## Cria o venv e instala dependências
@@ -24,12 +30,21 @@ venv:
 	@echo "==> Atualizando pip..."
 	@.venv/bin/pip install --quiet --upgrade pip
 	@echo "==> Instalando dependências..."
-	@.venv/bin/pip install -e ".[dev]"
+	@.venv/bin/pip install --quiet -r requirements.txt
+	@.venv/bin/pip install --quiet -e . --no-deps
 	@echo ""
 	@echo "==> Ambiente virtual pronto. Para ativar, execute:"
 	@echo ""
 	@echo "    source .venv/bin/activate"
 	@echo ""
+
+## Sobe o Docker, ativa o ambiente virtual e abre o Streamlit
+run:
+	@test -d .venv || $(MAKE) venv
+	@echo "==> Subindo serviços com Docker..."
+	docker compose up -d
+	@echo "==> Subindo Streamlit..."
+	. .venv/bin/activate && exec streamlit run app/main.py
 
 ## Sobe os serviços (ambiente já criado)
 dev:

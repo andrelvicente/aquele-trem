@@ -27,13 +27,13 @@ Limitações remanescentes identificadas em `analysis-v2.md`:
    - OLS nos resíduos; previsão re-adiciona a média do município
    - Otimiza diretamente variação temporal intra-município (alinhado a R² within)
 
-3. **XGBoost:** expandir grid `max_depth` para `{2, 3, 4, 5}` (12 features vs 6 em v2)
+3. **XGBoost:** expandir grid `max_depth` para `{2, 3, 4, 5}`
 
 4. **Documentação:** café arábica/canephora marcados como não confiáveis na `analysis-v3.md` (treino insuficiente; sem mudança de código)
 
 ## Consequências
 
-- Total de features: 12 (6 temporais v2 + 5 novas + `mun_baseline`)
+- Total de features: 11 (`lag_1`, `lag_2`, `lag_3`, `rolling_mean_3`, `rolling_mean_5`, `ano`, `delta_pct`, `area_plantada_lag_1`, `area_colhida_lag_1`, `rendimento_medio_lag_1`, `mun_baseline`). A contagem anterior de 12 contava `mun_baseline` duas vezes.
 - `features_ml` (CP3) continua **fora** do pipeline — evita vazamento temporal
 - Resultados arquivados em `docs/cp5-prediction/results-v3/`
 - Análise comparativa em `docs/cp5-prediction/analysis-v3.md`

@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 import folium
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 from streamlit_folium import st_folium
 
-from app.constants import ALGO_DBSCAN, ALGO_KMEANS, ALGO_LABELS
+from app.constants import ALGO_DBSCAN, ALGO_KMEANS, ALGO_LABELS, FRAME_CACHE_TTL
 from app.database import get_cached_engine
-from app.geo import join_clusters_to_geojson, load_mg_geojson, load_mg_localidades
+from app.geo import cached_cluster_geojson, load_mg_geojson, load_mg_localidades
 from app.queries.clusters import get_cluster_run_ids, get_clusters_mg, get_culturas
 from db.session import get_session
 
@@ -20,13 +22,13 @@ st.title("Dashboard")
 st.caption("Mapa de Minas Gerais colorido por cluster agrícola.")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_culturas() -> list[tuple[int, str, str]]:
     with get_session(get_cached_engine()) as session:
         return get_culturas(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_clusters(cultura_slug: str, algoritmo: str, run_id: str) -> pd.DataFrame:
     with get_session(get_cached_engine()) as session:
         return get_clusters_mg(
@@ -37,7 +39,7 @@ def _load_clusters(cultura_slug: str, algoritmo: str, run_id: str) -> pd.DataFra
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_run_ids(cultura_slug: str, algoritmo: str) -> list[str]:
     with get_session(get_cached_engine()) as session:
         run_ids = get_cluster_run_ids(session, cultura_slug=cultura_slug, algoritmo=algoritmo)
@@ -62,13 +64,14 @@ def _cluster_palette(cluster_ids: list[int]) -> dict[int, str]:
     return {cluster_id: colors[index % len(colors)] for index, cluster_id in enumerate(unique_ids)}
 
 
-def _build_cluster_map(enriched_geojson: dict, clusters: pd.DataFrame) -> folium.Map:
+def _build_cluster_map(enriched_geojson: dict[str, Any], clusters: pd.DataFrame) -> folium.Map:
     """Build a Folium map with municipality polygons colored by cluster."""
-    mg_map = folium.Map(location=[-18.5, -44.5], zoom_start=6, tiles="cartodbpositron")
+    # OpenStreetMap tiles need no API key (CARTO basemaps now require one).
+    mg_map = folium.Map(location=[-18.5, -44.5], zoom_start=6, tiles="OpenStreetMap")
     cluster_ids = [int(value) for value in clusters["cluster_id"].dropna().tolist()]
     palette = _cluster_palette(cluster_ids)
 
-    def style_function(feature: dict) -> dict:
+    def style_function(feature: dict[str, Any]) -> dict[str, Any]:
         properties = feature.get("properties") or {}
         cluster_id = properties.get("cluster_id")
         if cluster_id is None:
@@ -139,7 +142,14 @@ if clusters.empty:
 
 geojson = load_mg_geojson()
 codarea_to_name = load_mg_localidades()
-enriched = join_clusters_to_geojson(geojson, clusters, codarea_to_name=codarea_to_name)
+enriched = cached_cluster_geojson(
+    cultura_slug,
+    algoritmo,
+    run_id,
+    geojson,
+    clusters,
+    codarea_to_name,
+)
 cluster_map = _build_cluster_map(enriched, clusters)
 palette = _cluster_palette([int(value) for value in clusters["cluster_id"].dropna().tolist()])
 legend = _cluster_legend(clusters, palette)

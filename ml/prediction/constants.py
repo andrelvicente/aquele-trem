@@ -47,7 +47,7 @@ XGBOOST_EARLY_STOPPING_ROUNDS: Final[int] = 10
 XGBOOST_N_ESTIMATORS: Final[int] = 100
 XGBOOST_LEARNING_RATE: Final[float] = 0.1
 
-# Ridge regularization grid (RidgeCV with TimeSeriesSplit).
+# Ridge regularization grid (RidgeCV with a year-expanding split).
 RIDGE_ALPHAS: Final[tuple[float, ...]] = (0.1, 1.0, 10.0, 100.0)
 RIDGE_CV_SPLITS: Final[int] = 3
 

@@ -8,7 +8,6 @@ from typing import Any, cast
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression, RidgeCV
-from sklearn.model_selection import TimeSeriesSplit
 from xgboost import XGBRegressor
 
 from ml.constants import RANDOM_STATE
@@ -28,6 +27,9 @@ from ml.prediction.constants import (
     XGBOOST_N_ESTIMATORS,
     XGBOOST_VAL_CUTOFF_YEAR,
 )
+from ml.prediction.year_split import YearExpandingSplit
+
+_YEAR_INDEX = FEATURE_COLUMNS.index("ano")
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,7 @@ class FitResult:
     estimator: Any | None = None
     feature_importances: dict[str, float] | None = None
     hyperparams: dict[str, Any] | None = None
+    validation_rmse: float | None = None
 
 
 class PersistenceBaseline:
@@ -75,6 +78,75 @@ def _normalize_importances(values: np.ndarray) -> dict[str, float]:
     }
 
 
+def _score_holdout(y_true: pd.Series, y_pred: np.ndarray) -> float | None:
+    if len(y_true) == 0:
+        return None
+    error = y_true.to_numpy(dtype=float) - np.asarray(y_pred, dtype=float)
+    return float(np.sqrt(np.mean(error**2)))
+
+
+def _validation_frames(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame] | None:
+    """2018–2019 is the selection window. It is not part of the fit used to score it."""
+    fit_rows = frame[frame["ano"] <= XGBOOST_VAL_CUTOFF_YEAR]
+    val_rows = frame[frame["ano"] > XGBOOST_VAL_CUTOFF_YEAR]
+    if fit_rows.empty or val_rows.empty:
+        return None
+    return fit_rows, val_rows
+
+
+def _linear_validation_rmse(frame: pd.DataFrame, feature_cols: tuple[str, ...]) -> float | None:
+    window = _validation_frames(frame)
+    if window is None:
+        return None
+    fit_rows, val_rows = window
+    side = LinearRegression()
+    side.fit(fit_rows.loc[:, feature_cols], fit_rows[TARGET_VARIABLE])
+    return _score_holdout(val_rows[TARGET_VARIABLE], side.predict(val_rows.loc[:, feature_cols]))
+
+
+def _ridge_validation_rmse(frame: pd.DataFrame, feature_cols: tuple[str, ...]) -> float | None:
+    window = _validation_frames(frame)
+    if window is None:
+        return None
+    fit_rows, val_rows = window
+    side = RidgeCV(
+        alphas=list(RIDGE_ALPHAS),
+        cv=YearExpandingSplit(n_splits=RIDGE_CV_SPLITS, year_index=_YEAR_INDEX),
+    )
+    try:
+        side.fit(fit_rows.loc[:, feature_cols], fit_rows[TARGET_VARIABLE])
+    except ValueError as exc:
+        if "YearExpandingSplit" not in str(exc):
+            raise
+        return None
+    return _score_holdout(val_rows[TARGET_VARIABLE], side.predict(val_rows.loc[:, feature_cols]))
+
+
+def _persistence_validation_rmse(frame: pd.DataFrame) -> float | None:
+    val_rows = frame[frame["ano"] > XGBOOST_VAL_CUTOFF_YEAR].dropna(
+        subset=["lag_1", TARGET_VARIABLE]
+    )
+    if val_rows.empty:
+        return None
+    return _score_holdout(val_rows[TARGET_VARIABLE], val_rows["lag_1"].to_numpy(dtype=float))
+
+
+def _within_validation_rmse(frame: pd.DataFrame, feature_cols: tuple[str, ...]) -> float | None:
+    window = _validation_frames(frame)
+    if window is None:
+        return None
+    fit_rows, val_rows = window
+    means = fit_rows.groupby("municipio_id")[TARGET_VARIABLE].mean()
+    side = LinearRegression()
+    side.fit(
+        fit_rows.loc[:, feature_cols],
+        fit_rows[TARGET_VARIABLE] - fit_rows["municipio_id"].map(means),
+    )
+    demeaned = side.predict(val_rows.loc[:, feature_cols])
+    predicted = demeaned + val_rows["municipio_id"].map(means).to_numpy(dtype=float)
+    return _score_holdout(val_rows[TARGET_VARIABLE], predicted)
+
+
 def _linear_feature_importances(estimator: LinearRegression) -> dict[str, float]:
     return _normalize_importances(estimator.coef_)
 
@@ -95,10 +167,10 @@ def _select_xgboost_max_depth(
     y_fit: pd.Series,
     x_val: pd.DataFrame,
     y_val: pd.Series,
-) -> int:
-    """Grid-search max_depth on internal validation; return depth with lowest RMSE."""
+) -> tuple[int, float | None]:
+    """Grid-search max_depth on internal validation; return depth and its RMSE."""
     if x_val.empty or y_val.empty:
-        return XGBOOST_MAX_DEPTH_GRID[1]
+        return XGBOOST_MAX_DEPTH_GRID[1], None
 
     best_depth = XGBOOST_MAX_DEPTH_GRID[0]
     best_rmse = float("inf")
@@ -123,7 +195,7 @@ def _select_xgboost_max_depth(
             best_rmse = val_rmse
             best_depth = depth
 
-    return best_depth
+    return best_depth, best_rmse
 
 
 def fit_linear(
@@ -156,6 +228,7 @@ def fit_linear(
         y_pred=y_pred,
         estimator=estimator,
         feature_importances=_linear_feature_importances(estimator),
+        validation_rmse=_linear_validation_rmse(train_complete, feature_cols),
     )
 
 
@@ -178,7 +251,7 @@ def fit_ridge(
 
     estimator = RidgeCV(
         alphas=list(RIDGE_ALPHAS),
-        cv=TimeSeriesSplit(n_splits=RIDGE_CV_SPLITS),
+        cv=YearExpandingSplit(n_splits=RIDGE_CV_SPLITS, year_index=_YEAR_INDEX),
     )
     estimator.fit(x_train, y_train)
 
@@ -194,6 +267,7 @@ def fit_ridge(
         estimator=estimator,
         feature_importances=_linear_feature_importances(estimator),
         hyperparams={"alpha": float(estimator.alpha_)},
+        validation_rmse=_ridge_validation_rmse(train_complete, feature_cols),
     )
 
 
@@ -216,12 +290,12 @@ def fit_xgboost(
         fit_rows = train_complete
         val_rows = train_complete.iloc[0:0].copy()
 
-    x_fit = fit_rows.loc[:, feature_cols]
+    x_fit = cast(pd.DataFrame, fit_rows.loc[:, feature_cols])
     y_fit = fit_rows[TARGET_VARIABLE]
-    x_val = val_rows.loc[:, feature_cols]
+    x_val = cast(pd.DataFrame, val_rows.loc[:, feature_cols])
     y_val = val_rows[TARGET_VARIABLE]
 
-    selected_depth = _select_xgboost_max_depth(x_fit, y_fit, x_val, y_val)
+    selected_depth, validation_rmse = _select_xgboost_max_depth(x_fit, y_fit, x_val, y_val)
 
     estimator = XGBRegressor(
         random_state=RANDOM_STATE,
@@ -273,6 +347,7 @@ def fit_xgboost(
             if estimator.n_estimators is not None
             else XGBOOST_N_ESTIMATORS,
         },
+        validation_rmse=validation_rmse,
     )
 
 
@@ -283,7 +358,6 @@ def fit_persistence(
     cultura_id: int,
 ) -> FitResult:
     """Persistence baseline: y_hat(t) = lag_1; no training step."""
-    _ = train
     feature_cols = ("lag_1",)
     test_complete = test.dropna(subset=["lag_1", TARGET_VARIABLE]).copy()
 
@@ -301,6 +375,7 @@ def fit_persistence(
         y_pred=y_pred,
         estimator=estimator,
         feature_importances={"lag_1": 1.0},
+        validation_rmse=_persistence_validation_rmse(train),
     )
 
 
@@ -347,6 +422,7 @@ def fit_linear_within(
         y_pred=y_pred,
         estimator=estimator,
         feature_importances=_linear_feature_importances(estimator),
+        validation_rmse=_within_validation_rmse(train_complete, feature_cols),
     )
 
 
@@ -379,6 +455,7 @@ def _build_result(
     estimator: Any | None,
     feature_importances: dict[str, float] | None = None,
     hyperparams: dict[str, Any] | None = None,
+    validation_rmse: float | None = None,
 ) -> FitResult:
     return FitResult(
         modelo=modelo,
@@ -391,4 +468,5 @@ def _build_result(
         estimator=estimator,
         feature_importances=feature_importances,
         hyperparams=hyperparams,
+        validation_rmse=validation_rmse,
     )

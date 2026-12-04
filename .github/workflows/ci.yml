@@ -16,6 +16,7 @@ env:
   POSTGRES_PASSWORD: postgres
   POSTGRES_DB: aquele_trem
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aquele_trem
+  DATABASE_URL_APP: postgresql://aquele_trem_app:aquele_trem_app@localhost:5432/aquele_trem
 
 jobs:
   # ── 1. Lint & format ──────────────────────────────────────────────────────
@@ -29,9 +30,10 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dev dependencies
-        run: pip install --upgrade pip && pip install ".[dev]"
+        run: pip install --upgrade pip && pip install -r requirements.txt && pip install -e . --no-deps
 
       - name: ruff — lint
         run: ruff check .
@@ -50,9 +52,10 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dev dependencies
-        run: pip install --upgrade pip && pip install ".[dev]"
+        run: pip install --upgrade pip && pip install -r requirements.txt && pip install -e . --no-deps
 
       - name: mypy
         run: mypy etl db ml rag app tests
@@ -85,15 +88,16 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dev dependencies
-        run: pip install --upgrade pip && pip install ".[dev]"
+        run: pip install --upgrade pip && pip install -r requirements.txt && pip install -e . --no-deps
 
       - name: Run Alembic migrations
         run: alembic upgrade head
 
       - name: pytest
-        run: pytest --tb=short -q
+        run: pytest --tb=short -q --cov=etl --cov=db --cov=ml --cov=rag --cov=app --cov-report=term-missing --cov-report=html --cov-fail-under=65
 
       - name: Upload coverage (if pytest-cov installed)
         if: always()

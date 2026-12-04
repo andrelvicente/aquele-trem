@@ -13,7 +13,7 @@ Formulas (one row per municipio/cultura, aggregated over non-null years):
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TypedDict, cast
 
 import numpy as np
 import pandas as pd
@@ -125,8 +125,8 @@ def compute_features_df(producao_df: pd.DataFrame) -> pd.DataFrame:
         computed = compute_features_for_group(group)
         features.append(
             FeatureRow(
-                municipio_id=int(municipio_id),
-                cultura_id=int(cultura_id),
+                municipio_id=int(cast(int, municipio_id)),
+                cultura_id=int(cast(int, cultura_id)),
                 produtividade_media=computed["produtividade_media"],
                 cagr=computed["cagr"],
                 volatilidade=computed["volatilidade"],

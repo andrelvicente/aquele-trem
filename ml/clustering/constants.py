@@ -10,6 +10,13 @@ from ml.features.compute import FEATURE_COLUMNS
 # Re-export feature columns used as clustering input.
 CLUSTERING_FEATURE_COLUMNS: Final[tuple[str, ...]] = FEATURE_COLUMNS
 
+# Sensitivity run: productivity, growth, and relative dispersion. Scale stays out.
+RELATIVE_FEATURE_COLUMNS: Final[tuple[str, ...]] = (
+    "produtividade_media",
+    "cagr",
+    "cv",
+)
+
 # K-Means hyperparameter search range.
 K_MIN: Final[int] = 2
 K_MAX: Final[int] = 10

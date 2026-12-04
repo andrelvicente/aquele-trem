@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from etl.constants import YEAR_MAX
 from ml.prediction.constants import (
     FEATURE_COLUMNS,
     PAM_SOURCE_COLUMNS,
@@ -95,7 +96,7 @@ def _build_chained_row(
         "mun_baseline": mun_baseline,
     }
 
-    pam_prev = pam_by_year.get(ano - 1, {})
+    pam_prev = pam_by_year.get(min(ano - 1, TRAIN_CUTOFF_YEAR), {})
     for column in PAM_SOURCE_COLUMNS:
         lag_col = f"{column}_lag_1"
         value = pam_prev.get(column)
@@ -106,49 +107,16 @@ def _build_chained_row(
     return row
 
 
-def simulate_multistep_forecast(
-    producao_df: pd.DataFrame,
+def _chained_frame(
+    crop_df: pd.DataFrame,
+    *,
     cultura_id: int,
-    cultura_slug: str,
-) -> dict[str, Any]:
-    """Simulate chained forecasts on test years 2020-2024 vs oracle single-step."""
-    crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
-    if crop_df.empty:
-        return {
-            "cultura_slug": cultura_slug,
-            "skipped": True,
-            "reason": "no production rows",
-        }
-
-    feat_df = build_prediction_features(crop_df)
-    train = feat_df[feat_df["ano"] <= TRAIN_CUTOFF_YEAR].copy()
-    test = feat_df[feat_df["ano"] >= TEST_START_YEAR].copy()
-    train, test, _mun_means = inject_mun_baseline(train, test)
-
-    if train.empty or test.empty:
-        return {
-            "cultura_slug": cultura_slug,
-            "skipped": True,
-            "reason": "insufficient rows",
-        }
-
-    mun_baselines = train.groupby("municipio_id")["mun_baseline"].first()
-
-    single_step_result: FitResult = fit_linear(train, test, cultura_id=cultura_id)
-    single_step_rmse = rmse(single_step_result.y_true, single_step_result.y_pred)
-
-    if single_step_result.estimator is None:
-        return {
-            "cultura_slug": cultura_slug,
-            "skipped": True,
-            "reason": "model not fitted",
-        }
-
-    estimator = single_step_result.estimator
-    chained_predictions: list[float] = []
-    chained_actuals: list[float] = []
-    forecast_years = sorted(test["ano"].unique())
-
+    estimator: Any,
+    mun_baselines: pd.Series,
+    forecast_years: list[int],
+) -> pd.DataFrame:
+    """One chained prediction per municipality and forecast year."""
+    rows: list[dict[str, float | int]] = []
     for municipio_id in sorted(crop_df["municipio_id"].unique()):
         if municipio_id not in mun_baselines.index:
             continue
@@ -182,13 +150,98 @@ def simulate_multistep_forecast(
 
             feature_frame = pd.DataFrame([row])
             y_pred = float(estimator.predict(feature_frame.loc[:, FEATURE_COLUMNS])[0])
-            y_true = history_by_year[forecast_year]
-
-            chained_predictions.append(y_pred)
-            chained_actuals.append(y_true)
+            rows.append(
+                {
+                    "municipio_id": int(municipio_id),
+                    "ano": int(forecast_year),
+                    "y_pred": y_pred,
+                }
+            )
             history_by_year[forecast_year] = y_pred
 
-    if not chained_predictions:
+    return pd.DataFrame(rows, columns=["municipio_id", "ano", "y_pred"])
+
+
+def _shared_scores(
+    one_step: FitResult,
+    chained: pd.DataFrame,
+) -> tuple[float, float, int] | None:
+    """Score both forecasts on the inner join of their municipality-year rows."""
+    one = pd.DataFrame(
+        {
+            "municipio_id": np.asarray(one_step.municipio_ids, dtype=int),
+            "ano": np.asarray(one_step.anos, dtype=int),
+            "y_true": np.asarray(one_step.y_true, dtype=float),
+            "y_pred_one": np.asarray(one_step.y_pred, dtype=float),
+        }
+    )
+    if chained.empty or one.empty:
+        return None
+    shared = one.merge(
+        chained.loc[:, ["municipio_id", "ano", "y_pred"]],
+        on=["municipio_id", "ano"],
+        how="inner",
+    )
+    if shared.empty:
+        return None
+    actual = shared["y_true"].to_numpy(dtype=float)
+    return (
+        rmse(actual, shared["y_pred_one"].to_numpy(dtype=float)),
+        rmse(actual, shared["y_pred"].to_numpy(dtype=float)),
+        int(len(shared)),
+    )
+
+
+def simulate_multistep_forecast(
+    producao_df: pd.DataFrame,
+    cultura_id: int,
+    cultura_slug: str,
+) -> dict[str, Any]:
+    """Simulate chained forecasts on the test window vs oracle single-step."""
+    crop_df = producao_df.loc[producao_df["cultura_id"] == cultura_id].copy()
+    if crop_df.empty:
+        return {
+            "cultura_slug": cultura_slug,
+            "skipped": True,
+            "reason": "no production rows",
+        }
+
+    feat_df = build_prediction_features(crop_df)
+    train = feat_df[feat_df["ano"] <= TRAIN_CUTOFF_YEAR].copy()
+    test = feat_df[feat_df["ano"] >= TEST_START_YEAR].copy()
+    train, test, _mun_means = inject_mun_baseline(train, test)
+
+    if train.empty or test.empty:
+        return {
+            "cultura_slug": cultura_slug,
+            "skipped": True,
+            "reason": "insufficient rows",
+        }
+
+    mun_baselines = train.groupby("municipio_id")["mun_baseline"].first()
+
+    single_step_result: FitResult = fit_linear(train, test, cultura_id=cultura_id)
+    single_step_rmse = rmse(single_step_result.y_true, single_step_result.y_pred)
+
+    if single_step_result.estimator is None:
+        return {
+            "cultura_slug": cultura_slug,
+            "skipped": True,
+            "reason": "model not fitted",
+        }
+
+    estimator = single_step_result.estimator
+    forecast_years = sorted(int(year) for year in test["ano"].unique())
+    chained = _chained_frame(
+        crop_df,
+        cultura_id=cultura_id,
+        estimator=estimator,
+        mun_baselines=mun_baselines,
+        forecast_years=forecast_years,
+    )
+    shared = _shared_scores(single_step_result, chained)
+
+    if shared is None:
         return {
             "cultura_slug": cultura_slug,
             "skipped": True,
@@ -196,25 +249,23 @@ def simulate_multistep_forecast(
             "single_step_rmse": single_step_rmse,
         }
 
-    chained_rmse = rmse(
-        np.asarray(chained_actuals, dtype=float),
-        np.asarray(chained_predictions, dtype=float),
+    shared_single_rmse, chained_rmse, n_rows = shared
+    degradation_ratio = (
+        chained_rmse / shared_single_rmse if shared_single_rmse > 0 else float("nan")
     )
-
-    degradation_ratio = chained_rmse / single_step_rmse if single_step_rmse > 0 else float("nan")
 
     return {
         "cultura_slug": cultura_slug,
-        "forecast_years": [int(year) for year in forecast_years],
+        "forecast_years": forecast_years,
         "model": "linear_regression",
-        "single_step_rmse": single_step_rmse,
+        "single_step_rmse": shared_single_rmse,
         "multistep_rmse": chained_rmse,
         "rmse_degradation_ratio": degradation_ratio,
-        "n_forecast_rows": len(chained_predictions),
+        "n_forecast_rows": n_rows,
         "note": (
-            "Multi-step encadeia previsões no período de teste 2020-2024 "
-            "(dados reais disponíveis até 2024; 2025-2026 ainda não existem no PAM). "
-            "Features exógenas PAM (área, rendimento) usam valores observados do ano anterior."
+            f"Multi-step encadeia a produção prevista em {TEST_START_YEAR}–{YEAR_MAX}. "
+            f"Área e rendimento ficam no último ano de treino ({TRAIN_CUTOFF_YEAR}). "
+            "As duas RMSEs usam só as linhas presentes no one-step."
         ),
     }
 

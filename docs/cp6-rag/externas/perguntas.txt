@@ -1,0 +1,2 @@
+# Frases escritas por outra pessoa. Este arquivo começa vazio de propósito.
+# Uma frase por linha. Linhas com # não entram na contagem.

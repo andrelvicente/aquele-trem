@@ -18,7 +18,10 @@ def seed_culturas(session: Session) -> dict[str, int]:
     """Insert crop reference rows and return slug-to-id mapping."""
     records = [{"slug": slug, "nome_display": nome} for slug, nome in CULTURA_SEED]
     stmt = insert(Cultura).values(records)
-    stmt = stmt.on_conflict_do_nothing(index_elements=["slug"])
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["slug"],
+        set_={"nome_display": stmt.excluded.nome_display},
+    )
     session.execute(stmt)
     session.flush()
 

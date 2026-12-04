@@ -7,9 +7,16 @@ import uuid
 from typing import Any
 
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import streamlit as st
 
-from app.constants import ALGO_DBSCAN, ALGO_KMEANS, ALGO_LABELS, CLUSTERING_REPORT_PATH
+from app.constants import (
+    ALGO_DBSCAN,
+    ALGO_KMEANS,
+    ALGO_LABELS,
+    CLUSTERING_REPORT_PATH,
+    FRAME_CACHE_TTL,
+)
 from app.database import get_cached_engine
 from app.queries.clusters import (
     count_clusters,
@@ -24,20 +31,20 @@ st.title("Clusters")
 st.caption("Tabela de municípios agrupados por perfil agrícola e features de ML.")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_culturas() -> list[tuple[int, str, str]]:
     with get_session(get_cached_engine()) as session:
         return get_culturas(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_run_ids(cultura_slug: str, algoritmo: str) -> list[str]:
     with get_session(get_cached_engine()) as session:
         run_ids = get_cluster_run_ids(session, cultura_slug=cultura_slug, algoritmo=algoritmo)
     return [str(item) for item in run_ids]
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_clusters_table(cultura_slug: str, algoritmo: str, run_id: str) -> pd.DataFrame:
     with get_session(get_cached_engine()) as session:
         return get_clusters_with_features(
@@ -48,7 +55,7 @@ def _load_clusters_table(cultura_slug: str, algoritmo: str, run_id: str) -> pd.D
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_cluster_count(cultura_slug: str, algoritmo: str, run_id: str) -> int:
     with get_session(get_cached_engine()) as session:
         return count_clusters(
@@ -59,12 +66,13 @@ def _load_cluster_count(cultura_slug: str, algoritmo: str, run_id: str) -> int:
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_clustering_report() -> dict[str, Any]:
     if not CLUSTERING_REPORT_PATH.exists():
         return {}
     with CLUSTERING_REPORT_PATH.open(encoding="utf-8") as handle:
-        return json.load(handle)
+        loaded = json.load(handle)
+    return loaded if isinstance(loaded, dict) else {}
 
 
 def _silhouette_from_report(

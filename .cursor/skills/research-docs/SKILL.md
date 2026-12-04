@@ -5,31 +5,27 @@ description: Document ML experiments, critical findings, and versioned results f
 
 # Research Documentation Skill
 
-## When to use
-
-- After running `python -m ml.clustering`, `python -m ml.features`, or prediction pipelines
-- When changing feature formulas, hyperparameters, or evaluation metrics
-- Before re-executing a pipeline after code changes
-- When the user asks for analysis, critical review, or thesis-ready documentation
-
 ## Workflow
 
 ### 1. Before re-running (archive current version)
 
 ```bash
-# Example for clustering v1 → v2
-mkdir -p docs/cp4-clustering/results-v1/plots
-cp data/processed/clustering/report.json docs/cp4-clustering/results-v1/
-cp data/processed/clustering/*.html docs/cp4-clustering/results-v1/plots/
+mkdir -p docs/cp4-clustering/results-vN/plots
+cp data/processed/clustering/report.json docs/cp4-clustering/results-vN/
+cp data/processed/clustering/*.html docs/cp4-clustering/results-vN/plots/
 ```
 
-Increment version number (`v1`, `v2`, ...) for each archived snapshot.
+`vN` is the next unused version. Never replace an existing `results-v*` directory. The run also writes `estimator.joblib` beside the active report. Copy the report, not the joblib. The archived `report.json` keeps `estimator_sha256`. `*.joblib` stays out of git.
 
 ### 2. After running (document findings)
 
 1. Read `data/processed/{area}/report.json`
 2. Create or update `docs/cp{N}-{area}/analysis-v{N}.md` using the checklist below
 3. If a design decision changed, add ADR in `docs/decisions/`
+
+### Evaluation protocol
+
+ADR 011 is the selection protocol: year-expanding Ridge folds, `best_model` from 2018–2019, and multi-step area/yield frozen at the last train year. The archived prediction report for that protocol is `docs/cp5-prediction/results-v6/`. Archive `results-v*` before a later re-run.
 
 ### 3. Analysis checklist (clustering)
 
@@ -51,7 +47,7 @@ Increment version number (`v1`, `v2`, ...) for each archived snapshot.
 
 ### 5. Analysis checklist (prediction — CP5+)
 
-- [ ] Train/test split years (≤2019 / 2020–2024)
+- [ ] Train/test split years (≤2019 / 2020–2025)
 - [ ] MAE, RMSE, R² per cultura and model
 - [ ] Baseline vs primary model comparison
 
@@ -74,17 +70,6 @@ What was changed (file, function, constant).
 ## Consequências
 Reprocessing steps, metric impact, version comparison.
 ```
-
-## File locations
-
-| Content | Path |
-|---------|------|
-| Master index | `docs/index.md` |
-| Conventions | `docs/conventions.md` |
-| CP4 clustering | `docs/cp4-clustering/` |
-| ADRs | `docs/decisions/` |
-| Active outputs | `data/processed/{area}/` |
-| Archived snapshots | `docs/cp{N}-*/results-v{N}/` |
 
 ## Rules
 

@@ -1,0 +1,25 @@
+---
+description: Streamlit patterns for the Aquele Trem dashboard
+globs: "app/**/*.py"
+alwaysApply: false
+---
+
+# App Patterns
+
+Pages read through `app/queries`. They do not embed SQL and they do not import ML pipelines.
+
+```python
+# BAD — UUID order is not time order
+select(Cluster.run_id).order_by(desc(Cluster.run_id))
+
+# GOOD — the newest run is the greatest surrogate id
+select(Cluster.run_id).order_by(desc(func.max(Cluster.id)))
+```
+
+- `st.cache_resource` for the engine and other clients.
+- `st.cache_data` for frames uses `ttl=FRAME_CACHE_TTL`.
+- Cache the enriched GeoJSON by `(cultura, algoritmo, run_id)`.
+- A database failure is a fixed Portuguese sentence plus `logger.exception` (ARQ-004).
+- Do not publish a private `app/` symbol for `rag/` to import (ARQ-009).
+- Streamlit entrypoints import `path_setup` first so the repo root stays on `sys.path` on Community Cloud.
+- Home copy lives in `app/home_content.py` (pure facts). `app/main.py` only renders it.

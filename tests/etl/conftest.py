@@ -56,7 +56,7 @@ def _build_section_rows(
     return rows
 
 
-def build_mini_sidra_csv(path: Path) -> Path:
+def build_mini_sidra_csv(path: Path, years: list[int] | None = None) -> Path:
     """Write a minimal multi-state SIDRA CSV fixture with all 5 target variables."""
     municipio_a = ["100", "60", "40", "20", "30", "40", "10", "..", "...", "20", "30", "40"]
     municipio_b = ["50", "...", "...", "300", "400", "500", "-", "100", "200", "300", "400", "500"]
@@ -79,7 +79,7 @@ def build_mini_sidra_csv(path: Path) -> Path:
         ["Tabela 5457 - test fixture"],
     ]
     for label in sections:
-        all_rows.extend(_build_section_rows(label, locations))
+        all_rows.extend(_build_section_rows(label, locations, years=years))
 
     max_cols = max(len(row) for row in all_rows)
     padded = [row + [""] * (max_cols - len(row)) for row in all_rows]

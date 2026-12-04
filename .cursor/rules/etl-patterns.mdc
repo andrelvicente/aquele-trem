@@ -1,57 +1,26 @@
 ---
-description: ETL patterns for IBGE PAM data extraction and transformation
+description: ETL patterns for the IBGE PAM SIDRA 5457 extract
 globs: "etl/**/*.py"
 alwaysApply: false
 ---
 
 # ETL Patterns
 
-## Data Layers
+Source is the wide CSV `data/ibge_pam_raw_dataset.csv` (SIDRA 5457). Output is `data/processed/pam_sudeste.parquet`. Do not split the export and do not filter by IBGE code `31`.
 
-| Layer | Path | Rule |
-|-------|------|------|
-| Raw | `data/raw/` | **Immutable** — never write after download |
-| Processed | `data/processed/` | Normalized Parquet output |
+Sudeste rows match `Nome (UF)` with UF in `{MG, SP, RJ, ES}`.
 
-## IBGE Sentinel Values
-
-Define as constants — no magic strings:
+Absent cells are `None`. Zero is the only numeric sentinel.
 
 ```python
-SENTINEL_ZERO = "-"       # absolute zero → 0.0
-SENTINEL_NA = ".."        # not applicable → None
-SENTINEL_MISSING = "..."  # not available → np.nan
-
-SENTINEL_MAP = {
-    SENTINEL_ZERO: 0.0,
-    SENTINEL_NA: None,
-    SENTINEL_MISSING: np.nan,
-}
+if text == "-":
+    return 0.0
+if text in {"..", "..."}:
+    return None
 ```
 
-## MG Filter
-
-Always filter to Minas Gerais:
-
-```python
-df = df[df["municipio_code"].str.startswith("31")]
-```
-
-## SIDRA Tables
-
-| Table | Content | Area variable |
-|-------|---------|---------------|
-| 1612 | Temporary crops | `area_plantada` |
-| 1613 | Permanent crops/coffee | `area_destinada_colheita` |
-
-Harmonize area variable names across tables before merging.
-
-## Output
-
-- Format: Parquet in `data/processed/`
-- Pipelines must be **idempotent** (safe to re-run)
-- Generate a quality report (row counts, null rates, year coverage)
-
-## Reference
-
-Base extractor logic: `poc/ibge/pam/split_table.py`
+- Count tokens that fail numeric conversion in the quality report.
+- Stop the pipeline when a natural key is duplicated. Do not write the Parquet first.
+- Re-runs must be idempotent. The quality report keeps row counts, null rates and year coverage.
+- `poc/` is reference only. Do not import it.
+- Crop slugs match `db.constants.CULTURA_SEED`. One set, checked by test.

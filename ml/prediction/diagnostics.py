@@ -2,27 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pandas as pd
 
+from etl.constants import COFFEE_CROPS, YEAR_MAX
 from ml.prediction.constants import TEST_START_YEAR, TRAIN_CUTOFF_YEAR
 from ml.prediction.features import build_prediction_features
-
-# Coffee sub-crops that diverge from total coffee in train row counts.
-COFFEE_CULTURA_IDS: tuple[int, ...] = (2, 3, 4)
-COFFEE_CULTURA_SLUGS: dict[int, str] = {
-    2: "cafe",
-    3: "cafe_arabica",
-    4: "cafe_canephora",
-}
 
 
 def count_raw_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> dict[int, int]:
     """Count raw production rows per year for one crop."""
     crop = producao_df.loc[producao_df["cultura_id"] == cultura_id]
     counts = crop.groupby("ano").size()
-    return {int(year): int(count) for year, count in counts.items()}
+    return {int(cast(int, year)): int(count) for year, count in counts.items()}
 
 
 def count_feature_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> dict[int, int]:
@@ -32,7 +25,7 @@ def count_feature_rows_by_year(producao_df: pd.DataFrame, cultura_id: int) -> di
         return {}
     feat_df = build_prediction_features(crop)
     counts = feat_df.groupby("ano").size()
-    return {int(year): int(count) for year, count in counts.items()}
+    return {int(cast(int, year)): int(count) for year, count in counts.items()}
 
 
 def diagnose_cultura_coverage(
@@ -74,10 +67,14 @@ def diagnose_cultura_coverage(
 
 def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str, Any]:
     """Compare café total vs arábica/canephora to explain train < test inversion."""
+    present = producao_df.loc[:, ["cultura_id", "cultura_slug"]].drop_duplicates()
+    present = present.loc[present["cultura_slug"].isin(COFFEE_CROPS)]
     sections: dict[str, Any] = {}
-    for cultura_id in COFFEE_CULTURA_IDS:
-        slug = COFFEE_CULTURA_SLUGS[cultura_id]
-        sections[slug] = diagnose_cultura_coverage(producao_df, cultura_id, slug)
+    for row in present.itertuples(index=False):
+        slug = str(row.cultura_slug)
+        sections[slug] = diagnose_cultura_coverage(
+            producao_df, int(cast(int, row.cultura_id)), slug
+        )
 
     arabica = sections["cafe_arabica"]
     canephora = sections["cafe_canephora"]
@@ -86,7 +83,8 @@ def diagnose_coffee_train_test_inversion(producao_df: pd.DataFrame) -> dict[str,
         "Café arábica e canephora possuem registros brutos em todos os anos, "
         "mas quantidade_produzida é nula/zero antes de ~2017 em muitos municípios, "
         "impossibilitando lags completos. Após engenharia de features, "
-        "apenas 2017–2019 têm linhas de treino (~842/ano) vs 2020–2024 no teste (~851/ano)."
+        f"apenas 2017–{TRAIN_CUTOFF_YEAR} têm linhas de treino suficientes para lags completos, "
+        f"enquanto o teste cobre {TEST_START_YEAR}–{YEAR_MAX}."
     )
 
     return {

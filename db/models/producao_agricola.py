@@ -39,3 +39,12 @@ class ProducaoAgricola(Base):
 
     municipio = relationship("Municipio", back_populates="producoes")
     cultura = relationship("Cultura", back_populates="producoes")
+
+
+PRODUCAO_COLUMNS = {
+    "quantidade_produzida": ProducaoAgricola.quantidade_produzida,
+    "area_plantada": ProducaoAgricola.area_plantada,
+    "area_colhida": ProducaoAgricola.area_colhida,
+    "rendimento_medio": ProducaoAgricola.rendimento_medio,
+    "valor_producao": ProducaoAgricola.valor_producao,
+}

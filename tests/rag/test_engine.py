@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 from rag.config import RagSettings
 from rag.documents.generator import GeneratedDocument
 from rag.query.engine import RAGQueryEngine, _extract_citations, build_llm
+from rag.query.entities import MunicipioRef
+from rag.query.intent import IntentCatalog
 from rag.store.loader import load_documents
+from rag.tools.result import ToolResult
 
 
 def test_extract_citations_from_source_nodes() -> None:
@@ -67,10 +70,13 @@ def test_ask_returns_cited_response(
     load_documents(db_session, [sample_generated_document], [zero_embedding])
     db_session.commit()
 
-    mock_response = MagicMock()
-    mock_response.__str__ = MagicMock(
-        return_value="A produção de soja em Belo Horizonte apresentou tendência positiva."
-    )
+    class _FakeResponse:
+        source_nodes: list[NodeWithScore]
+
+        def __str__(self) -> str:
+            return "A produção de soja em Belo Horizonte apresentou tendência positiva."
+
+    mock_response = _FakeResponse()
     mock_response.source_nodes = [
         NodeWithScore(
             node=TextNode(
@@ -88,7 +94,7 @@ def test_ask_returns_cited_response(
     mock_query_engine.query.return_value = mock_response
 
     monkeypatch.setattr(
-        "rag.query.engine.build_embedder",
+        "rag.query.retriever.build_embedder",
         lambda settings=None: MagicMock(get_query_embedding=lambda q: zero_embedding),
     )
     monkeypatch.setattr(
@@ -101,8 +107,77 @@ def test_ask_returns_cited_response(
     )
 
     engine = RAGQueryEngine(db_session, settings=rag_settings)
-    response = engine.ask("Qual a tendência da soja em Belo Horizonte?")
+    response = engine.ask("o que significa coeficiente de variação")
 
     assert "Belo Horizonte" in response.answer
     assert len(response.sources) == 1
     assert response.sources[0].municipio == "Belo Horizonte"
+    assert response.modo == "vetorial"
+
+
+def _offline_engine(monkeypatch: pytest.MonkeyPatch) -> RAGQueryEngine:
+    """Engine whose catalog and tools are in memory, with no LLM key."""
+    catalog = IntentCatalog(
+        municipios=(MunicipioRef(id=3170206, nome="Uberlândia", estado="MG"),),
+    )
+    facts = ToolResult(
+        ferramenta="get_value",
+        colunas=("municipio", "cultura", "ano", "valor"),
+        linhas=(
+            {
+                "municipio": "Uberlândia",
+                "cultura": "Soja (em grão)",
+                "ano": 2020,
+                "valor": 143820.0,
+            },
+        ),
+        unidade="t",
+        proveniencia={"tabela": "producao_agricola", "ano": 2020},
+        vazio=False,
+    )
+    monkeypatch.setattr(RAGQueryEngine, "_catalog", lambda self: catalog)
+    monkeypatch.setattr("rag.query.engine.execute", lambda session, intent, chosen: facts)
+
+    def _forbid_llm(settings: RagSettings) -> None:
+        raise AssertionError("LLM must stay unused")
+
+    monkeypatch.setattr("rag.query.engine.build_llm", _forbid_llm)
+    settings = RagSettings(OPENAI_API_KEY="")
+    return RAGQueryEngine(MagicMock(spec=Session), settings=settings)
+
+
+def test_ask_tool_route_without_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A point question is answered from the tool, without building an LLM."""
+    engine = _offline_engine(monkeypatch)
+    response = engine.ask("qual a produção de soja em Uberlândia em 2020")
+
+    assert response.modo == "ferramenta"
+    assert response.facts is not None
+    assert response.facts.linhas[0]["valor"] == 143820.0
+    assert "143.820" in response.answer
+    assert response.intent is not None
+    assert response.intent.cultura_slugs == ("soja",)
+
+
+def test_ask_inherits_previous_intent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A short follow-up keeps the municipality and crop from the previous turn."""
+    engine = _offline_engine(monkeypatch)
+    first = engine.ask("produção de soja em Uberlândia em 2020")
+    second = engine.ask("e em 2019?", previous_intent=first.intent)
+
+    assert second.modo == "ferramenta"
+    assert second.intent is not None
+    assert second.intent.ano == 2019
+    assert second.intent.municipio_ids == (3170206,)
+    assert second.intent.cultura_slugs == ("soja",)
+
+
+def test_ask_refuses_out_of_scope(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Weather questions are refused before any LLM or tool call."""
+    engine = _offline_engine(monkeypatch)
+    response = engine.ask("vai chover em Uberlândia")
+
+    assert response.modo == "recusa"
+    assert response.facts is None
+    assert response.sugestoes
+    assert "clima" in response.answer

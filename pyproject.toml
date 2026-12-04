@@ -15,13 +15,13 @@ dependencies = [
     "llama-index-embeddings-openai>=0.3",
     "llama-index-llms-gemini>=0.4",
     "llama-index-llms-openai>=0.3",
-    "llama-index-vector-stores-postgres>=0.3",
     "pandas>=2.2",
     "pgvector>=0.3",
     "plotly>=5.24",
-    "polars>=1.12",
+    "polars>=1.12", # declared in the data stack; no import yet
     "psycopg2-binary>=2.9",
     "pydantic>=2.9",
+    "rapidfuzz>=3.9",
     "pydantic-settings>=2.6",
     "scikit-learn>=1.5",
     "sqlalchemy>=2.0",
@@ -33,8 +33,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "mypy>=1.13",
+    "pandas-stubs>=2.2",
     "pytest>=8.3",
+    "pytest-cov>=6",
     "ruff>=0.8",
+    "types-psycopg2>=2.9",
 ]
 
 [tool.setuptools.packages.find]
@@ -51,11 +54,20 @@ select = ["E", "F", "I", "UP"]
 
 [tool.mypy]
 python_version = "3.12"
-ignore_missing_imports = true
-warn_return_any = true
+strict = true
 warn_unused_configs = true
 explicit_package_bases = true
 packages = ["etl", "db", "ml", "rag", "app", "tests"]
+
+[[tool.mypy.overrides]]
+module = [
+    "joblib",
+    "plotly",
+    "plotly.*",
+    "sklearn.*",
+    "streamlit_folium",
+]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

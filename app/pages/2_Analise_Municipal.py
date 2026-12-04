@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import pandas as pd
+import path_setup  # noqa: F401 — repo root on sys.path (Streamlit Cloud)
 import plotly.graph_objects as go
 import streamlit as st
 
 from app.constants import (
+    FRAME_CACHE_TTL,
     MODEL_LABELS,
     PRODUCAO_VARIABLES,
     TARGET_VARIABLE,
@@ -24,19 +26,19 @@ st.title("Análise Municipal")
 st.caption("Série histórica de produção e comparação com previsões dos modelos.")
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_municipios() -> list[tuple[int, str]]:
     with get_session(get_cached_engine()) as session:
         return get_municipios_mg(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_culturas() -> list[tuple[int, str, str]]:
     with get_session(get_cached_engine()) as session:
         return get_culturas(session)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_historico(municipio_id: int, cultura_id: int, variavel: str) -> pd.DataFrame:
     with get_session(get_cached_engine()) as session:
         return get_serie_historica(
@@ -47,7 +49,7 @@ def _load_historico(municipio_id: int, cultura_id: int, variavel: str) -> pd.Dat
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_modelos(municipio_id: int, cultura_id: int, variavel: str) -> list[str]:
     with get_session(get_cached_engine()) as session:
         return get_modelos_disponiveis(
@@ -58,7 +60,7 @@ def _load_modelos(municipio_id: int, cultura_id: int, variavel: str) -> list[str
         )
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, ttl=FRAME_CACHE_TTL)
 def _load_predicoes(
     municipio_id: int,
     cultura_id: int,
@@ -125,7 +127,7 @@ def _build_timeseries_figure(
         x=TRAIN_CUTOFF_YEAR + 0.5,
         line_dash="dash",
         line_color="#888888",
-        annotation_text="Início do teste (2020)",
+        annotation_text=f"Início do teste ({TRAIN_CUTOFF_YEAR + 1})",
         annotation_position="top",
     )
     figure.update_layout(

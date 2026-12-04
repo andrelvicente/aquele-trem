@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from db.constants import LOADER_CHUNK_SIZE
 from db.models import Cluster, Cultura, FeaturesMl, Municipio
+from ml.artifacts import write_estimator
 from ml.clustering.constants import (
     ALGO_DBSCAN,
     ALGO_KMEANS,
@@ -24,6 +25,7 @@ from ml.clustering.constants import (
     COVERAGE_WARNING_THRESHOLD,
     OUTPUT_DIR,
     PCA_MULTICOLLINEARITY_PC1_THRESHOLD,
+    RELATIVE_FEATURE_COLUMNS,
     SILHOUETTE_PLATEAU_FACTOR,
     TARGET_ESTADO,
 )
@@ -33,12 +35,14 @@ from ml.clustering.metrics import (
     compute_silhouette,
 )
 from ml.clustering.model import fit_dbscan, fit_kmeans
-from ml.clustering.naming import name_clusters
+from ml.clustering.naming import name_clusters, name_clusters_from_labels
 from ml.clustering.preprocess import prepare_crop_matrix
 from ml.clustering.visualize import save_pca_plot, save_tsne_plot
 from ml.constants import RANDOM_STATE
 
 logger = logging.getLogger(__name__)
+
+NOISE_CLUSTER_NAME = "Ruído"
 
 _FEATURE_COLUMNS_DB = (
     "municipio_id",
@@ -85,7 +89,9 @@ def _build_cluster_records(
     records: list[dict[str, object]] = []
     for municipio_id, label in zip(municipio_ids, labels, strict=True):
         cluster_nome = None
-        if cluster_names is not None and label >= 0:
+        if label < 0:
+            cluster_nome = NOISE_CLUSTER_NAME
+        elif cluster_names is not None:
             cluster_nome = cluster_names.get(int(label))
         records.append(
             {
@@ -158,15 +164,20 @@ def _cluster_crop(
     cultura_slug: str,
     run_id: uuid.UUID,
     output_dir: Path,
-) -> tuple[list[dict[str, object]], dict[str, Any]]:
+    feature_columns: tuple[str, ...],
+) -> tuple[list[dict[str, object]], dict[str, Any], dict[str, Any]]:
     """Run K-Means and DBSCAN for one crop; return DB records and report section."""
-    preprocessed = prepare_crop_matrix(features_df, cultura_id)
+    preprocessed = prepare_crop_matrix(
+        features_df,
+        cultura_id,
+        feature_columns=feature_columns,
+    )
     if preprocessed is None:
-        return [], {"skipped": True, "reason": "no complete feature rows"}
+        return [], {"skipped": True, "reason": "no complete feature rows"}, {}
 
     km = fit_kmeans(preprocessed.feature_matrix)
     centroids_unscaled = preprocessed.scaler.inverse_transform(km.centroids_scaled)
-    cluster_names = name_clusters(centroids_unscaled)
+    cluster_names = name_clusters(centroids_unscaled, feature_names=feature_columns)
 
     km_silhouette = compute_silhouette(preprocessed.feature_matrix, km.labels)
     km_davies_bouldin = compute_davies_bouldin(preprocessed.feature_matrix, km.labels)
@@ -214,13 +225,19 @@ def _cluster_crop(
         exclude_noise=True,
     )
 
+    db_cluster_names = name_clusters_from_labels(
+        preprocessed.scaler.inverse_transform(preprocessed.feature_matrix),
+        db.labels,
+        feature_names=feature_columns,
+    )
+
     save_pca_plot(
         preprocessed.feature_matrix,
         db.labels,
         preprocessed.municipio_ids,
         cultura_slug=cultura_slug,
         output_dir=output_dir,
-        cluster_names=None,
+        cluster_names=db_cluster_names,
         algoritmo=ALGO_DBSCAN,
     )
     save_tsne_plot(
@@ -229,7 +246,7 @@ def _cluster_crop(
         preprocessed.municipio_ids,
         cultura_slug=cultura_slug,
         output_dir=output_dir,
-        cluster_names=None,
+        cluster_names=db_cluster_names,
         algoritmo=ALGO_DBSCAN,
     )
 
@@ -251,7 +268,7 @@ def _cluster_crop(
             db.labels.tolist(),
             ALGO_DBSCAN,
             run_id,
-            None,
+            db_cluster_names,
         )
     )
 
@@ -272,18 +289,36 @@ def _cluster_crop(
             "davies_bouldin": km_davies_bouldin,
             "calinski_harabasz": km_calinski_harabasz,
             "cluster_names": {str(k): v for k, v in cluster_names.items()},
+            "sizes": {
+                str(label): int(np.sum(km.labels == label))
+                for label in sorted(set(km.labels.tolist()))
+            },
+            "centroids_unscaled": centroids_unscaled.tolist(),
+            "assignments": [
+                {"municipio_id": int(municipio_id), "cluster_id": int(label)}
+                for municipio_id, label in zip(municipio_ids, km.labels.tolist(), strict=True)
+            ],
         },
         "dbscan": {
             "eps": db.selection.eps,
             "min_samples": db.selection.min_samples,
             "noise_fraction": db.selection.noise_fraction,
             "n_clusters": db.n_clusters,
+            "cluster_names": {str(k): v for k, v in db_cluster_names.items()},
             "silhouette": db_silhouette,
             "davies_bouldin": db_davies_bouldin,
             "calinski_harabasz": db_calinski_harabasz,
         },
     }
-    return records, report_section
+    return (
+        records,
+        report_section,
+        {
+            "scaler": preprocessed.scaler,
+            "kmeans": km.model,
+            "dbscan": db.model,
+        },
+    )
 
 
 def _write_report(report: dict[str, Any], output_dir: Path) -> Path:
@@ -298,8 +333,19 @@ def run_clustering(
     *,
     output_dir: Path = OUTPUT_DIR,
     estado: str = TARGET_ESTADO,
+    feature_columns: tuple[str, ...] = CLUSTERING_FEATURE_COLUMNS,
+    persist: bool = True,
 ) -> dict[str, Any]:
     """Run clustering for every crop in the target state and persist to clusters."""
+    unknown = [name for name in feature_columns if name not in CLUSTERING_FEATURE_COLUMNS]
+    if unknown:
+        msg = f"Unknown clustering features: {unknown}"
+        raise ValueError(msg)
+    allowed = (CLUSTERING_FEATURE_COLUMNS, RELATIVE_FEATURE_COLUMNS)
+    if feature_columns not in allowed:
+        msg = "feature_columns must be the full set or the relative subset"
+        raise ValueError(msg)
+
     features_df = read_features(session, estado=estado)
     if features_df.empty:
         msg = f"No features found for estado={estado} — run ml.features first"
@@ -308,33 +354,46 @@ def run_clustering(
     run_id = uuid.uuid4()
     all_records: list[dict[str, object]] = []
     culturas_report: dict[str, Any] = {}
+    estimators: dict[str, Any] = {}
 
     for cultura_id in sorted(features_df["cultura_id"].unique()):
         slug_row = features_df.loc[features_df["cultura_id"] == cultura_id, "cultura_slug"]
         cultura_slug = str(slug_row.iloc[0])
         logger.info("Clustering cultura=%s (id=%d)", cultura_slug, cultura_id)
 
-        records, section = _cluster_crop(
+        records, section, bundle = _cluster_crop(
             features_df,
             int(cultura_id),
             cultura_slug,
             run_id,
             output_dir,
+            feature_columns,
         )
         all_records.extend(records)
         culturas_report[cultura_slug] = section
+        if bundle:
+            estimators[cultura_slug] = bundle
 
-    if all_records:
+    if persist and all_records:
         upserted = upsert_clusters(session, all_records)
         logger.info("Persisted %d cluster rows (run_id=%s)", upserted, run_id)
     else:
         upserted = 0
-        logger.warning("No cluster rows to persist")
+        if not persist:
+            logger.info("Skipped cluster upsert (persist=False, run_id=%s)", run_id)
+        else:
+            logger.warning("No cluster rows to persist")
 
     report: dict[str, Any] = {
         "run_id": str(run_id),
         "estado": estado,
+        "feature_columns": list(feature_columns),
+        "persisted": persist,
         "rows_persisted": upserted,
+        "estimator_sha256": write_estimator(
+            {"run_id": str(run_id), "culturas": estimators},
+            output_dir,
+        ),
         "culturas": culturas_report,
     }
     report_path = _write_report(report, output_dir)

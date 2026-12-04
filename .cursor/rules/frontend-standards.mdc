@@ -1,55 +1,9 @@
 ---
-description: React and TypeScript standards for the frontend
+description: There is no frontend package. UI rules are app-patterns.mdc
 globs: "frontend/**/*.{ts,tsx}"
 alwaysApply: false
 ---
 
-# Frontend Standards
+# No frontend package
 
-## Components
-
-- Functional components only — no class components
-- One component per file; filename matches component name (PascalCase)
-
-## TypeScript
-
-- Strict mode enabled — no `any`
-- Define interfaces for all props and API responses
-
-```typescript
-interface MunicipioProducao {
-  municipioId: string;
-  cultura: string;
-  ano: number;
-  producao: number;
-}
-```
-
-## Hooks
-
-Extract reusable logic into custom hooks prefixed with `use`:
-
-```typescript
-function useMunicipioProducao(municipioId: string) {
-  // fetch and return production data
-}
-```
-
-## API Calls
-
-- Centralize in `services/` module
-- Use typed fetch wrappers; handle errors explicitly
-
-## Screens (CP8)
-
-| Screen | Features |
-|--------|----------|
-| Dashboard | MG map by cluster, crop/year filters |
-| Municipal analysis | Historical series + prediction chart |
-| Clusters | Cluster summary and comparison |
-| Chat | RAG chat integration |
-
-## Tooling
-
-- ESLint + Prettier enforced
-- Build must pass with zero errors before CP8 DoD
+The dashboard is Streamlit. Follow `app-patterns.mdc`. Do not add a React app.

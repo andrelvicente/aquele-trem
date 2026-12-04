@@ -1,8 +1,10 @@
 # CP5 — Análise Final (Síntese TCC)
 
-**Versão canônica:** v4 (`run_id: 897af7a0-93d4-41f2-a984-10180a02c8d1`)  
-**Estado:** MG | **Período:** treino ≤2019, teste 2020–2024  
-**Artefatos:** [results-v4/report.json](results-v4/report.json) | [results-v4/plots/](results-v4/plots/)
+**Versão canônica:** v5 (`run_id: b024f12c-b0eb-4299-b9bb-32a18be6459e`)  
+**Estado:** MG | **Período:** treino ≤2019, teste 2020–2025  
+**Artefatos:** [results-v5/report.json](results-v5/report.json) | [results-v5/plots/](results-v5/plots/) | [analysis-v5.md](analysis-v5.md)
+
+A v5 só estende o teste em um ano (ADR 006). As tabelas abaixo descrevem a v4 (teste 2020–2024) e permanecem como histórico. Números atuais de RMSE, cobertura e R² within estão em [analysis-v5.md](analysis-v5.md). O sinal within positivo em cana e soja se mantém na v5 (Ridge +0,12 e +0,33).
 
 ## Resumo executivo
 
@@ -84,6 +86,7 @@ O CP5 implementa previsão de `quantidade_produzida` por município e cultura co
 | [003](../decisions/003-xgboost-tuning-cp5.md) | Tuning XGBoost + métricas v2 |
 | [004](../decisions/004-v3-exogenous-features.md) | Features PAM + linear_within |
 | [005](../decisions/005-pam-forward-fill-cp5-v4.md) | ffill PAM + plots v4 |
+| [006](../decisions/006-extend-period-to-2025.md) | Recorte 2000–2025; teste 2020–2025 |
 
 | Versão | Análise | Resultados |
 |--------|---------|------------|
@@ -91,6 +94,7 @@ O CP5 implementa previsão de `quantidade_produzida` por município e cultura co
 | v2 | [analysis-v2.md](analysis-v2.md) | [results-v2/](results-v2/) |
 | v3 | [analysis-v3.md](analysis-v3.md) | [results-v3/](results-v3/) |
 | v4 | [analysis-v4.md](analysis-v4.md) | [results-v4/](results-v4/) |
+| v5 | [analysis-v5.md](analysis-v5.md) | [results-v5/](results-v5/) |
 
 ---
 

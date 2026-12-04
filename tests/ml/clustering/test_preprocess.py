@@ -32,6 +32,30 @@ def _make_features_row(
     }
 
 
+def test_relative_columns_keep_a_row_with_null_area() -> None:
+    """A null area drops the full matrix and stays in the relative subset."""
+    frame = pd.DataFrame(
+        [
+            _make_features_row(1, 1, area=None),
+            _make_features_row(2, 1),
+        ]
+    )
+
+    full = prepare_crop_matrix(frame, cultura_id=1)
+    relative = prepare_crop_matrix(
+        frame,
+        cultura_id=1,
+        feature_columns=("produtividade_media", "cagr", "cv"),
+    )
+
+    assert full is not None
+    assert full.dropped_count == 1
+    assert relative is not None
+    assert relative.dropped_count == 0
+    assert list(relative.municipio_ids) == [1, 2]
+    assert relative.feature_matrix.shape[1] == 3
+
+
 def test_prepare_crop_matrix_drops_null_rows() -> None:
     """Rows with any null feature should be excluded."""
     frame = pd.DataFrame(

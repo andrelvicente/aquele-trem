@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from db.constants import LOADER_CHUNK_SIZE
 from db.models import Cultura, Municipio, Predicao, ProducaoAgricola
+from ml.artifacts import write_estimator
 from ml.prediction.constants import (
     OUTPUT_DIR,
     PAM_SOURCE_COLUMNS,
@@ -224,6 +225,8 @@ def _predict_cultura(
             feature_importances=result.feature_importances,
             hyperparams=result.hyperparams,
         )
+        if result.validation_rmse is not None:
+            models_metrics[result.modelo]["rmse_validacao"] = result.validation_rmse
         all_records.extend(build_predicao_records(result, run_id=run_id))
 
     section = build_cultura_section(
@@ -251,6 +254,7 @@ def run_prediction(
     run_id = uuid.uuid4()
     all_records: list[dict[str, object]] = []
     culturas_report: dict[str, Any] = {}
+    estimators: dict[str, dict[str, Any]] = {}
     plot_paths: list[str] = []
     plots_dir = output_dir / "plots"
 
@@ -270,6 +274,11 @@ def run_prediction(
         )
         all_records.extend(records)
         culturas_report[cultura_slug] = section
+        estimators[cultura_slug] = {
+            name: result.estimator
+            for name, result in fit_results.items()
+            if result.estimator is not None
+        }
 
         best_model = section.get("best_model")
         if best_model and best_model in fit_results:
@@ -298,6 +307,10 @@ def run_prediction(
     )
     if plot_paths:
         report["plots"] = plot_paths
+    report["estimator_sha256"] = write_estimator(
+        {"run_id": str(run_id), "culturas": estimators},
+        output_dir,
+    )
     report_path = _write_report(report, output_dir)
     report["report_path"] = str(report_path)
     return report

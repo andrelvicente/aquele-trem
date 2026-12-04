@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 from db.models import Cluster, Cultura, FeaturesMl, Municipio, Predicao, ProducaoAgricola
 from rag.config import RagSettings
 from rag.documents.generator import GeneratedDocument
+from tests.db_support import db_engine, db_session, pytest_collection_modifyitems
 
-pytest_plugins = ["tests.db.conftest"]
+__all__ = ["db_engine", "db_session", "pytest_collection_modifyitems"]
 
 
 @pytest.fixture
@@ -46,7 +47,7 @@ def sample_producao_rows(
             ano=year,
             quantidade_produzida=1000 + year,
         )
-        for year in range(2020, 2025)
+        for year in range(2020, 2026)
     ]
     db_session.add_all(rows)
     db_session.flush()
@@ -106,7 +107,7 @@ def sample_predicao(
     predicao = Predicao(
         municipio_id=sample_municipio.id,
         cultura_id=sample_cultura.id,
-        ano=2024,
+        ano=2025,
         modelo="xgboost",
         variavel="quantidade_produzida",
         valor_real=1040.0,
@@ -137,8 +138,10 @@ def sample_generated_document(
             "cluster_nome": "Alto rendimento",
             "cv": 0.18,
             "anos_com_dados": 5,
-            "periodo": "2020-2024",
+            "periodo": "2020-2025",
         },
+        doc_tipo="par",
+        chave=f"par:{sample_municipio.id}:{sample_cultura.id}",
     )
 
 

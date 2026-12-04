@@ -6,39 +6,18 @@ alwaysApply: false
 
 # RAG Patterns
 
-## Stack
+The LLM never writes SQL. Numeric answers come from an allowlisted tool, then `verify_numbers`. "Café" without a variant is the `cafe` slug in tools.
 
-- Orchestration: LlamaIndex
-- Vector store: pgvector (`documentos_rag.embedding`)
-- No LLM fine-tuning
+```python
+# BAD — drop the resolved municipality and answer from the whole corpus
+attempts = [(muni_ids, cultura_ids), (muni_ids, []), ([], cultura_ids), ([], [])]
 
-## Document Structure
-
-One analytical document per (municipality, crop) covering:
-- Production history and trend
-- Cluster assignment
-- Stability metrics
-
-## Retrieval Flow
-
-```
-query → embed → vector search (pgvector) → context assembly → LLM response
+# GOOD — a resolved municipality that misses stays a refusal
+if municipio_ids and not scored_rows:
+    return []
 ```
 
-## Response Requirements
-
-- Every response must cite source documents
-- Include municipality name, crop, and year range in citations
-- Return traceable references (document ID or metadata)
-
-## Example Citation Format
-
-```
-Based on [municipio: Uberlândia, cultura: soja, period: 2001-2024]:
-production grew at CAGR 3.2%, assigned to cluster "High-productivity grain belt".
-```
-
-## Config
-
-- LLM and embedding API keys via environment variables
-- Never hardcode API keys or model endpoints
+- `rag/` does not import `app/`. Shared column maps live in `db/`.
+- Production SQL uses bound parameters. Golden-set SQL does too.
+- Cite the tool row, or the document id, municipality, crop and an excerpt.
+- Keys and model names come from the environment.

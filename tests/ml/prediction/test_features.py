@@ -121,16 +121,20 @@ def test_pam_forward_fill_recover_gap() -> None:
             "cultura_id": [1] * 8,
             "ano": list(range(2000, 2008)),
             TARGET_VARIABLE: [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0],
-            "area_plantada": [100.0, np.nan, np.nan, 120.0, 130.0, 130.0, 140.0, 150.0],
+            "area_plantada": [100.0, np.nan, np.nan, 120.0, np.nan, np.nan, 140.0, 150.0],
             "area_colhida": [90.0] * 8,
             "rendimento_medio": [2.0] * 8,
         }
     )
     features = build_prediction_features(raw)
-    # Year 2006: lag_1 is 2005 where area_plantada was 130 (after ffill from 120 at 2003)
+    row_2005 = features.loc[features["ano"] == 2005]
     row_2006 = features.loc[features["ano"] == 2006]
+    assert not row_2005.empty
     assert not row_2006.empty
-    assert row_2006.iloc[0]["area_plantada_lag_1"] == pytest.approx(130.0)
+    # 2004 is null and 2006 is 140. The lag stays 120 from 2003, not the later value.
+    assert row_2005.iloc[0]["area_plantada_lag_1"] == pytest.approx(120.0)
+    # 2005 is null in the fixture. The lag at 2006 is 120 only after ffill from 2003.
+    assert row_2006.iloc[0]["area_plantada_lag_1"] == pytest.approx(120.0)
 
 
 def test_missing_required_columns_raises() -> None:

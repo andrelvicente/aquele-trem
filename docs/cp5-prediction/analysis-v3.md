@@ -15,7 +15,7 @@ A v3 adiciona features exógenas do PAM (`area_plantada_lag_1`, `area_colhida_la
 
 | Dimensão | v2 | v3 |
 |----------|----|----|
-| Features | 6 temporais | 12 (+ PAM exógenas, delta_pct, mun_baseline) |
+| Features | 6 temporais | 11 (6 temporais + `delta_pct` + 3 lags PAM + `mun_baseline`) |
 | Modelos | LR, XGBoost, Ridge, Persistence | + `linear_within` |
 | XGBoost grid | max_depth {2,3,4} | max_depth {2,3,4,5} |
 | Cobertura | Apenas `quantidade_produzida` | Requer área plantada/colhida e rendimento não nulos |

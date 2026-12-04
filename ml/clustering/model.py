@@ -37,6 +37,7 @@ class KMeansResult:
     labels: np.ndarray
     centroids_scaled: np.ndarray
     selection: KMeansSelection
+    model: KMeans
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class DbscanResult:
     labels: np.ndarray
     selection: DbscanSelection
     n_clusters: int
+    model: DBSCAN
 
 
 def select_k_kmeans(feature_matrix: np.ndarray) -> KMeansSelection:
@@ -98,6 +100,7 @@ def fit_kmeans(feature_matrix: np.ndarray) -> KMeansResult:
         labels=labels,
         centroids_scaled=model.cluster_centers_,
         selection=selection,
+        model=model,
     )
 
 
@@ -158,4 +161,9 @@ def fit_dbscan(feature_matrix: np.ndarray) -> DbscanResult:
     model = DBSCAN(eps=selection.eps, min_samples=selection.min_samples)
     labels = model.fit_predict(feature_matrix)
     n_clusters = len(set(labels.tolist()) - {-1})
-    return DbscanResult(labels=labels, selection=selection, n_clusters=n_clusters)
+    return DbscanResult(
+        labels=labels,
+        selection=selection,
+        n_clusters=n_clusters,
+        model=model,
+    )
