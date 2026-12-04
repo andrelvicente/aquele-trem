@@ -22,3 +22,4 @@ select(Cluster.run_id).order_by(desc(func.max(Cluster.id)))
 - A database failure is a fixed Portuguese sentence plus `logger.exception` (ARQ-004).
 - Do not publish a private `app/` symbol for `rag/` to import (ARQ-009).
 - Streamlit entrypoints import `path_setup` first so the repo root stays on `sys.path` on Community Cloud.
+- Home copy lives in `app/home_content.py` (pure facts). `app/main.py` only renders it.
